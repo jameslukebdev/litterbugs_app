@@ -19,6 +19,7 @@ import { FlowDone } from '@/components/flow-done';
 import { FundingAmountPanel, FundingPayLayout, FundingUnavailablePanel } from '@/components/funding-panel';
 import { refreshContributionSupporters } from '@/components/contribution-supporters';
 import {
+  calculatePlatformFee,
   loadContributionQuote,
   type ContributionQuote,
   formatUsd,
@@ -102,6 +103,22 @@ type FundingContributionProps = {
   onRefreshFunding?: () => Promise<void>;
 };
 
+/** A guest's chosen amount and privacy choice, kept across sign-in so they don't choose twice. */
+const draftKey = (reportId: string) => `litterbugs:fund-draft:${reportId}`;
+function saveFundDraft(reportId: string, amount: string, showContributorName: boolean) {
+  try { window.sessionStorage.setItem(draftKey(reportId), JSON.stringify({ amount, showContributorName })); } catch { /* private mode */ }
+}
+function takeFundDraft(reportId: string): { amount: string; showContributorName: boolean } | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(reportId));
+    if (!raw) return null;
+    window.sessionStorage.removeItem(draftKey(reportId));
+    const draft = JSON.parse(raw) as { amount?: unknown; showContributorName?: unknown };
+    return typeof draft.amount === 'string' && typeof draft.showContributorName === 'boolean'
+      ? { amount: draft.amount, showContributorName: draft.showContributorName } : null;
+  } catch { return null; }
+}
+
 function acceptsFunding(report: Report) {
   return !(report as Report & {cleanup_issue_hold?:boolean}).cleanup_issue_hold && report.cleanup_state === 'available'
     && report.funding_eligibility === 'eligible'
@@ -125,8 +142,11 @@ export function FundingContributionAction({
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [manuallyOpen, setOpen] = useState(startOpen);
   const [dismissed, setDismissed] = useState(false);
+  // True while the sign-in dialog is up after a guest pressed Continue: the panel steps aside, then returns.
+  const [awaitingSignIn, setAwaitingSignIn] = useState(false);
   const eligible = acceptsFunding(report);
-  const open = manuallyOpen || (autoOpen && !dismissed && Boolean(userId) && enabled === true && eligible);
+  // While a guest signs in the panel waits hidden, then reopens on its own once they are signed in.
+  const open = awaitingSignIn ? Boolean(userId) : manuallyOpen || (autoOpen && !dismissed && enabled === true && eligible);
   const [amount, setAmount] = useState(() => initialAmountCents == null ? '25' : (initialAmountCents / 100).toFixed(2));
   const [showContributorName, setShowContributorName] = useState(true);
   const [previousContribution, setPreviousContribution] = useState<string | null>(null);
@@ -139,10 +159,23 @@ export function FundingContributionAction({
   const [quoteRetry, setQuoteRetry] = useState(0);
   const principalAmountCents = useMemo(() => parseContributionAmount(amount), [amount]);
   const currentQuote = quote?.principalAmountCents === principalAmountCents ? quote : null;
-  const platformFeeCents = currentQuote?.platformFeeCents ?? null;
+  // Before sign-in the fee comes from the same formula the server uses; the server quote takes over after.
+  const platformFeeCents = userId ? currentQuote?.platformFeeCents ?? null
+    : principalAmountCents == null ? null : calculatePlatformFee(principalAmountCents);
 
+  // A shared Fund link opens the amount panel straight away; the hook only records the entry.
   const markEntryPrompted = useGuestParticipationEntry({ action: 'fund', reportId: report.id, autoOpen, userId,
-    available: enabled === true && eligible && !dismissed, onRequireSignIn });
+    available: enabled === true && eligible && !dismissed, onRequireSignIn: () => undefined });
+
+  // Back from sign-in: restore the amount and privacy choice the guest already picked.
+  useEffect(() => {
+    if (!open || !userId) return;
+    const draft = takeFundDraft(report.id);
+    if (!draft) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one restore of the guest's own choice after a sign-in redirect
+    setAmount(draft.amount);
+    setShowContributorName(draft.showContributorName);
+  }, [open, userId, report.id]);
 
   useEffect(() => {
     if (!open || !userId || !principalAmountCents || intent) return;
@@ -153,7 +186,7 @@ export function FundingContributionAction({
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [open, userId, principalAmountCents, intent, quoteRetry]);
   useEffect(() => {
-    if (open && enabled === true && eligible && userId && !previousContribution) {
+    if (open && enabled === true && eligible && !previousContribution) {
       trackParticipation('fund', intent ? 'payment_form' : 'amount_review');
     }
   }, [open, enabled, eligible, userId, intent, previousContribution]);
@@ -189,6 +222,7 @@ export function FundingContributionAction({
   function dismiss() {
     trackParticipationExit('fund', intent ? 'payment_form' : previousContribution ? 'payment_submitted' : 'amount_review', 'cancelled');
     setDismissed(true);
+    setAwaitingSignIn(false);
     setOpen(false);
     onDismiss?.();
   }
@@ -205,10 +239,7 @@ export function FundingContributionAction({
   function begin() {
     markEntryPrompted();
     trackParticipation('fund', 'action_tapped');
-    if (!userId) {
-      onRequireSignIn?.();
-      return;
-    }
+    setAwaitingSignIn(false);
     setIntent(null);
     setPreviousContribution(null);
     setShowContributorName(true);
@@ -218,7 +249,14 @@ export function FundingContributionAction({
   }
 
   async function continueToPayment() {
-    if (!userId || !enabled || !eligible || principalAmountCents == null || busy) return;
+    if (!enabled || !eligible || principalAmountCents == null || busy) return;
+    if (!userId) {
+      // The guest has chosen what to give; signing in is the last step before paying.
+      saveFundDraft(report.id, amount, showContributorName);
+      setAwaitingSignIn(true);
+      onRequireSignIn?.();
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -239,6 +277,7 @@ export function FundingContributionAction({
 
   async function complete() {
     setIntent(null);
+    setAwaitingSignIn(false);
     setOpen(false);
     setPaid(true);
     setMessage('Payment submitted. Check Payments for confirmation before paying again.');
@@ -276,13 +315,13 @@ export function FundingContributionAction({
               onAmount={value => { setAmount(value); setMessage(''); }}
               principalCents={principalAmountCents}
               feeCents={platformFeeCents}
-              quoteStatus={principalAmountCents != null && !currentQuote ? quoteError || 'Checking the current service fee…' : null}
+              quoteStatus={userId && principalAmountCents != null && !currentQuote ? quoteError || 'Checking the current service fee…' : null}
               quoteError={quoteError}
               onRetryQuote={() => setQuoteRetry(value => value + 1)}
               message={message}
               busy={busy}
               onContinue={() => void continueToPayment()}
-              supporterChoice={currentQuote && <fieldset className={supporterStyles.choice} disabled={busy}>
+              supporterChoice={(currentQuote || !userId) && <fieldset className={supporterStyles.choice} disabled={busy}>
                 <legend>Donation privacy</legend>
                 <label><input type="checkbox" checked={!showContributorName} onChange={event => setShowContributorName(!event.target.checked)} />Donate anonymously</label>
                 <p>{showContributorName ? 'Your name will be shown.' : 'Your name will be hidden.'} You can change this later in Your contributions.</p>

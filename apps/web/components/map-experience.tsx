@@ -202,6 +202,9 @@ export function MapExperience({
   // Bug motion: the lightning bug glows while finding you; the dragonfly drops the pin of a report you just posted.
   const [locating, setLocating] = useState(false);
   const locatingRequest = useRef(false);
+  // A fresh Report tap starts at the reporter's own spot: most leave at the "Where is the litter?" step.
+  const autoLocateReport = useRef(false);
+  const centerOnUserRef = useRef<(quiet?: boolean) => Promise<void>>(async () => {});
   const [justPostedReport, setJustPostedReport] = useState<MappableReport | null>(null);
   useEffect(() => {
     if (!mapReady || !justPostedReport) return;
@@ -854,11 +857,11 @@ export function MapExperience({
         else { setReportMode(true); accountActionRef.current?.openAuth('report'); }
         return;
       }
-      if (!userId) { setReportMode(true); return; }
+      if (!userId) { autoLocateReport.current = true; setReportMode(true); return; }
       const coordinates = await reportDraftLocation(userId);
       if (signal?.aborted || entry !== reportEntry.current) return;
       if (coordinates && resume) { setReportMode(false); setDraftCoordinates(coordinates); }
-      else setReportMode(true);
+      else { autoLocateReport.current = true; setReportMode(true); }
     } catch { if (!signal?.aborted && entry === reportEntry.current) setToast('Your saved draft could not be checked. Check your connection and try again.'); }
     finally { if (!signal?.aborted && entry === reportEntry.current) setCheckingDraft(false); }
   }, [userId]);
@@ -938,7 +941,21 @@ export function MapExperience({
     beginReport(chosen);
   }
 
-  async function centerOnUser() {
+  useEffect(() => { centerOnUserRef.current = centerOnUser; });
+
+  useEffect(() => {
+    if (!reportMode) { autoLocateReport.current = false; return; }
+    if (!mapReady || !autoLocateReport.current) return;
+    autoLocateReport.current = false;
+    // Never raise a location prompt here: only jump when the browser has already allowed location.
+    let cancelled = false;
+    void navigator.permissions?.query({ name: 'geolocation' })
+      .then(status => { if (!cancelled && status.state === 'granted') void centerOnUserRef.current(true); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [reportMode, mapReady]);
+
+  async function centerOnUser(quiet = false) {
     if (locatingRequest.current) return;
     locatingRequest.current = true;
     setClosestPreview(null);
@@ -949,7 +966,7 @@ export function MapExperience({
       mapRef.current?.panTo({ lat: location.latitude, lng: location.longitude });
       mapRef.current?.setZoom(14);
     } catch {
-      setToast('Unable to find your location. Check your browser permission and try again.');
+      if (!quiet) setToast('Unable to find your location. Check your browser permission and try again.');
     } finally { locatingRequest.current = false; setLocating(false); }
   }
 
@@ -1253,7 +1270,7 @@ export function MapExperience({
   const hasDesktopReportPane = desktopDetail && Boolean(selectedReport) && !detailsMinimized;
   const excludeReportId = hasDesktopReportPane ? selectedReport?.id : undefined;
   const mapEmptyResponse = hasDesktopReportPane ? currentResponse : displayResponse;
-  const closestAction = mapReady && !mapError && discoverySearch?.area ? <ClosestReportsAction
+  const closestActionFor = (auto: boolean) => mapReady && !mapError && discoverySearch?.area ? <ClosestReportsAction auto={auto}
     key={JSON.stringify([discoverySearch.area, discoverySearch.filters, [...searchFavorites], [...reportPreferences.hidden], excludeReportId])}
     radius={discoveryFilters.radius}
     find={signal => findClosestReport(createClient(), { center: discoverySearch.area!, filters: discoverySearch.filters,
@@ -1295,7 +1312,7 @@ export function MapExperience({
           resultFilters={displayResponse?.search.filters ?? null}
           filtersRequest={filtersRequest}
           emptyPlaceSearch={<PlaceSearch trackingSurface="empty_search" label="Search another location" selected={null} onSelect={place => selectSearchPlace(place, 'empty_search')} onClear={clearSearchPlace} bias={discoveryArea} />}
-          closestAction={closestAction}
+          closestAction={closestActionFor(false)}
           onRetry={() => void refreshReports()}
           showAuthors
           onMemberBlocked={() => { void refreshReports(); }}
@@ -1329,7 +1346,7 @@ export function MapExperience({
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
           {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
-            error={currentResponse?.error} filtered={hasDiscoveryFilters} closestAction={closestAction}
+            error={currentResponse?.error} filtered={hasDiscoveryFilters} closestAction={closestActionFor(true)}
             onRetry={() => void refreshReports()}
             onFilters={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}
           />}
@@ -1357,7 +1374,7 @@ export function MapExperience({
           )}
           <div className="map-action-controls">
             <button onClick={toggleMapType} disabled={!mapReady} aria-label={`Change map type. Current: ${MAP_TYPES[mapTypeIndex]}`} title="Change map type"><Icon name="layers" /></button>
-            <button onClick={centerOnUser} disabled={locating} aria-label={locating ? 'Finding your location' : 'Center map on your location'} aria-busy={locating} title="My location">{locating ? locatingBug : <Icon name="location" />}</button>
+            <button onClick={() => void centerOnUser()} disabled={locating} aria-label={locating ? 'Finding your location' : 'Center map on your location'} aria-busy={locating} title="My location">{locating ? locatingBug : <Icon name="location" />}</button>
           </div>
 
 

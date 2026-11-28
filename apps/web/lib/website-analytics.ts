@@ -5,6 +5,8 @@ import { communityForEntry, communityForPath, communityProperties, type Communit
 export const WORKFLOW_VERSION = 'web-participation-2026-11-12-v9';
 export const ANALYTICS_CONSENT_KEY = 'litterbugs:analytics-consent:v1';
 export const ANALYTICS_REPLAY_CHOICE_KEY = 'litterbugs:analytics-replay-consent:v1';
+/** Staff and test browsers that keep analytics on but must be filterable: set with ?lb_internal=1, cleared with ?lb_internal=0. */
+export const INTERNAL_BROWSER_KEY = 'litterbugs:internal-browser:v1';
 export const ANALYTICS_EVENT = 'litterbugs:analytics-event';
 export const ANALYTICS_PREFERENCES = 'litterbugs:analytics-preferences';
 export type AnalyticsConfig = {
@@ -106,7 +108,7 @@ export function trackWebsiteOutcome(event: WebsiteEvent, id: string) {
 const PARTICIPATION_STAGES = {
   report: ['location_picker', 'location_confirmed', 'photos', 'litter_type', 'severity', 'details', 'review', 'published'],
   fund: ['amount_review', 'payment_form', 'payment_ready', 'payment_submitted', 'payment_confirmed'],
-  clean: ['payout_check', 'payout_setup', 'payout_ready', 'safety_review', 'claim_confirmed', 'evidence_form', 'evidence_submitted'],
+  clean: ['guest_intro', 'payout_check', 'payout_setup', 'payout_ready', 'safety_review', 'claim_confirmed', 'evidence_form', 'evidence_submitted'],
 } as const;
 const COMMON_STAGES = ['action_tapped', 'auth_shown', 'auth_submitted', 'auth_succeeded', 'verification_sent', 'auth_closed'] as const;
 export type ParticipationAction = keyof typeof PARTICIPATION_STAGES;
@@ -238,7 +240,7 @@ const PAYOUT_STAGES = ['opened', 'form_opened', 'form_loading_started', 'form_lo
 const SHARED_REPORT_AUTH_STAGES = ['prompt_shown', 'closed', 'attempted', 'handoff_requested', 'handoff_unavailable', 'start_failed', 'redirect_stalled', 'rejected', 'network_failed', 'verification_sent', 'succeeded', 'return_failed'] as const;
 export type SharedReportAuthStage = typeof SHARED_REPORT_AUTH_STAGES[number];
 const EXIT_TYPES = ['cancelled', 'saved_for_later', 'draft_resumed', 'draft_discarded', 'started_new'] as const;
-const SEARCH_SURFACES = ['toolbar_search', 'empty_search', 'map', 'closest_reports'] as const;
+const SEARCH_SURFACES = ['toolbar_search', 'empty_search', 'map', 'closest_reports', 'closest_auto'] as const;
 const RESULT_BUCKETS = ['0', '1', '2-5', '6-20', '21+'] as const;
 const DISTANCE_BUCKETS = ['under_1', '1-10', '10-50', 'over_50'] as const;
 const APP_CHOICE_STAGES = ['open_requested', 'store_fallback', 'download_page_requested', 'website_continued'] as const;
@@ -337,4 +339,24 @@ export function clearParticipationContext() {
   participationSources.clear();
   reportEntrySource = 'report_detail';
   mapSearchSelection = null;
+}
+
+const WEB_VITALS = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB'] as const;
+const WEB_VITAL_RATINGS = ['good', 'needs-improvement', 'poor'] as const;
+/** Core Web Vitals as plain numbers: no element selectors or attribution, which can carry page content. */
+export function webVitalProperties(value: { metric?: unknown; value?: unknown; rating?: unknown }) {
+  if (!inList(value.metric, WEB_VITALS) || !inList(value.rating, WEB_VITAL_RATINGS)) return null;
+  if (typeof value.value !== 'number' || !Number.isFinite(value.value) || value.value < 0) return null;
+  const rounded = value.metric === 'CLS' ? Math.round(value.value * 1000) / 1000 : Math.round(value.value);
+  return { metric: value.metric, value: rounded, rating: value.rating };
+}
+
+/** Reads (and updates from the URL) whether this browser was marked as staff/testing. */
+export function internalBrowser(url: URL) {
+  try {
+    const flag = url.searchParams.get('lb_internal');
+    if (flag === '1') localStorage.setItem(INTERNAL_BROWSER_KEY, '1');
+    if (flag === '0') localStorage.removeItem(INTERNAL_BROWSER_KEY);
+    return localStorage.getItem(INTERNAL_BROWSER_KEY) === '1';
+  } catch { return false; }
 }

@@ -16,6 +16,34 @@ type Props = {
   busy: boolean; disabled: boolean; onClaim: () => void; notice?: ReactNode;
 };
 
+/**
+ * What a guest sees after tapping Clean: the same promise as the start sheet (the 24-hour window, the after
+ * photo, the reward), then one button to sign in and claim. Nothing is claimed until they are signed in.
+ */
+export function CleanupGuestPanel({ rewardCents, onSignIn }: { rewardCents: number; onSignIn: () => void }) {
+  const reward = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(rewardCents / 100);
+  return <div className={styles.panel} data-cleanup-start>
+    <div className={styles.scroll}>
+      <header className={styles.hero}>
+        <BrandBug kind="butterfly" size={56} />
+        <h2>Let’s clean this spot</h2>
+      </header>
+      <ul className={styles.steps}>
+        <li><span className={`${styles.stepIcon} ${styles.time}`}><IoTimeOutline aria-hidden="true" /></span><strong>Clean it within 24 hours</strong></li>
+        <li><span className={`${styles.stepIcon} ${styles.photo}`}><IoCameraOutline aria-hidden="true" /></span><strong>Snap an after photo from the same spot</strong></li>
+        <li><span className={`${styles.stepIcon} ${rewardCents > 0 ? styles.fund : styles.points}`}>
+          {rewardCents > 0 ? <BrandBug kind="bee" size={22} /> : <IoRibbonOutline aria-hidden="true" />}
+        </span><strong className={rewardCents > 0 ? styles.pay : undefined}>{rewardCents > 0 ? `Get paid ${reward} once approved` : 'Earn 3 points once approved'}</strong></li>
+      </ul>
+    </div>
+    <footer className={styles.footer}>
+      <button type="button" className={styles.start} onClick={onSignIn}>
+        <BrandBug kind="butterfly" size={22} />Sign in to claim it
+      </button>
+    </footer>
+  </div>;
+}
+
 /** Same first-use agreement and per-site confirmation as the native cleanup start. */
 export function CleanupSafetyPanel({ rewardCents, agreementSaved, waiver, waiverAccepted, onWaiverAccepted, siteConfirmed, onSiteConfirmed, busy, disabled, onClaim, notice }: Props) {
   const [open, setOpen] = useState(false);

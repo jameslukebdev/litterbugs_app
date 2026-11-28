@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 
 import type { PublicPath } from './public-site-header';
 import { Website } from './public-website';
@@ -17,6 +18,7 @@ export function LegalPage({
   sections,
   activePath,
   showContents = false,
+  appLink = false,
 }: {
   eyebrow: string;
   title: string;
@@ -26,6 +28,8 @@ export function LegalPage({
   activePath: PublicPath;
   /** Long documents: list the sections at the top as jump links. */
   showContents?: boolean;
+  /** Policy pages are often opened from a store listing; give those readers a way into Litterbugs. */
+  appLink?: boolean;
 }) {
   const anchor = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
@@ -51,8 +55,9 @@ export function LegalPage({
             </section>
           ))}
         </div>
-
-
+        {appLink && <nav className={styles.next} aria-label="Litterbugs">
+          <Link className={styles.nextPrimary} href="/get-app">Get the Litterbugs app</Link>
+        </nav>}
       </main>
     </Website>
   );
