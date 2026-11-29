@@ -5,31 +5,40 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClosestReport } from '@/lib/closest-report';
 import styles from './map-empty-state.module.css';
 
-export function ClosestReportsAction({ find, onShow, radius = 0 }: {
+export function ClosestReportsAction({ find, onShow, radius = 0, auto = false }: {
   find: (signal: AbortSignal) => Promise<ClosestReport | null>;
   onShow: (result: ClosestReport) => void;
   radius?: number;
+  /** Look straight away instead of waiting for a tap: an empty map should already say where the nearest report is. */
+  auto?: boolean;
 }) {
   const [state, setState] = useState<'idle' | 'busy' | 'found' | 'empty' | 'error'>('idle');
   const [result, setResult] = useState<ClosestReport | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+  const searchRef = useRef<typeof search>(async () => {});
+  useEffect(() => { searchRef.current = search; });
+  useEffect(() => {
+    if (!auto) return;
+    void searchRef.current('closest_auto');
+    return () => request.current?.abort();
+  }, [auto]);
 
-  async function search() {
+  async function search(surface: 'closest_reports' | 'closest_auto' = 'closest_reports') {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setState('busy');
-    trackMapDiscovery('closest_requested', { surface: 'closest_reports' });
-    const timeout = window.setTimeout(() => { controller.abort(); setState('error'); trackMapDiscovery('closest_failed', { surface: 'closest_reports' }); }, 15000);
+    trackMapDiscovery('closest_requested', { surface });
+    const timeout = window.setTimeout(() => { controller.abort(); setState('error'); trackMapDiscovery('closest_failed', { surface }); }, 15000);
     controller.signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true });
     try {
       const match = await find(controller.signal);
       if (controller.signal.aborted) return;
       setResult(match); setState(match ? 'found' : 'empty');
-      trackMapDiscovery(match ? 'closest_found' : 'closest_empty', { surface: 'closest_reports', ...(match ? { distance_bucket: reportDistanceBucket(match.miles) } : {}) });
+      trackMapDiscovery(match ? 'closest_found' : 'closest_empty', { surface, ...(match ? { distance_bucket: reportDistanceBucket(match.miles) } : {}) });
     } catch {
-      if (!controller.signal.aborted) { setState('error'); trackMapDiscovery('closest_failed', { surface: 'closest_reports' }); }
+      if (!controller.signal.aborted) { setState('error'); trackMapDiscovery('closest_failed', { surface }); }
     } finally { window.clearTimeout(timeout); }
   }
 

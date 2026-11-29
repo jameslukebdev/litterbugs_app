@@ -771,8 +771,19 @@ describe('mobile report sheet dismissal', () => {
   });
 });
 
-it.each(['fund', 'clean'])('brings the existing participation controls into focus for %s without opening a checkout or claiming', intent => {
-  render(<ReportDetail report={report} entryIntent={intent} inline isOwner={false} onClose={vi.fn()} />);
+it('brings the existing participation controls into focus for fund without opening a checkout', () => {
+  render(<ReportDetail report={report} entryIntent="fund" inline isOwner={false} onClose={vi.fn()} />);
   expect(document.activeElement).toBe(screen.getByRole('contentinfo', { name: 'Cleanup and funding options' }));
   expect(screen.queryByRole('dialog', { name: /fund/i })).toBeNull();
+});
+
+it('shows a guest what a cleanup involves before sign-in, without claiming', async () => {
+  const signIn = vi.fn();
+  render(<ReportDetail report={report} entryIntent="clean" inline isOwner={false} onClose={vi.fn()} onRequireSignIn={signIn} />);
+  const intro = await screen.findByRole('dialog', { name: 'Clean this spot' });
+  expect(intro.textContent).toContain('Clean it within 24 hours');
+  expect(signIn).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in to claim it' }));
+  expect(signIn).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog', { name: 'Clean this spot' })).toBeNull();
 });

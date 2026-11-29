@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CleanupFeedback } from '@/components/cleanup-feedback';
 import { CleanupDone, CleanupEvidencePanel, CleanupSafetyPanel } from '@/components/cleanup-evidence-panel';
+import { CleanupGuestPanel } from '@/components/cleanup-start-panel';
 import { useClaimedReportPhoto } from '@/lib/use-claimed-report-photo';
 import { BrandBug } from '@/components/brand-bug';
 import { ModalShell } from '@/components/modal-shell';
@@ -104,6 +105,7 @@ function CleanupActionForReport({
   const [releaseConfirming, setReleaseConfirming] = useState(false);
   const [doneKind, setDoneKind] = useState<'claimed' | 'sent' | 'released' | null>(null);
   const [payoutEntry, setPayoutEntry] = useState<{ userId: string; reportId: string } | null>(null);
+  const [guestIntro, setGuestIntro] = useState(false);
   const entryRequest = useRef(0);
   const openedFromEntry = useRef(false);
   useEffect(() => () => { entryRequest.current += 1; openedFromEntry.current = false; }, [userId, report.id]);
@@ -140,8 +142,14 @@ function CleanupActionForReport({
 
   const deadline = attempt?.status === 'changes_requested' ? attempt.correction_due_at : attempt?.claim_expires_at;
 
+  // Guests see what a cleanup involves before the sign-in wall, so the tap answers "what happens next?".
+  const showGuestIntro = useCallback(() => {
+    setGuestIntro(true);
+    trackParticipation('clean', 'guest_intro');
+  }, []);
   const markEntryPrompted = useGuestParticipationEntry({ action: 'clean', reportId: report.id, autoOpen, userId,
-    available: !attemptLoading && !attemptFailed && !attempt && report.cleanup_state === 'available', onRequireSignIn });
+    available: !attemptLoading && !attemptFailed && !attempt && report.cleanup_state === 'available',
+    onRequireSignIn: onRequireSignIn ? showGuestIntro : undefined });
 
   const openSafetyReview = useCallback(async () => {
     if (!userId || attemptFailed) return;
@@ -228,7 +236,7 @@ function CleanupActionForReport({
   function beginClaim() {
     markEntryPrompted();
     trackParticipation('clean', 'action_tapped');
-    if (!userId) onRequireSignIn?.();
+    if (!userId) { if (onRequireSignIn) showGuestIntro(); }
     else void beginCleanup();
   }
 
@@ -462,6 +470,11 @@ function CleanupActionForReport({
           </div>
         : !cleanupIssuesEnabled && <button className="secondary-button compact-button" onClick={() => setReleaseConfirming(true)} disabled={attemptFailed || Boolean(busy) || preparing}>I can&rsquo;t do this cleanup</button>)}
 
+      {guestIntro && !userId && (
+        <ModalShell onClose={() => { trackParticipationExit('clean', 'guest_intro', 'cancelled'); setGuestIntro(false); }} label="Clean this spot" className={cleanupStartStyles.dialog}>
+          <CleanupGuestPanel rewardCents={report.funded_amount_cents ?? 0} onSignIn={() => { setGuestIntro(false); onRequireSignIn?.(); }} />
+        </ModalShell>
+      )}
       {waiverOpen && waiver && (
         <ModalShell onClose={() => { trackParticipationExit('clean', 'safety_review', 'cancelled'); setWaiverOpen(false); }} label="Cleanup safety and funded reward acknowledgment" className={cleanupStartStyles.dialog} closeDisabled={busy === 'claim'}>
           <CleanupSafetyPanel

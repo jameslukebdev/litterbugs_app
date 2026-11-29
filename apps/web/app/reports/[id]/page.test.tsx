@@ -78,9 +78,8 @@ it('connects an available Boone report to its own web funding and cleanup contro
   loadReport.mockResolvedValue({ ...report, community: { slug: 'us-nc-boone', path: '/communities/us/nc/boone', name: 'Boone' }, place: { locality: 'Boone', region: 'North Carolina', countryCode: 'US' }, generalLocation: 'Boone', fundingEligible: true });
   render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   for (const [name, intent] of [['Fund', 'fund'], ['Clean', 'clean']]) {
-    const entry = new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'https://litterbugs.app');
-    expect(entry.pathname).toBe('/sign-in');
-    const url = new URL(entry.searchParams.get('next')!, entry.origin);
+    // Straight to the map's own Fund/Clean step: it asks for sign-in only when it is needed.
+    const url = new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'https://litterbugs.app');
     expect(url.pathname).toBe('/map');
     expect(url.searchParams.get('report')).toBe(report.id);
     expect(url.searchParams.get('intent')).toBe(intent);
@@ -93,7 +92,10 @@ it.each(['completed', 'in_progress'])('does not offer a new cleanup or payment o
   render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   expect(screen.queryByRole('link', { name: 'Fund' })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Clean' })).toBeNull();
-  expect(screen.getByRole('link', { name: 'View on map' })).toBeTruthy();
+  const next = new URL(screen.getByRole('link', { name: 'Find a cleanup near here' }).getAttribute('href')!, 'https://litterbugs.app');
+  expect(next.pathname).toBe('/map');
+  expect(next.searchParams.get('report')).toBe(report.id);
+  expect(next.searchParams.get('intent')).toBe('locate');
 });
 it('does not advertise funding when the report is ineligible', async () => {
   loadReport.mockResolvedValue({ ...report, community: { slug: 'us-nc-boone', path: '/communities/us/nc/boone', name: 'Boone' }, place: { locality: 'Boone', region: 'North Carolina', countryCode: 'US' }, fundingEligible: false });
@@ -130,7 +132,7 @@ it('shows the report before slow optional recommendations resolve, then streams 
   const page = await SharedReportPage({ params: Promise.resolve({ id: report.id }) });
   await act(async () => { render(page); });
   expect(screen.getByRole('heading', { level: 1, name: report.title })).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'View on map' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Find a cleanup near here' })).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Roadside litter' })).toBeNull();
   await act(async () => { finish([{ id: 'another-report', title: 'Roadside litter', state: 'available' }]); });
   expect((await screen.findByRole('link', { name: 'Roadside litter' })).getAttribute('href')).toBe('/reports/another-report');
@@ -155,7 +157,7 @@ it('keeps an expired report readable without advertising current cleanup, fundin
   expect(screen.getByText('Report expired')).toBeTruthy();
   expect(screen.getByText(/A cleanup has not been confirmed/)).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Find a current cleanup' }).getAttribute('href')).toBe('/reports');
-  for (const name of ['Fund', 'Clean', 'Open in Litterbugs', 'View on map']) expect(screen.queryByRole('link', { name })).toBeNull();
+  for (const name of ['Fund', 'Clean', 'Open in Litterbugs', 'Find a cleanup near here']) expect(screen.queryByRole('link', { name })).toBeNull();
   expect(screen.queryByText(/cleanup reward/)).toBeNull();
 });
 

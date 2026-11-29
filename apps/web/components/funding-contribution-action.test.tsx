@@ -72,13 +72,17 @@ afterEach(() => {
 });
 
 describe('FundingContributionAction', () => {
-  it('continues a guest Fund link to auth once after availability loads, without starting payment', async () => {
+  it('opens a guest Fund link at the amount, then asks for sign-in only at Continue, without starting payment', async () => {
     loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
     const signIn = vi.fn();
     const view = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={signIn} />);
-    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Goes to the cleaner')).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
     view.rerender(<FundingContributionAction report={{ ...report }} userId={null} autoOpen onRequireSignIn={() => signIn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(signIn).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(createContribution).not.toHaveBeenCalled();
     expect(quote).not.toHaveBeenCalled();
   });
@@ -212,6 +216,9 @@ it('reserves the funding action while flags load without enabling payment premat
   await act(async () => resolve({ payments_enabled: true, gemini_financial_review_enabled: true }));
   expect(screen.queryByRole('status', { name: 'Checking funding availability' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Fund' }));
+  expect(await screen.findByRole('dialog')).toBeTruthy();
+  expect(signIn).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   expect(signIn).toHaveBeenCalledTimes(1);
 });
 
@@ -235,17 +242,20 @@ it('returns to the receipt without carrying page addresses or provider secrets',
   window.history.replaceState({}, '', '/');
 });
 
-it('opens amount review after sign-in and eligibility, without starting payment or reopening after dismissal', async () => {
+it('reopens the guest amount after sign-in, without starting payment or reopening after dismissal', async () => {
   loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
-  const view = render(<FundingContributionAction report={report} userId={null} autoOpen />);
-  await screen.findByRole('button', { name: 'Fund' });
+  const signIn = vi.fn();
+  const view = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={signIn} />);
+  expect(await screen.findByRole('dialog')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(signIn).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('dialog')).toBeNull();
-  view.rerender(<FundingContributionAction report={report} userId="member" autoOpen />);
+  view.rerender(<FundingContributionAction report={report} userId="member" autoOpen onRequireSignIn={signIn} />);
   expect(await screen.findByRole('dialog')).toBeTruthy();
   expect(screen.getByText('Roadside bottles')).toBeTruthy();
   expect(createContribution).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  view.rerender(<FundingContributionAction report={{ ...report }} userId="member" autoOpen />);
+  view.rerender(<FundingContributionAction report={{ ...report }} userId="member" autoOpen onRequireSignIn={signIn} />);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -266,4 +276,17 @@ it('tracks the new funding flow through payment submission and observes confirma
   expect(telemetry.step).toHaveBeenCalledWith('fund', 'payment_submitted');
   expect(telemetry.observe).toHaveBeenCalledExactlyOnceWith('receipt');
   expect(telemetry.step).not.toHaveBeenCalledWith('fund', 'payment_confirmed');
+});
+
+it('keeps a guest’s donation choice across a sign-in redirect', async () => {
+  loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
+  const first = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={() => undefined} />);
+  await screen.findByRole('dialog');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Donate anonymously' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  first.unmount();
+  render(<FundingContributionAction report={report} userId="member" autoOpen />);
+  await screen.findByRole('dialog');
+  await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Donate anonymously' }) as HTMLInputElement).checked).toBe(true));
+  expect(sessionStorage.getItem(`litterbugs:fund-draft:${report.id}`)).toBeNull();
 });

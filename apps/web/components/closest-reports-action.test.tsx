@@ -56,3 +56,11 @@ it('records a genuine empty lookup separately from a timeout', async () => {
   expect(telemetry).toHaveBeenCalledWith('closest_failed', { surface: 'closest_reports' });
   expect(telemetry).not.toHaveBeenCalledWith('closest_empty', expect.anything());
 });
+it('looks up the closest report on its own when asked to, without moving the map', async () => {
+  const show = vi.fn(); const find = vi.fn().mockResolvedValue(result);
+  render(<ClosestReportsAction find={find} onShow={show} auto />);
+  await screen.findByText('439 miles from this map area');
+  expect(find).toHaveBeenCalledTimes(1);
+  expect(show).not.toHaveBeenCalled();
+  expect(telemetry.mock.calls).toEqual([['closest_requested', { surface: 'closest_auto' }], ['closest_found', { surface: 'closest_auto', distance_bucket: 'over_50' }]]);
+});

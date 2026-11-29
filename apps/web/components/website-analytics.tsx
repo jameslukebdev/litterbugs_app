@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useReportWebVitals } from 'next/web-vitals';
 import Script from 'next/script';
 import Link from 'next/link';
 import type { PostHog } from 'posthog-js';
-import { WORKFLOW_VERSION, MEMBER_PROFILE_PAGE, JOURNEY_EVENTS, clearParticipationContext, drainJourneys, drainWebsiteFlows, journeyProperties, entrySourceForPath, ANALYTICS_CONSENT_KEY, ANALYTICS_EVENT, ANALYTICS_PREFERENCES, ANALYTICS_REPLAY_CHOICE_KEY, analyticsAllowed, analyticsPage, analyticsReferrer, drainParticipation, drainParticipationFailures, drainWebsiteOutcomes, participationProperties, participationFailureProperties, consumeParticipationAuthResult, consumeSharedReportAuthResult, trackParticipation, trackParticipationFailure, type AnalyticsConfig, type JourneyEvent } from '@/lib/website-analytics';
+import { WORKFLOW_VERSION, MEMBER_PROFILE_PAGE, JOURNEY_EVENTS, clearParticipationContext, drainJourneys, drainWebsiteFlows, journeyProperties, entrySourceForPath, ANALYTICS_CONSENT_KEY, ANALYTICS_EVENT, ANALYTICS_PREFERENCES, ANALYTICS_REPLAY_CHOICE_KEY, analyticsAllowed, analyticsPage, analyticsReferrer, drainParticipation, drainParticipationFailures, drainWebsiteOutcomes, participationProperties, participationFailureProperties, consumeParticipationAuthResult, consumeSharedReportAuthResult, internalBrowser, webVitalProperties, trackParticipation, trackParticipationFailure, type AnalyticsConfig, type JourneyEvent } from '@/lib/website-analytics';
 import { COMMUNITY_ENGAGEMENT_EVENTS, communityClick, communityForPath, communityProperties, participationLinkAction } from '@/lib/community-metrics';
 import styles from './website-analytics.module.css';
 import { isInstagramStoreVisit, storeBadgeDestination, storeBadgeProperties } from '@/lib/app-links';
@@ -74,12 +75,29 @@ function VisitorAnalytics({ config }: { config: AnalyticsConfig }) {
   const lastGooglePage = useRef<string | null>(null);
   const lastPosthogPage = useRef<{ pathname: string; page: string; started: number } | null>(null);
   const permitted = useRef(false);
+  const internal = useRef(false);
+  const pendingVitals = useRef<Array<{ metric: string; value: number; rating: string; page_type: string }>>([]);
   const observedOutcomes = useRef(new Set<string>());
   const pendingFlowDeliveries = useRef<PendingFlowDelivery[]>([]);
   const pendingOutcomeDeliveries = useRef(new Map<string, PendingOutcomeDelivery>());
   const active = allowed && consent !== 'declined';
   const aggregate = allowed && consent !== 'declined';
   const clarityConfigured = Boolean(config.clarityId && /^[a-z0-9]+$/.test(config.clarityId));
+
+  const flushVitals = useCallback(() => {
+    if (!posthog.current || !permitted.current || privacySignal()) return;
+    for (const vital of pendingVitals.current.splice(0)) {
+      try { posthog.current.capture('web_vital', vital); } catch { /* Speed numbers must never affect the page. */ }
+    }
+  }, []);
+  useReportWebVitals(useCallback((metric: { name: string; value: number; rating?: string }) => {
+    const page = analyticsPage(window.location.pathname);
+    if (!page || !metric.rating) return;
+    pendingVitals.current.push({ metric: metric.name, value: metric.value, rating: metric.rating, page_type: page });
+    if (pendingVitals.current.length > 20) pendingVitals.current.shift();
+    flushVitals();
+  }, [flushVitals]));
+  useEffect(() => { if (ready) flushVitals(); }, [ready, flushVitals]);
 
   const finishPosthogPage = useCallback((unloading = false) => {
     const previous = lastPosthogPage.current;
@@ -93,6 +111,7 @@ function VisitorAnalytics({ config }: { config: AnalyticsConfig }) {
   }, []);
 
   useEffect(() => {
+    internal.current = internalBrowser(new URL(window.location.href));
     const canRun = analyticsAllowed(config, window.location.hostname) && !privacySignal();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAllowed(canRun);
@@ -129,6 +148,8 @@ function VisitorAnalytics({ config }: { config: AnalyticsConfig }) {
           const participation = event.event === 'participation_step' ? participationProperties(event.properties)
             : event.event === 'participation_failure' ? participationFailureProperties(event.properties) : null;
           if (['participation_step', 'participation_failure'].includes(event.event) && !participation) return null;
+          const vital = event.event === 'web_vital' ? webVitalProperties(event.properties) : null;
+          if (event.event === 'web_vital' && !vital) return null;
           const journeyEvent = (JOURNEY_EVENTS as readonly string[]).includes(event.event);
           const journey = journeyEvent ? journeyProperties(event.event as JourneyEvent, event.properties) : null;
           if (journeyEvent && !journey) return null;
@@ -139,9 +160,11 @@ function VisitorAnalytics({ config }: { config: AnalyticsConfig }) {
           if (store) Object.assign(event.properties, store);
           if (participation) Object.assign(event.properties, participation);
           if (journey) Object.assign(event.properties, journey);
+          if (vital) Object.assign(event.properties, vital);
+          if (internal.current) event.properties.internal_traffic = true;
           event.properties.workflow_version = WORKFLOW_VERSION;
           const confirmedOutcome = ['report_published', 'contribution_confirmed', 'cleanup_approved'].includes(event.event);
-          const page = (event.event === '$pageleave' || participation || journey || confirmedOutcome) && typeof event.properties.page_type === 'string'
+          const page = (event.event === '$pageleave' || participation || journey || vital || confirmedOutcome) && typeof event.properties.page_type === 'string'
             ? analyticsPage(event.properties.page_type) : analyticsPage(window.location.pathname);
           if ((event.event === '$pageleave' || event.event === '$autocapture') && !page) return null;
           // Measure profile visits without collecting automatic clicks on profile content.
@@ -206,6 +229,7 @@ function VisitorAnalytics({ config }: { config: AnalyticsConfig }) {
       if (!permitted.current || privacySignal()) return;
       try {
         analyticsWindow.clarity?.('set', 'lb_workflow_version', WORKFLOW_VERSION);
+        if (internal.current) analyticsWindow.clarity?.('set', 'lb_internal', 'yes');
         setClarityReady(true);
       } catch { /* Recording availability must not affect participation. */ }
     };

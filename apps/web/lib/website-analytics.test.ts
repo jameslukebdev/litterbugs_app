@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ANALYTICS_REPLAY_CHOICE_KEY, analyticsAllowed, analyticsPage, analyticsReferrer, consumeSharedReportAuthResult, drainJourneys, rememberMapSearchSelection, consumeMapSearchSelection, clearParticipationContext, type AnalyticsConfig } from './website-analytics';
+import { ANALYTICS_REPLAY_CHOICE_KEY, analyticsAllowed, analyticsPage, analyticsReferrer, consumeSharedReportAuthResult, drainJourneys, rememberMapSearchSelection, consumeMapSearchSelection, clearParticipationContext, webVitalProperties, journeyProperties, type AnalyticsConfig } from './website-analytics';
 
 const config: AnalyticsConfig = { enabled: true, production: true, gaId: 'G-TEST123', posthogKey: 'phc_test', posthogHost: 'https://us.i.posthog.com' };
 describe('analytics privacy boundary', () => {
@@ -61,4 +61,17 @@ it.each([false, true])('consumes a shared-report result once while respecting op
     drainJourneys();
     vi.unstubAllGlobals();
   }
+});
+
+describe('web vitals and closest-report surfaces', () => {
+  it('keeps only the metric name, a rounded value and the rating', () => {
+    expect(webVitalProperties({ metric: 'LCP', value: 2412.7, rating: 'needs-improvement' })).toEqual({ metric: 'LCP', value: 2413, rating: 'needs-improvement' });
+    expect(webVitalProperties({ metric: 'CLS', value: 0.12345, rating: 'poor' })).toEqual({ metric: 'CLS', value: 0.123, rating: 'poor' });
+    expect(webVitalProperties({ metric: 'LCP', value: -1, rating: 'good' })).toBeNull();
+    expect(webVitalProperties({ metric: 'FID', value: 10, rating: 'good' })).toBeNull();
+    expect(webVitalProperties({ metric: 'INP', value: 80, rating: 'great' })).toBeNull();
+  });
+  it('accepts the automatic closest-report surface', () => {
+    expect(journeyProperties('map_discovery', { stage: 'closest_requested', surface: 'closest_auto' })).toEqual({ stage: 'closest_requested', surface: 'closest_auto' });
+  });
 });

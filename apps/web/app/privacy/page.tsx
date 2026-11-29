@@ -15,6 +15,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       activePath="/privacy"
+      appLink
       eyebrow="LITTERBUGS PRIVACY"
       title="Privacy policy"
       summary="This policy explains how Litterbugs collects, uses, shares, and protects information when providing our services."

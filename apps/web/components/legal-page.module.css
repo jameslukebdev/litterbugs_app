@@ -11,6 +11,9 @@
 .page a { color: var(--green-dark); font-weight: 600; text-underline-offset: 3px; }
 .page a:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
 .footer { display: flex; flex-wrap: wrap; gap: 18px; padding-top: 12px; font-size: 14px; }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 36px; padding-top: 28px; border-top: 1px solid #e3dff0; }
+.page .nextPrimary { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid #8ed7c5; border-radius: 12px; background: #b9e9dd; color: #12352c; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #8ed7c5; }
+.page .nextPrimary:hover { background: #a9e2d4; }
 @media (max-width: 600px) {
   .page { padding: 28px 20px; }
   .page p, .page li { font-size: 16px; }

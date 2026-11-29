@@ -54,6 +54,7 @@ export default async function HomePage({
               Get paid to report it.
             </h1>
             <p>Earn money by reporting litter or cleaning it up. Or donate to a cleanup.</p>
+            <div className={heroStyles.actions}>
             <div className={heroStyles.stores} aria-label="Download Litterbugs">
               <a href={APP_STORE_URL} aria-label="Download Litterbugs on the App Store">
                 <Image className={heroStyles.apple} src="/brand/app-store-badge.svg" alt="Download on the App Store" width={144} height={48} unoptimized />
@@ -62,6 +63,8 @@ export default async function HomePage({
                 <Image className={heroStyles.google} src="/brand/google-play-badge.png" alt="Get it on Google Play" width={186} height={72} unoptimized />
               </a>
             </div>
+            <Link className={heroStyles.mapLink} href="/map">Explore the map</Link>
+            </div>
           </div>
           <PhotoBatch className={heroStyles.collage}>
             <svg className={heroStyles.trail} viewBox="0 0 560 540" aria-hidden="true" focusable="false">
@@ -69,24 +72,28 @@ export default async function HomePage({
             </svg>
             <ol className={heroStyles.steps} aria-label="How Litterbugs works">
               <li className={`${heroStyles.step} ${heroStyles.spot}`}>
+                <Link className={heroStyles.stepLink} href="/map" aria-label="Spot litter near you on the map" />
                 <div className={heroStyles.photo}>
                   <Image data-batch-photo="" src="/homepage-photos/walk.webp" alt="A person checking their phone while walking outdoors" fill sizes="(max-width:700px) 40vw, 240px" preload />
                 </div>
                 <span className={heroStyles.tag}><Image className={heroStyles.tagBug} src="/brand/ranks/lightning-bug.svg" alt="" width={64} height={64} unoptimized />Spot litter</span>
               </li>
               <li className={`${heroStyles.step} ${heroStyles.report}`}>
+                <Link className={heroStyles.stepLink} href="/report-litter" aria-label="Snap a report: how reporting works" />
                 <div className={heroStyles.photo}>
                   <Image data-batch-photo="" src="/homepage-photos/reported-litter.webp" alt="Discarded cardboard on a grassy verge, photographed in a Litterbugs report" fill sizes="(max-width:700px) 42vw, 250px" loading="eager" />
                 </div>
                 <span className={heroStyles.tag}><Image className={heroStyles.tagBug} src="/brand/ranks/dragonfly.svg" alt="" width={64} height={64} unoptimized />Snap a report</span>
               </li>
               <li className={`${heroStyles.step} ${heroStyles.clean}`}>
+                <Link className={heroStyles.stepLink} href="/cleaner" aria-label="It gets cleaned up: how cleaning works" />
                 <div className={heroStyles.photo}>
                   <Image data-batch-photo="" src="/homepage-photos/cleanup.webp" alt="Two volunteers collecting a discarded plastic bottle" fill sizes="(max-width:700px) 44vw, 260px" loading="eager" />
                 </div>
                 <span className={heroStyles.tag}><Image className={heroStyles.tagBug} src="/brand/ranks/caterpillar.svg" alt="" width={64} height={64} unoptimized />It gets cleaned up</span>
               </li>
               <li className={`${heroStyles.step} ${heroStyles.paid}`}>
+                <Link className={heroStyles.stepLink} href="/report-litter" aria-label="You earned cash: how reporters get paid" />
                 <div className={heroStyles.photo}>
                   <Image data-batch-photo="" src="/homepage-photos/phone.webp" alt="Hands using a phone outdoors in the sunshine" fill sizes="(max-width:700px) 40vw, 240px" loading="eager" />
                 </div>
