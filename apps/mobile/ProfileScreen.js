@@ -155,8 +155,8 @@ export default function ProfileScreen({ navigation, route }) {
   const reporterRewards = useFocusedResource(useCallback(() => loadReporterRewards(user.id), [user?.id]), { enabled: permanent && (section === 'overview' || section === 'payments'), cacheKey: `reporter-rewards:${user?.id}` });
   const reporterWaiting = (reporterRewards.data ?? []).some(reward => reward.status === 'pending');
   const receivedTips = useFocusedResource(useCallback(() => loadReceivedTips(user.id), [user?.id]), { enabled: permanent && section === 'payments', cacheKey: `received-tips:${user?.id}` });
+  // Every tip, for a report or a cleanup, lists under Cleanup & tips.
   const tips = receivedTips.data ?? [];
-  const cleanerTips = tips.filter(tip => tip.recipient_role === 'cleaner');
   const payout = useFocusedResource(useCallback(() => loadPayoutStatus(), [user?.id]), { enabled: permanent && fundingEnabled && (section === 'payments' || (section === 'overview' && reporterWaiting)), cacheKey: `payout:${user?.id}` });
   const cleanupSummary = cleanups.data ?? emptyCleanupSummary();
   const { loading: cleanupsLoading, error: cleanupsError, refresh: refreshCleanups } = cleanups;
@@ -427,7 +427,7 @@ export default function ProfileScreen({ navigation, route }) {
           </View>
           {/* Same three-tab pattern as My activity; the payout connection stays above
               the tabs because it applies to both kinds of earnings. */}
-          <PillTabs style={styles.activityTabs} stacked={fontScale > 1.5} value={paymentsView} onChange={setPaymentsView} options={[['donations', 'Donations'], ['reporter', 'Reporter earnings'], ['cleanup', 'Cleanup earnings']]} />
+          <PillTabs style={styles.activityTabs} stacked={fontScale > 1.5} value={paymentsView} onChange={setPaymentsView} options={[['donations', 'Donations'], ['reporter', 'Reporter earnings'], ['cleanup', 'Cleanup & tips']]} />
           {paymentsView === 'donations' ? <View style={[styles.card, styles.paymentCard]}>
             {contributions.error && !contributions.hasLoaded ? <LoadFailure title="Couldn’t load donations" onRetry={contributions.refresh} />
               : !contributions.hasLoaded ? <LoadingBee label="Loading donations" size={48} />
@@ -439,11 +439,11 @@ export default function ProfileScreen({ navigation, route }) {
               </>
               : <EmptyState style={styles.quietEmpty} bug="bee" title="No donations yet" />}
           </View> : null}
-          {paymentsView === 'reporter' ? <ReporterEarnings userId={user.id} onOpenReport={openReport} heading={false} tips={tips.filter(tip => tip.recipient_role !== 'cleaner')} /> : null}
+          {paymentsView === 'reporter' ? <ReporterEarnings userId={user.id} onOpenReport={openReport} heading={false} /> : null}
           {paymentsView === 'cleanup' ? <View style={[styles.card, styles.paymentCard]}>
-            {cleanupsError && !cleanups.hasLoaded ? <LoadFailure title="Couldn’t load earnings" onRetry={refreshCleanups} /> : cleanupsLoading && !cleanups.hasLoaded ? <LoadingBee label="Loading earnings" size={48} /> : cleanupSummary.completed.filter(attempt => attempt.is_paid).length || cleanerTips.length ? <>
-              {cleanerTips.map((tip, index) => <TipRow key={tip.id} tip={tip} divided={index > 0} onPress={tip.report_id ? () => openReport(tip.report_id) : undefined} />)}
-              {cleanupSummary.completed.filter(attempt => attempt.is_paid).map((attempt, index) => <CompletedCleanupRow key={attempt.id} attempt={attempt} divided={index > 0 || cleanerTips.length > 0} onPress={() => openReport(attempt.report_id)} />)}
+            {cleanupsError && !cleanups.hasLoaded ? <LoadFailure title="Couldn’t load earnings" onRetry={refreshCleanups} /> : cleanupsLoading && !cleanups.hasLoaded ? <LoadingBee label="Loading earnings" size={48} /> : cleanupSummary.completed.filter(attempt => attempt.is_paid).length || tips.length ? <>
+              {tips.map((tip, index) => <TipRow key={tip.id} tip={tip} divided={index > 0} onPress={tip.report_id ? () => openReport(tip.report_id) : undefined} />)}
+              {cleanupSummary.completed.filter(attempt => attempt.is_paid).map((attempt, index) => <CompletedCleanupRow key={attempt.id} attempt={attempt} divided={index > 0 || tips.length > 0} onPress={() => openReport(attempt.report_id)} />)}
             </> : <EmptyState style={styles.quietEmpty} bug="caterpillar" title="No cleanup earnings yet" />}
           </View> : null}
           </>}
