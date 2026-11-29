@@ -106,6 +106,24 @@ export function CompletedCleanupRow({ attempt, onPress, divided }) {
   );
 }
 
+// A tip someone sent: who it was from, the amount, and their note. Opens the report when the tip was left on one.
+export function TipRow({ tip, onPress, divided }) {
+  const title = tip.tipper_name ? `Tip from ${tip.tipper_name}` : 'Tip';
+  const lines = <>
+    <Text style={styles.line}>{formatUsd(tip.tip_amount_cents)} · Sent to Stripe · {shortDate(tip.paid_at || tip.created_at)}</Text>
+    {tip.note ? <Text style={styles.line} numberOfLines={2}>“{tip.note}”</Text> : null}
+  </>;
+  if (onPress) return <ActivityRow title={title} onPress={onPress} divided={divided} accessibilityLabel={`${title}, ${formatUsd(tip.tip_amount_cents)}. Open report`}>{lines}</ActivityRow>;
+  return (
+    <View style={[styles.row, divided && styles.divider]} accessible accessibilityLabel={`${title}, ${formatUsd(tip.tip_amount_cents)}${tip.note ? `. ${tip.note}` : ''}`}>
+      <View style={styles.copy}>
+        <Text style={styles.title} numberOfLines={2}>{title}</Text>
+        {lines}
+      </View>
+    </View>
+  );
+}
+
 // Website Payments list: report title, "$5.00 contribution · $0.50 fee", status and
 // date, with the total charged on the right.
 export function ContributionRow({ item, onPress, divided }) {

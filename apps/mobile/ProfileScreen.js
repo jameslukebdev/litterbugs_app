@@ -18,14 +18,14 @@ import RankCard from './components/RankCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ProfileAvatar from './ProfileAvatar';
-import { CompletedCleanupRow, ContributionRow, CurrentCleanupRow, ReportActivityRow } from './components/ActivityRows';
+import { CompletedCleanupRow, ContributionRow, CurrentCleanupRow, ReportActivityRow, TipRow } from './components/ActivityRows';
 import { deleteCurrentAccount, sendPasswordRecovery, signOut } from './lib/auth';
 import { openSupport } from './lib/support';
 import * as WebBrowser from 'expo-web-browser';
 import { loadCurrentUserCleanupSummary } from './lib/cleanup';
 import { ReporterEarnings } from './components/ReporterEarnings';
 import { paymentTotals, shouldPromptReporterPayout } from './lib/paymentTotals';
-import { formatUsd, loadCleanupFeatureFlags, loadMyContributionAmounts, loadMyContributions, loadPayoutStatus, loadReporterRewards } from './lib/funding';
+import { formatUsd, loadCleanupFeatureFlags, loadMyContributionAmounts, loadMyContributions, loadPayoutStatus, loadReceivedTips, loadReporterRewards } from './lib/funding';
 import { emptyCleanupSummary } from './lib/cleanupProfile';
 import { getBottomNavClearance } from './lib/navigationLayout';
 import { payoutConnectionPresentation } from './lib/payoutConnectionPresentation';
@@ -154,6 +154,9 @@ export default function ProfileScreen({ navigation, route }) {
   // ever open Payments. The payout account is only checked there when a reward is waiting.
   const reporterRewards = useFocusedResource(useCallback(() => loadReporterRewards(user.id), [user?.id]), { enabled: permanent && (section === 'overview' || section === 'payments'), cacheKey: `reporter-rewards:${user?.id}` });
   const reporterWaiting = (reporterRewards.data ?? []).some(reward => reward.status === 'pending');
+  const receivedTips = useFocusedResource(useCallback(() => loadReceivedTips(user.id), [user?.id]), { enabled: permanent && section === 'payments', cacheKey: `received-tips:${user?.id}` });
+  const tips = receivedTips.data ?? [];
+  const cleanerTips = tips.filter(tip => tip.recipient_role === 'cleaner');
   const payout = useFocusedResource(useCallback(() => loadPayoutStatus(), [user?.id]), { enabled: permanent && fundingEnabled && (section === 'payments' || (section === 'overview' && reporterWaiting)), cacheKey: `payout:${user?.id}` });
   const cleanupSummary = cleanups.data ?? emptyCleanupSummary();
   const { loading: cleanupsLoading, error: cleanupsError, refresh: refreshCleanups } = cleanups;
@@ -166,10 +169,10 @@ export default function ProfileScreen({ navigation, route }) {
   const contributionAmounts = useFocusedResource(useCallback(() => loadMyContributionAmounts(user?.id), [user?.id]), { enabled: permanent && section === 'payments', cacheKey: `payment-amounts:${user?.id}` });
   const [paymentsView, setPaymentsView] = useState('donations');
   const settled = resource => resource.hasLoaded || Boolean(resource.error);
-  const totals = paymentTotals({ contributions: contributionAmounts.data ?? [], reporterRewards: reporterRewards.data ?? [], cleanups: cleanupSummary.completed });
+  const totals = paymentTotals({ contributions: contributionAmounts.data ?? [], reporterRewards: reporterRewards.data ?? [], cleanups: cleanupSummary.completed, tips });
   const promptReporterPayout = fundingEnabled && shouldPromptReporterPayout(totals, payoutStatus);
   const openPayoutSetup = () => navigation.navigate('PayoutSetup', payoutStatus ? { initialStatus: payoutStatus } : undefined);
-  const paymentsReady = settled(contributions) && settled(flags) && settled(cleanups) && settled(contributionAmounts) && settled(reporterRewards)
+  const paymentsReady = settled(contributions) && settled(flags) && settled(cleanups) && settled(contributionAmounts) && settled(reporterRewards) && settled(receivedTips)
     && (!fundingEnabled || Boolean(payoutStatus) || Boolean(payoutStatusError));
   const savedDraft = useFocusedResource(useCallback(() => loadReportDraft(user.id), [user?.id]), { enabled: permanent && section === 'activity' });
   const accountBusy = signingOut || deletingAccount;
@@ -311,7 +314,7 @@ export default function ProfileScreen({ navigation, route }) {
       refreshRanking(),
       flags.refresh(),
       ...(fundingEnabled ? [refreshPayoutStatus()] : []),
-      ...(section === 'payments' ? [contributions.refresh(), contributionAmounts.refresh()] : []),
+      ...(section === 'payments' ? [contributions.refresh(), contributionAmounts.refresh(), receivedTips.refresh()] : []),
       ...(section === 'payments' || section === 'overview' ? [reporterRewards.refresh()] : []),
     ]);
     setPullRefreshing(false);
@@ -436,9 +439,12 @@ export default function ProfileScreen({ navigation, route }) {
               </>
               : <EmptyState style={styles.quietEmpty} bug="bee" title="No donations yet" />}
           </View> : null}
-          {paymentsView === 'reporter' ? <ReporterEarnings userId={user.id} onOpenReport={openReport} heading={false} /> : null}
+          {paymentsView === 'reporter' ? <ReporterEarnings userId={user.id} onOpenReport={openReport} heading={false} tips={tips.filter(tip => tip.recipient_role !== 'cleaner')} /> : null}
           {paymentsView === 'cleanup' ? <View style={[styles.card, styles.paymentCard]}>
-            {cleanupsError && !cleanups.hasLoaded ? <LoadFailure title="Couldn’t load earnings" onRetry={refreshCleanups} /> : cleanupsLoading && !cleanups.hasLoaded ? <LoadingBee label="Loading earnings" size={48} /> : cleanupSummary.completed.filter(attempt => attempt.is_paid).length ? cleanupSummary.completed.filter(attempt => attempt.is_paid).map((attempt, index) => <CompletedCleanupRow key={attempt.id} attempt={attempt} divided={index > 0} onPress={() => openReport(attempt.report_id)} />) : <EmptyState style={styles.quietEmpty} bug="caterpillar" title="No cleanup earnings yet" />}
+            {cleanupsError && !cleanups.hasLoaded ? <LoadFailure title="Couldn’t load earnings" onRetry={refreshCleanups} /> : cleanupsLoading && !cleanups.hasLoaded ? <LoadingBee label="Loading earnings" size={48} /> : cleanupSummary.completed.filter(attempt => attempt.is_paid).length || cleanerTips.length ? <>
+              {cleanerTips.map((tip, index) => <TipRow key={tip.id} tip={tip} divided={index > 0} onPress={tip.report_id ? () => openReport(tip.report_id) : undefined} />)}
+              {cleanupSummary.completed.filter(attempt => attempt.is_paid).map((attempt, index) => <CompletedCleanupRow key={attempt.id} attempt={attempt} divided={index > 0 || cleanerTips.length > 0} onPress={() => openReport(attempt.report_id)} />)}
+            </> : <EmptyState style={styles.quietEmpty} bug="caterpillar" title="No cleanup earnings yet" />}
           </View> : null}
           </>}
         </>

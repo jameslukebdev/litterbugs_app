@@ -26,3 +26,7 @@ it('prompts for payout setup only when reporter money is waiting and payouts are
   expect(shouldPromptReporterPayout(totals, null)).toBe(false); // status unknown: say nothing
   expect(shouldPromptReporterPayout(paymentTotals(), { payoutsEnabled: false })).toBe(false);
 });
+it('counts tips received as earned, since they go straight to the payout account', () => {
+  expect(paymentTotals({ ...data, tips: [{ tip_amount_cents: 500 }, { tip_amount_cents: 300 }] }).earnedCents).toBe(1850);
+  expect(paymentTotals({ tips: [{ tip_amount_cents: 500 }] })).toEqual({ donatedCents: 0, earnedCents: 500, onTheWayCents: 0, reporterWaitingCents: 0 });
+});

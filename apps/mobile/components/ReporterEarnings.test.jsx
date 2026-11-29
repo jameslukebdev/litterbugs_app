@@ -8,6 +8,7 @@ vi.mock('react-native', () => ({
   TouchableOpacity: ({ children, onPress }) => <button onClick={onPress}>{children}</button>,
 }));
 vi.mock('./BrandBug', () => ({ default: () => null }));
+vi.mock('./ActivityRows', () => ({ TipRow: ({ tip }) => <p>Tip from {tip.tipper_name} {tip.note}</p> }));
 vi.mock('./ui', () => ({ LoadFailure: ({ title, onRetry }) => <button onClick={onRetry}>{title}</button> }));
 const state = vi.hoisted(() => ({ resource: {} }));
 vi.mock('../lib/useFocusedResource', () => ({ default: () => state.resource }));
@@ -35,4 +36,9 @@ it('offers a retry when rewards cannot load', async () => {
   state.resource.error = new Error('Network unavailable'); await render();
   expect(host.textContent).not.toContain('No reporter earnings yet');
   await act(() => host.querySelector('button').click()); expect(state.resource.refresh).toHaveBeenCalledOnce();
+});
+it('lists tips received before rewards, and does not call tips alone empty', async () => {
+  await act(() => root.render(<ReporterEarnings userId="owner" onOpenReport={vi.fn()} tips={[{ id: 'tip', tipper_name: 'Luke', note: 'Thanks', tip_amount_cents: 500 }]} />));
+  expect(host.textContent).toContain('Tip from Luke Thanks');
+  expect(host.textContent).not.toContain('No reporter earnings yet');
 });
