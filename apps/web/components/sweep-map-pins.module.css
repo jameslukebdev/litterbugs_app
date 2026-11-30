@@ -13,3 +13,9 @@
 }
 .pin img { width: 22px; height: 22px; }
 .pin:hover { border-color: #23866d; }
+
+/* A sweep's photos (teal) and cleaned reports (mint with a teal ring) as small dots on its route. */
+.photoDot,
+.reportDot { display: block; translate: 0 50%; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px #0003; cursor: pointer; }
+.photoDot { background: #23866d; }
+.reportDot { width: 14px; height: 14px; background: #b9e9dd; box-shadow: 0 0 0 2px #23866d, 0 1px 3px #0003; }

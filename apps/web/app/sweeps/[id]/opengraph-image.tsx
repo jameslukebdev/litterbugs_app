@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 import { loadSocialCardFonts } from '@/lib/social-card-fonts';
 import { loadSocialCardLogo } from '@/lib/social-card-logo';
-import { encodeRoute, routePoints, routeSvgPath, splitHiddenEnds, sweepDuration, sweepMiles, sweepMinutes } from '@/lib/sweeps';
+import { encodeRoute, routePoints, routeSvgPath, sweepDuration, sweepMiles, sweepMinutes } from '@/lib/sweeps';
 import { loadSweep } from '@/lib/sweeps-server';
 
 export const size = { width: 1200, height: 630 };
@@ -50,9 +50,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!sweep || !['submitted', 'approved'].includes(sweep.status)) {
     return new Response('Sweep not found', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
   }
-  // Only the shared middle of the route, even if the owner's own browser asks for the picture.
-  const all = routePoints(sweep.route);
-  const shared = sweep.is_owner ? splitHiddenEnds(all).middle : all;
+  // The whole route, start and end included (owner decision, Nov 30).
+  const shared = routePoints(sweep.route);
   const path = routeSvgPath(shared, MAP.width, MAP.height, 56);
   const map = path ? await routeMapImage(shared) : null;
   const ends = pathEnds(path);

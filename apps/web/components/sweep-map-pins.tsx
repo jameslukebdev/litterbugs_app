@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, type RefObject } from 'react';
-import { bagsLabel, routePoints, sweepDuration, sweepMinutes, sweepPath, type MapSweep } from '@/lib/sweeps';
+import { bagsLabel, routePoints, sweepDuration, sweepMinutes, sweepNodes, sweepPath, type MapSweep } from '@/lib/sweeps';
 import styles from './sweep-map-pins.module.css';
 
 const CENTIPEDE = '/brand/bugs/centipede.svg';
@@ -37,7 +37,20 @@ export function SweepMapPins({ ready, mapRef, markerRef, sweeps }: {
         return [];
       }
     });
-    // App-recorded sweeps also draw their shared route in teal.
+    // Each sweep's photos and cleaned reports as small dots on its route; they open the sweep too.
+    const dots = sweeps.flatMap(sweep => sweepNodes(sweep.nodes).filter(node => node.kind !== 'bag').flatMap(node => {
+      const dot = document.createElement('span');
+      dot.className = node.kind === 'report' ? styles.reportDot : styles.photoDot;
+      try {
+        const marker = new Marker({ map, position: { lat: node.lat, lng: node.lng }, title: `${sweep.street}: ${node.kind === 'report' ? 'report cleaned' : 'photo'}`, gmpClickable: true, zIndex: 1 });
+        marker.append(dot);
+        marker.addEventListener('gmp-click', () => { window.location.assign(sweepPath(sweep.id)); });
+        return [marker];
+      } catch {
+        return [];
+      }
+    }));
+    // Every sweep with a route draws it in teal.
     const lines = sweeps.flatMap(sweep => {
       const path = routePoints(sweep.route);
       if (path.length < 2) return [];
@@ -45,7 +58,7 @@ export function SweepMapPins({ ready, mapRef, markerRef, sweeps }: {
       line.addListener('click', () => { window.location.assign(sweepPath(sweep.id)); });
       return [line];
     });
-    return () => { markers.forEach(marker => { marker.map = null; }); lines.forEach(line => line.setMap(null)); };
+    return () => { [...markers, ...dots].forEach(marker => { marker.map = null; }); lines.forEach(line => line.setMap(null)); };
   }, [ready, mapRef, markerRef, sweeps]);
   return null;
 }

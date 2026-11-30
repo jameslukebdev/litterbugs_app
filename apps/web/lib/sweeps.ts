@@ -94,6 +94,10 @@ export type SweepDetails = {
   cheers: number;
   cheered: boolean;
   is_owner: boolean;
+  /** Where each bag, photo and cleaned report happened on the route (app sweeps). */
+  nodes?: unknown;
+  /** Reports cleaned along the way, in route order. */
+  reports_cleaned?: { id: string; title: string | null; cleanup_state: string | null }[];
 };
 
 export type SweepListItem = {
@@ -119,9 +123,33 @@ export type MapSweep = {
   bags: number;
   photo_path: string | null;
   distance_m: number | null;
-  /** The shared part of an app-recorded route ([[lat, lng], ...]); null for sweeps logged by hand. */
+  /** The route ([[lat, lng], ...]); null for sweeps logged with a single pin. */
   route: [number, number][] | null;
+  nodes?: unknown;
 };
+
+/** A point on a sweep's route: a bag filled, a photo taken (index into its photos) or a report cleaned. */
+export type SweepNode =
+  | { kind: 'photo'; at: string; lat: number; lng: number; photo: number }
+  | { kind: 'bag'; at: string; lat: number; lng: number }
+  | { kind: 'report'; at: string; lat: number; lng: number; report_id: string };
+
+/** The well-formed nodes of a sweep, in time order. */
+export function sweepNodes(value: unknown): SweepNode[] {
+  if (!Array.isArray(value)) return [];
+  const nodes: SweepNode[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const node = item as Record<string, unknown>;
+    const { lat, lng, at, kind } = node;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) continue;
+    if (kind === 'photo' && Number.isInteger(node.photo) && (node.photo as number) >= 0) nodes.push({ kind, at, lat, lng, photo: node.photo as number });
+    else if (kind === 'bag') nodes.push({ kind, at, lat, lng });
+    else if (kind === 'report' && typeof node.report_id === 'string') nodes.push({ kind, at, lat, lng, report_id: node.report_id });
+  }
+  return nodes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
 
 export const sweepPath = (id: string) => `/sweeps/${id}`;
 export const isSweepId = (value: unknown): value is string =>

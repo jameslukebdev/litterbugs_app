@@ -55,6 +55,7 @@ export default async function SweepPage({ params, searchParams }: {
   const tippable = !sweep.is_owner && visible ? (await leaderboardTipLinks([sweep.profile_id]))[sweep.profile_id] : undefined;
   const tipHref = tippable ? tipPageHref(sweep.profile_id, { role: 'cleaner', back: sweepPath(sweep.id), town: sweep.place_label }) : null;
   const last = sweep.photo_paths.length - 1;
+  const cleaned = Array.isArray(sweep.reports_cleaned) ? sweep.reports_cleaned : [];
   const photoLabel = (index: number) => index === 0 ? 'Start' : index === last ? 'Finish' : null;
   const photoTime = (index: number) => index === 0 ? sweepTime(sweep.started_at, zone) : index === last ? sweepTime(sweep.ended_at, zone) : null;
 
@@ -91,10 +92,20 @@ export default async function SweepPage({ params, searchParams }: {
           </aside>}
         </div>
 
-        <SweepRouteMap route={sweep.route} owner={sweep.is_owner} label={`Route ${first} swept on ${sweep.street}`} />
+        <SweepRouteMap route={sweep.route} nodes={sweep.nodes} photoUrls={sweep.photoUrls} label={`Route ${first} swept on ${sweep.street}`} />
+
+        {cleaned.length > 0 && <section className={styles.cleanedAlong} aria-labelledby="cleaned-along">
+          <h2 id="cleaned-along"><img src={FLOWER} alt="" width={24} height={24} />Cleaned along the way</h2>
+          <ul>
+            {cleaned.map(report => <li key={report.id}><Link href={`/reports/${encodeURIComponent(report.id)}`} prefetch={false}>
+              <img src={FLOWER} alt="" width={22} height={22} /><span>{report.title || 'Litter report'}</span>
+              <small>{report.cleanup_state === 'completed' ? 'Cleaned up' : 'In review'}</small>
+            </Link></li>)}
+          </ul>
+        </section>}
 
         <ol className={styles.timeline}>
-          {sweep.photoUrls.map((url, index) => <li key={sweep.photo_paths[index]}>
+          {sweep.photoUrls.map((url, index) => <li key={sweep.photo_paths[index]} id={`sweep-photo-${index}`}>
             {url ? <img src={url} alt={`${photoLabel(index) ?? 'Sweep'} photo`} /> : <span className={styles.missingPhoto} />}
             {photoLabel(index) && <div><b>{photoLabel(index)}</b><time>{photoTime(index)}</time></div>}
           </li>)}

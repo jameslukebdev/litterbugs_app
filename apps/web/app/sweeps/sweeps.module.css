@@ -294,8 +294,25 @@
 
 .routeFigure { display: grid; gap: 8px; margin: 0; }
 .routeMap { height: clamp(220px, 40vw, 380px); overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #efedff; }
-.routeLegend { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-.routeLegend span { width: 22px; height: 5px; border-radius: 3px; background: #b8b5c4; }
+/* Route nodes: photos as small round pictures, bags as mint dots, cleaned reports as the flower. */
+.photoNode { position: relative; display: block; translate: 0 50%; width: 42px; height: 42px; border: 3px solid #fff; border-radius: 50%; background: var(--sweep-soft); box-shadow: 0 0 0 2px var(--sweep-line), 0 3px 8px #0003; cursor: pointer; transition: scale .14s ease; }
+.photoNode img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.photoNode b { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid #fff; border-radius: 10px; background: var(--sweep-line); color: #fff; font: 800 11px/1 system-ui, sans-serif; }
+.bagNode { display: grid; place-items: center; translate: 0 50%; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: var(--sweep-fill); color: var(--sweep-ink); box-shadow: 0 0 0 1.5px var(--sweep-edge), 0 2px 5px #0002; }
+.reportNode { display: grid; place-items: center; translate: 0 50%; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: #e2f8f3; box-shadow: 0 0 0 1.5px var(--sweep-edge), 0 2px 6px #0002; cursor: pointer; transition: scale .14s ease; }
+.reportNode img { width: 20px; height: 20px; object-fit: contain; }
+@media (hover: hover) and (pointer: fine) { .photoNode:hover, .reportNode:hover { scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) { .photoNode, .reportNode { transition: none; } }
+
+/* Reports cleaned along the way. */
+.cleanedAlong { display: grid; gap: 10px; }
+.cleanedAlong h2 { display: flex; align-items: center; gap: 8px; font: 900 22px/1.2 var(--nunito); }
+.cleanedAlong ul { display: grid; gap: 8px; list-style: none; padding: 0; }
+.cleanedAlong a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 3px 0 var(--edge); color: var(--ink); font-weight: 700; text-decoration: none; transition: border-color .14s ease, box-shadow .14s ease; }
+.cleanedAlong a span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cleanedAlong a small { flex: none; color: #1f7a63; font-size: 13px; font-weight: 800; }
+@media (hover: hover) and (pointer: fine) { .cleanedAlong a:hover { border-color: var(--sweep-edge); box-shadow: 0 3px 0 var(--sweep-edge); } }
+@media (prefers-reduced-motion: reduce) { .cleanedAlong a { transition: none; } }
 
 .ownSweep { display: inline-flex; align-items: center; justify-self: start; gap: 8px; min-height: 44px; color: #4438bb; font-weight: 800; text-decoration: none; }
 .ownSweep:hover { text-decoration: underline; text-underline-offset: 4px; }
