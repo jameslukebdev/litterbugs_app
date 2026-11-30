@@ -47,3 +47,20 @@ describe('drawn sweep routes', () => {
     expect(sweepFormPath(36.2, -81.6)).toBe('/sweeps/new?lat=36.200000&lng=-81.600000');
   });
 });
+
+describe('sweepNodes', () => {
+  it('keeps well-formed photo, bag and report nodes in time order', async () => {
+    const { sweepNodes } = await import('./sweeps');
+    const nodes = sweepNodes([
+      { kind: 'bag', at: '2026-11-30T10:20:00Z', lat: 36.2, lng: -81.6 },
+      { kind: 'photo', at: '2026-11-30T10:00:00Z', lat: 36.1, lng: -81.6, photo: 0 },
+      { kind: 'report', at: '2026-11-30T10:40:00Z', lat: 36.3, lng: -81.6, report_id: 'r1' },
+      { kind: 'photo', at: 'soon', lat: 1, lng: 1, photo: 1 },
+      { kind: 'photo', at: '2026-11-30T10:00:00Z', lat: 1, lng: 1, photo: 1.5 },
+      { kind: 'mystery', at: '2026-11-30T10:00:00Z', lat: 1, lng: 1 },
+      null,
+    ]);
+    expect(nodes.map(node => node.kind)).toEqual(['photo', 'bag', 'report']);
+    expect(sweepNodes('nope')).toEqual([]);
+  });
+});
