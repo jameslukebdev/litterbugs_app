@@ -20,7 +20,7 @@ export function showFlowDone({ bug = 'flower', title, text = '', onPress }) {
   AccessibilityInfo.announceForAccessibility?.(text ? `${title}. ${text}` : title);
 }
 
-const EDGE = { dragonfly: colors.reportEdge, flower: colors.doneBorder, bee: colors.yellowBorder, caterpillar: colors.greenBorder };
+const EDGE = { dragonfly: colors.reportEdge, flower: colors.doneBorder, bee: colors.yellowBorder, caterpillar: colors.greenBorder, centipede: colors.sweepEdge };
 
 export function FlowDoneHost() {
   // Mounted beside the navigator, outside its safe-area provider, so read the

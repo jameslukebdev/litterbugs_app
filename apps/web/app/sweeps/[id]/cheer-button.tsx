@@ -1,11 +1,12 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- the bee bug artwork. */
 
 import { useRouter } from 'next/navigation';
-import { useState, type MouseEvent } from 'react';
-import { FiHeart } from 'react-icons/fi';
-import { replayClass } from '@/lib/bug-motion';
+import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import styles from '../sweeps.module.css';
+
+const BEE = '/brand/bugs/bee.png';
 
 type Rpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
@@ -19,11 +20,10 @@ export function CheerButton({ sweepId, initialCount, initialCheered, own, next }
   const [busy, setBusy] = useState(false);
 
   if (own) {
-    return <p className={styles.cheer} data-own="true"><FiHeart aria-hidden="true" />Cheers<b>{count}</b></p>;
+    return <p className={styles.cheer} data-own="true"><img src={BEE} alt="" width={24} height={24} />Cheers<b>{count}</b></p>;
   }
 
-  async function toggle(event: MouseEvent<HTMLButtonElement>) {
-    const button = event.currentTarget;
+  async function toggle() {
     const supabase = createClient();
     const { data } = await supabase.auth.getClaims();
     if (!data?.claims?.sub || data.claims.is_anonymous) {
@@ -31,7 +31,6 @@ export function CheerButton({ sweepId, initialCount, initialCheered, own, next }
       return;
     }
     const want = !cheered;
-    if (want) replayClass(button, 'bug-heart-pop');
     setBusy(true);
     setCheered(want);
     setCount(value => value + (want ? 1 : -1));
@@ -46,6 +45,6 @@ export function CheerButton({ sweepId, initialCount, initialCheered, own, next }
   }
 
   return <button type="button" className={styles.cheer} aria-pressed={cheered} onClick={toggle} disabled={busy}>
-    <FiHeart aria-hidden="true" />{cheered ? 'Cheered' : 'Cheer'}<b>{count}</b>
+    <img src={BEE} alt="" width={24} height={24} />{cheered ? 'Cheered' : 'Cheer'}<b>{count}</b>
   </button>;
 }

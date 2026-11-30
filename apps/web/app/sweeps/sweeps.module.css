@@ -272,16 +272,16 @@
   text-decoration: none;
   cursor: pointer;
 }
-.tipButton { border: 1px solid #f8d3d7; background: #fff0f1; color: #a8323b; }
+.tipButton { min-height: 56px; border: 1.5px solid #f8d3d7; border-radius: 999px; background: #fff0f1; color: #a8323b; font-size: 18px; box-shadow: 0 3px 0 #f1aab2; }
 .tipButton svg { color: #e0434f; }
 
-.shareButton { border: 2px solid var(--sweep-edge); background: var(--sweep-fill); color: var(--sweep-ink); box-shadow: 0 3px 0 var(--sweep-edge); }
-/* Cheer: the sweep's mint, so it reads apart from the pink Tip button. */
-.cheer { border: 2px solid var(--sweep-edge); background: var(--sweep-fill); color: var(--sweep-ink); box-shadow: 0 3px 0 var(--sweep-edge); }
-.cheer svg { color: var(--sweep-line); }
+/* Share: dragonfly blue (Report Litter's family), for spreading the word. */
+.shareButton { border: 2px solid #9bbbf3; background: #e5efff; color: #234485; box-shadow: 0 3px 0 #9bbbf3; }
+/* Cheer: the bee's honey yellow, apart from the pink Tip heart; cheered fills in gold. */
+.cheer { border: 2px solid #ffe08a; background: #fffbea; color: #775700; box-shadow: 0 3px 0 #ffe08a; }
+.cheer img { flex: none; width: 24px; height: 24px; }
 .cheer b { color: inherit; font-size: 17px; }
-.cheer[aria-pressed='true'] { border-color: var(--sweep-line); background: var(--sweep-line); color: #fff; box-shadow: 0 3px 0 #17604e; }
-.cheer[aria-pressed='true'] svg { color: #fff; fill: #fff; }
+.cheer[aria-pressed='true'] { border-color: #d9ac19; background: #ffda61; color: #493a10; box-shadow: 0 3px 0 #d9ac19; }
 .cheer[data-own='true'] { box-shadow: none; cursor: default; }
 
 .timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; list-style: none; padding: 0; }
@@ -308,14 +308,14 @@
 }
 :is(.postButton, .stepper button, .addPhoto, .shareButton, .cheer, .tipButton, .ownSweep) svg { transition: transform .2s ease; }
 @media (hover: hover) and (pointer: fine) {
-  .postButton:hover:not(:disabled),
-  .shareButton:hover,
-  .cheer:hover:not(:disabled):not([data-own='true']):not([aria-pressed='true']) { border-color: #5fc1a7; background: #a8e3d4; box-shadow: 0 3px 0 #5fc1a7; }
+  .postButton:hover:not(:disabled) { border-color: #5fc1a7; background: #a8e3d4; box-shadow: 0 3px 0 #5fc1a7; }
+  .shareButton:hover { border-color: #84aaeb; background: #d8e6ff; box-shadow: 0 3px 0 #84aaeb; }
+  .cheer:hover:not(:disabled):not([data-own='true']):not([aria-pressed='true']) { border-color: #f5c430; background: #fff4cc; box-shadow: 0 3px 0 #f5c430; }
   .stepper button:hover:not(:disabled) { background: #a8e3d4; }
   .addPhoto:hover { border-color: #5fc1a7; background: #dff4ee; }
   .removePhoto:hover { background: #292932; }
-  .tipButton:hover { border-color: #f1aab2; background: #ffe3e6; }
-  .cheer[aria-pressed='true']:hover:not(:disabled) { background: #1f7a63; }
+  .tipButton:hover { border-color: #f1aab2; background: #ffe3e6; box-shadow: 0 3px 0 #ed8f97; }
+  .cheer[aria-pressed='true']:hover:not(:disabled) { background: #ffd23f; }
   :is(.shareButton, .cheer:not([data-own='true']), .tipButton, .addPhoto):hover:not(:disabled) svg { transform: translate(1px, -2px) rotate(-8deg); }
   .stepper button:hover:not(:disabled) svg { transform: scale(1.15); }
 }
