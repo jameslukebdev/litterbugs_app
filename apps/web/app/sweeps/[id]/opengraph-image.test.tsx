@@ -23,6 +23,8 @@ const ROUTE = [[36.2168, -81.6746], [36.2172, -81.6731], [36.2181, -81.6722], [3
 
 describe('sweep link preview', () => {
   beforeEach(() => {
+    // No real map in tests: Google refuses, so the card draws the route on the grid.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('denied', { status: 403 })));
     sweep.current = {
       status: 'submitted', is_owner: false, name: 'Maya Jones', street: 'King Street', place_label: 'Boone, NC', bags: 4,
       started_at: '2026-11-15T14:12:00Z', ended_at: '2026-11-15T16:04:00Z', distance_m: 1600, route: ROUTE, photoUrls: [],
