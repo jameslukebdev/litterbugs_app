@@ -113,8 +113,11 @@
 }
 .suggestions button:hover,
 .suggestions button:focus-visible { background: var(--mist); }
-.suggestions span,
-.placeChosen { color: var(--muted); font-size: 14px; }
+.suggestions span { color: var(--muted); font-size: 14px; }
+.placeChosen { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+.placeChosen svg { color: var(--sweep-line); }
+.placeChosen a { margin-left: auto; color: var(--sweep-text, #1f7a63); font-weight: 800; text-decoration: none; }
+.placeChosen a:hover { text-decoration: underline; }
 
 .whenRow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .whenRow input { padding: 0 8px !important; }

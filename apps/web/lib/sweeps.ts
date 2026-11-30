@@ -4,7 +4,11 @@ export const SWEEP_MIN_MINUTES = 10;
 export const SWEEP_MAX_MINUTES = 12 * 60;
 export const SWEEP_MAX_PHOTOS = 8;
 export const SWEEP_MAX_BAGS = 50;
-export const SWEEP_LOG_PATH = '/sweeps/new';
+/** Logging a sweep starts on the map: drag it so the centipede pin sits on the street, then the form. */
+export const SWEEP_LOG_PATH = '/map?view=map&sweep=1';
+export const SWEEP_FORM_PATH = '/sweeps/new';
+export const sweepFormPath = (latitude: number, longitude: number) =>
+  `${SWEEP_FORM_PATH}?lat=${latitude.toFixed(6)}&lng=${longitude.toFixed(6)}`;
 
 export type SweepDetails = {
   id: string;

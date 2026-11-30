@@ -1,49 +1,20 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- local photo previews and bug artwork. */
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { FiCamera, FiCrosshair, FiMapPin, FiMinus, FiPlus, FiX } from 'react-icons/fi';
-import { getGoogleMapsKey } from '@/lib/env';
-import { getBrowserLocation } from '@/lib/geolocation';
-import { createLocationSearch, type LocationSuggestion } from '@/lib/location-suggestions';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FiCamera, FiMapPin, FiMinus, FiPlus, FiX } from 'react-icons/fi';
 import { uploadSecureBrowserMedia } from '@/lib/secure-media-upload';
 import { createClient } from '@/lib/supabase/client';
 import {
-  SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, localDate, localTime, sweepPath, sweepTimes, sweepTimesProblem,
+  SWEEP_LOG_PATH, SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, localDate, localTime, sweepPath, sweepTimes, sweepTimesProblem,
 } from '@/lib/sweeps';
 import styles from '../sweeps.module.css';
 
-type Place = { street: string; placeLabel: string; latitude: number; longitude: number };
 type Photo = { file: File; url: string };
 
 const CENTIPEDE = '/brand/bugs/centipede.svg';
-
-/** Splits "King Street, Boone, NC, USA" into the street and the rest. */
-function splitPlace(label: string) {
-  const [street, ...rest] = label.split(',').map(part => part.trim()).filter(Boolean);
-  return { street: street ?? label.trim(), placeLabel: rest.filter(part => part !== 'USA').join(', ') };
-}
-
-async function streetAt(latitude: number, longitude: number): Promise<{ street: string; placeLabel: string } | null> {
-  try {
-    const { importLibrary, setOptions } = await import('@googlemaps/js-api-loader');
-    if (typeof google === 'undefined' || !google.maps?.importLibrary) {
-      const key = getGoogleMapsKey();
-      if (!key) return null;
-      setOptions({ key, v: 'weekly', authReferrerPolicy: 'origin' });
-    }
-    const { Geocoder } = await importLibrary('geocoding');
-    const { results } = await new Geocoder().geocode({ location: { lat: latitude, lng: longitude } });
-    const parts = results[0]?.address_components ?? [];
-    const pick = (type: string, short = false) => parts.find(part => part.types.includes(type))?.[short ? 'short_name' : 'long_name'] ?? '';
-    const street = pick('route');
-    const town = pick('locality') || pick('postal_town') || pick('administrative_area_level_2');
-    return street ? { street, placeLabel: [town, pick('administrative_area_level_1', true)].filter(Boolean).join(', ') } : null;
-  } catch {
-    return null;
-  }
-}
 
 function roundedNow(offsetMinutes = 0) {
   const date = new Date(Date.now() + offsetMinutes * 60000);
@@ -51,13 +22,11 @@ function roundedNow(offsetMinutes = 0) {
   return date;
 }
 
-export function LogSweepForm({ userId }: { userId: string }) {
+export function LogSweepForm({ userId, spot, initialStreet, placeLabel }: {
+  userId: string; spot: { latitude: number; longitude: number }; initialStreet: string; placeLabel: string;
+}) {
   const router = useRouter();
-  const search = useMemo(() => createLocationSearch(), []);
-  const [street, setStreet] = useState('');
-  const [place, setPlace] = useState<Place | null>(null);
-  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
-  const [locating, setLocating] = useState(false);
+  const [street, setStreet] = useState(initialStreet);
   const [date, setDate] = useState(() => localDate(roundedNow(-60)));
   const [start, setStart] = useState(() => localTime(roundedNow(-60)));
   const [finish, setFinish] = useState(() => localTime(roundedNow()));
@@ -66,48 +35,8 @@ export function LogSweepForm({ userId }: { userId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const searchTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => photos.forEach(photo => URL.revokeObjectURL(photo.url)), [photos]);
-
-  function typeStreet(value: string) {
-    setStreet(value);
-    setPlace(null);
-    window.clearTimeout(searchTimer.current);
-    if (value.trim().length < 3) { setSuggestions([]); return; }
-    searchTimer.current = window.setTimeout(async () => {
-      try { setSuggestions(await search.search(value.trim())); } catch { setSuggestions([]); }
-    }, 250);
-  }
-
-  async function choose(suggestion: LocationSuggestion) {
-    setSuggestions([]);
-    try {
-      const chosen = await suggestion.resolve();
-      const parts = splitPlace(suggestion.label);
-      setStreet(parts.street);
-      setPlace({ ...parts, latitude: chosen.latitude, longitude: chosen.longitude });
-    } catch {
-      setError('That place couldn’t be found. Try another.');
-    }
-  }
-
-  async function useMyLocation() {
-    setLocating(true);
-    setError(null);
-    try {
-      const here = await getBrowserLocation();
-      const found = await streetAt(here.latitude, here.longitude);
-      const name = street.trim() || found?.street || '';
-      setStreet(name);
-      setPlace({ street: name, placeLabel: found?.placeLabel ?? '', ...here });
-      setSuggestions([]);
-    } catch {
-      setError('Your location isn’t available. Search for the street instead.');
-    } finally {
-      setLocating(false);
-    }
-  }
 
   function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -129,7 +58,7 @@ export function LogSweepForm({ userId }: { userId: string }) {
     event.preventDefault();
     setError(null);
     const name = street.trim();
-    if (!place || name.length < 2) { setError('Pick the street from the list or use your location.'); return; }
+    if (name.length < 2) { setError('Add the street you swept.'); return; }
     const problem = sweepTimesProblem(times);
     if (problem || !times) { setError(problem); return; }
     if (photos.length < 2) { setError('Add a start and a finish photo.'); return; }
@@ -141,9 +70,9 @@ export function LogSweepForm({ userId }: { userId: string }) {
         rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
       }).rpc('create_street_sweep', {
         p_street: name.slice(0, 80),
-        p_place_label: place.placeLabel.slice(0, 120) || null,
-        p_latitude: place.latitude,
-        p_longitude: place.longitude,
+        p_place_label: placeLabel.slice(0, 120) || null,
+        p_latitude: spot.latitude,
+        p_longitude: spot.longitude,
         p_started_at: times.startedAt.toISOString(),
         p_ended_at: times.endedAt.toISOString(),
         p_bags: bags,
@@ -177,24 +106,8 @@ export function LogSweepForm({ userId }: { userId: string }) {
 
       <div className={styles.field}>
         <label htmlFor="sweep-street">Street</label>
-        <div className={styles.streetRow}>
-          <div className={styles.streetSearch}>
-            <FiMapPin aria-hidden="true" className={place ? styles.pinSet : undefined} />
-            <input id="sweep-street" value={street} onChange={event => typeStreet(event.target.value)} autoComplete="off"
-              placeholder="King Street, Boone" maxLength={120} aria-autocomplete="list" aria-controls="sweep-street-options" />
-          </div>
-          <button type="button" className={styles.iconButton} onClick={useMyLocation} disabled={locating} aria-label="Use my location">
-            <FiCrosshair aria-hidden="true" />
-          </button>
-        </div>
-        {suggestions.length > 0 && <ul id="sweep-street-options" className={styles.suggestions} role="listbox">
-          {suggestions.map(suggestion => <li key={suggestion.id}>
-            <button type="button" role="option" aria-selected="false" onClick={() => choose(suggestion)}>
-              <strong>{splitPlace(suggestion.label).street}</strong><span>{splitPlace(suggestion.label).placeLabel}</span>
-            </button>
-          </li>)}
-        </ul>}
-        {place?.placeLabel && <p className={styles.placeChosen}>{place.placeLabel}</p>}
+        <input id="sweep-street" value={street} onChange={event => setStreet(event.target.value)} maxLength={80} autoComplete="off" />
+        <p className={styles.placeChosen}><FiMapPin aria-hidden="true" />{placeLabel || 'Pin on the map'}<Link href={SWEEP_LOG_PATH}>Change</Link></p>
       </div>
 
       <div className={styles.whenRow}>

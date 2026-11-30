@@ -1,8 +1,7 @@
 'use client';
 
 import { SweepMapPins } from '@/components/sweep-map-pins';
-import { SWEEP_LOG_PATH, type MapSweep } from '@/lib/sweeps';
-import Link from 'next/link';
+import { sweepFormPath, type MapSweep } from '@/lib/sweeps';
 
 const NO_SWEEPS: readonly MapSweep[] = [];
 import { trackParticipation, trackParticipationFailure, trackWebsiteOutcome, trackMapDiscovery, trackMapLoading, reportResultBucket, trackParticipationExit, consumeMapSearchSelection, type EntrySource, type MapSearchSurface } from '@/lib/website-analytics';
@@ -108,6 +107,8 @@ export function MapExperience({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Logging a street sweep: drag the map so the centipede pin sits on the street, then the form.
+  const [sweepPlacing, setSweepPlacing] = useState(() => searchParams.get('sweep') === '1');
   const requestedView = searchParams.get('view') ?? initialView;
   const entryIntent = searchParams.get('intent');
   const mapFirstEntry = entryIntent === 'locate';
@@ -1349,14 +1350,26 @@ export function MapExperience({
         <section id="report-map" aria-busy={!mapTilesReady && !mapError} data-map-key-scope className={`map-stage${reportMode ? ' map-stage-reporting' : ''}`} aria-label="Litterbugs report map">
           <div ref={mapElementRef} className="google-map" />
           <button type="button" className="map-report-button"
-            onClick={() => { setReportListOpen(false); void toggleReportMode(); }}
+            onClick={() => { setReportListOpen(false); setSweepPlacing(false); void toggleReportMode(); }}
             disabled={checkingDraft} aria-busy={checkingDraft}
             aria-label={selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel reporting' : 'Report Litter'}>
             {selectingDraftLocation ? <IoLocationOutline aria-hidden="true" /> : reportMode ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-report-bug" aria-hidden="true" />}<span>{selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel' : 'Report Litter'}</span>
           </button>
-          {!reportMode && !selectingDraftLocation && <Link className="map-sweep-button" href={SWEEP_LOG_PATH} prefetch={false}>
-            <span className="map-sweep-bug" aria-hidden="true" /><span>Sweep</span>
-          </Link>}
+          {!reportMode && !selectingDraftLocation && <button type="button" className="map-sweep-button" aria-pressed={sweepPlacing}
+            onClick={() => { setReportListOpen(false); setSweepPlacing(value => !value); }}>
+            {sweepPlacing ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-sweep-bug" aria-hidden="true" />}<span>{sweepPlacing ? 'Cancel' : 'Sweep'}</span>
+          </button>}
+          {sweepPlacing && !reportMode && <>
+            <div className="sweep-placement-pin" aria-hidden="true"><span /></div>
+            <section className="sweep-placement-confirm" aria-label="Choose where you swept">
+              <h1>Where did you sweep?</h1>
+              <button type="button" className="sweep-placement-use" disabled={!mapReady} onClick={() => {
+                const center = mapRef.current?.getCenter();
+                const spot = center ? { latitude: center.lat(), longitude: center.lng() } : placement;
+                if (spot) router.push(sweepFormPath(spot.latitude, spot.longitude));
+              }}>Use this spot</button>
+            </section>
+          </>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
           {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState

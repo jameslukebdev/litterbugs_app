@@ -25,7 +25,7 @@ function HeaderLink({
   children,
   onNavigate,
 }: {
-  href: PublicPath | '/report' | '/sweeps/new' | `/map?${string}` | `/sign-in?${string}`;
+  href: PublicPath | '/report' | `/map?${string}` | `/sign-in?${string}`;
   activePath: PublicPath;
   children: ReactNode;
   onNavigate?: () => void;
@@ -52,7 +52,7 @@ const fundingLinks = [
 ] as const;
 const cleanupLinks = [
   [AVAILABLE_CLEANUPS_MAP_HREF, 'Find a cleanup on the map'],
-  ['/sweeps/new', 'Log a street sweep'],
+  ['/map?view=map&sweep=1', 'Log a street sweep'],
   ['/cleaner', 'Claiming & getting paid'],
   ['/cleanups', 'Completed cleanups'],
   ['/cleanup-safety', 'Safety guidelines'],
@@ -64,7 +64,7 @@ const informationLinks = [
   ['/about', 'About Litterbugs'],
   ['/support', 'Support Litterbugs'],
 ] as const;
-type NavigationLinks = ReadonlyArray<readonly [PublicPath | '/report' | '/sweeps/new' | `/map?${string}` | `/sign-in?${string}`, string]>;
+type NavigationLinks = ReadonlyArray<readonly [PublicPath | '/report' | `/map?${string}` | `/sign-in?${string}`, string]>;
 
 /** Each menu family is labelled by one bug and its colour. Report is the dragonfly (periwinkle), same as the map's Report Litter button. */
 const familyIntros: Record<string, { bug: string; text: string }> = {
