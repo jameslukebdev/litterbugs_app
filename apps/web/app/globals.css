@@ -2359,6 +2359,8 @@ html, body { max-width: 100%; overflow-x: clip; }
 .sweep-placement-confirm { position: absolute; bottom: 20px; left: 50%; z-index: 4; transform: translateX(-50%); width: min(280px, calc(100% - 24px)); padding: 12px; border: 1px solid #e3dff0; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #ece8f8; }
 .sweep-placement-confirm h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 900 20px/1.15 'Playful Nunito', system-ui, sans-serif; }
 .sweep-placement-confirm h1::before { content: ''; flex: 0 0 26px; height: 26px; background: url('/brand/bugs/centipede.svg') center / contain no-repeat; }
-.sweep-placement-use { width: 100%; min-height: 46px; border: 2px solid #8ed7c5; border-radius: 12px; background: #b9e9dd; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; box-shadow: 0 3px 0 #8ed7c5; cursor: pointer; }
+.sweep-placement-actions { display: flex; gap: 8px; }
+.sweep-placement-undo { flex: none; min-height: 46px; padding: 0 16px; border: 2px solid #8ed7c5; border-radius: 12px; background: #fff; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; cursor: pointer; }
+.sweep-placement-use { flex: 1; width: 100%; min-height: 46px; border: 2px solid #8ed7c5; border-radius: 12px; background: #b9e9dd; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; box-shadow: 0 3px 0 #8ed7c5; cursor: pointer; }
 .sweep-placement-use:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 760px) { .sweep-placement-confirm { bottom: 12px; left: 12px; transform: none; width: calc(100% - 88px); } }

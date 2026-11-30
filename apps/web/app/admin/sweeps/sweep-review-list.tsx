@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { bagsLabel, sweepDate, sweepDuration, sweepMinutes, sweepPath, sweepTime, sweepTimeZone } from '@/lib/sweeps';
+import { bagsLabel, sweepDate, sweepDuration, sweepMiles, sweepMinutes, sweepPath, sweepTime, sweepTimeZone } from '@/lib/sweeps';
 import styles from './sweep-review.module.css';
 
 export type ReviewSweep = {
@@ -20,8 +20,12 @@ export type ReviewSweep = {
   bags: number;
   photo_paths: string[];
   submitted_at: string;
+  route_kind: 'gps' | 'drawn' | 'pin';
+  distance_m: number | null;
   photoUrls: string[];
 };
+
+const ROUTE_KIND = { gps: 'GPS route', drawn: 'Drawn route', pin: 'Pin only' } as const;
 
 type Rpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
@@ -57,6 +61,7 @@ export function SweepReviewList({ sweeps }: { sweeps: ReviewSweep[] }) {
             </p>
             <p>{sweepDate(sweep.started_at, zone)} · {sweepTime(sweep.started_at, zone)}–{sweepTime(sweep.ended_at, zone)} ·{' '}
               {sweepDuration(sweepMinutes(sweep.started_at, sweep.ended_at))} · {bagsLabel(sweep.bags)}</p>
+            <p>{ROUTE_KIND[sweep.route_kind]}{sweep.distance_m != null ? ` · ${sweepMiles(sweep.distance_m)}` : ''}</p>
           </div>
           {result ? <strong className={styles.result}>{result === 'approved' ? 'Approved · +3 points' : 'Declined'}</strong>
             : <div className={styles.actions}>

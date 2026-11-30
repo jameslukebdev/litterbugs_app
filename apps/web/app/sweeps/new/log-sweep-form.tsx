@@ -8,7 +8,8 @@ import { FiCamera, FiMapPin, FiMinus, FiPlus, FiX } from 'react-icons/fi';
 import { uploadSecureBrowserMedia } from '@/lib/secure-media-upload';
 import { createClient } from '@/lib/supabase/client';
 import {
-  SWEEP_LOG_PATH, SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, localDate, localTime, sweepPath, sweepTimes, sweepTimesProblem,
+  SWEEP_LOG_PATH, SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, drawnRouteMetres, localDate, localTime, sweepMiles, sweepPath, sweepTimes,
+  sweepTimesProblem,
 } from '@/lib/sweeps';
 import styles from '../sweeps.module.css';
 
@@ -22,8 +23,9 @@ function roundedNow(offsetMinutes = 0) {
   return date;
 }
 
-export function LogSweepForm({ userId, spot, initialStreet, placeLabel }: {
+export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }: {
   userId: string; spot: { latitude: number; longitude: number }; initialStreet: string; placeLabel: string;
+  route: { lat: number; lng: number }[];
 }) {
   const router = useRouter();
   const [street, setStreet] = useState(initialStreet);
@@ -66,17 +68,20 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel }: {
     const supabase = createClient();
     setBusy('Saving');
     try {
-      const { data: sweepId, error: createError } = await (supabase as unknown as {
+      const rpc = (supabase as unknown as {
         rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-      }).rpc('create_street_sweep', {
+      }).rpc.bind(supabase);
+      const common = {
         p_street: name.slice(0, 80),
         p_place_label: placeLabel.slice(0, 120) || null,
-        p_latitude: spot.latitude,
-        p_longitude: spot.longitude,
         p_started_at: times.startedAt.toISOString(),
         p_ended_at: times.endedAt.toISOString(),
         p_bags: bags,
-      });
+      };
+      // A drawn route is saved like an app route, marked as drawn by hand.
+      const { data: sweepId, error: createError } = route.length > 1
+        ? await rpc('create_recorded_street_sweep', { ...common, p_route: route.map(point => [point.lat, point.lng]), p_drawn: true })
+        : await rpc('create_street_sweep', { ...common, p_latitude: spot.latitude, p_longitude: spot.longitude });
       if (createError || typeof sweepId !== 'string') throw new Error(createError?.message || 'Your sweep couldn’t be saved. Please try again.');
 
       const paths: string[] = [];
@@ -107,7 +112,9 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel }: {
       <div className={styles.field}>
         <label htmlFor="sweep-street">Street</label>
         <input id="sweep-street" value={street} onChange={event => setStreet(event.target.value)} maxLength={80} autoComplete="off" />
-        <p className={styles.placeChosen}><FiMapPin aria-hidden="true" />{placeLabel || 'Pin on the map'}<Link href={SWEEP_LOG_PATH}>Change</Link></p>
+        <p className={styles.placeChosen}><FiMapPin aria-hidden="true" />
+          {[placeLabel || (route.length > 1 ? null : 'Pin on the map'), route.length > 1 ? sweepMiles(drawnRouteMetres(route)) : null].filter(Boolean).join(' · ')}
+          <Link href={SWEEP_LOG_PATH}>Change</Link></p>
       </div>
 
       <div className={styles.whenRow}>

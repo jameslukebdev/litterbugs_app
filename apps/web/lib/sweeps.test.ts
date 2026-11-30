@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagsLabel, sweepDuration, sweepMinutes, sweepTimes, sweepTimesProblem } from './sweeps';
+import { bagsLabel, decodeRoute, drawnRouteMetres, encodeRoute, sweepDuration, sweepFormPath, sweepMinutes, sweepTimes, sweepTimesProblem } from './sweeps';
 
 describe('street sweep times', () => {
   it('formats durations and bags', () => {
@@ -24,5 +24,26 @@ describe('street sweep times', () => {
     expect(sweepTimesProblem(sweepTimes('2026-11-20', '11:00', '13:00'), now)).toMatch(/future/);
     expect(sweepTimesProblem(sweepTimes('2026-11-01', '09:00', '10:00'), now)).toMatch(/two weeks/);
     expect(sweepTimesProblem(sweepTimes('2026-11-20', '09:12', '11:04'), now)).toBeNull();
+  });
+});
+
+describe('drawn sweep routes', () => {
+  const route = [{ lat: 36.21635, lng: -81.67464 }, { lat: 36.21665, lng: -81.67713 }, { lat: 36.21691, lng: -81.67934 }];
+
+  it('round-trips through the form link', () => {
+    const decoded = decodeRoute(encodeRoute(route));
+    expect(decoded).toEqual(route);
+    const link = new URL(sweepFormPath(36.21665, -81.67713, route), 'https://litterbugs.app');
+    expect(link.pathname).toBe('/sweeps/new');
+    expect(decodeRoute(link.searchParams.get('route')!)).toEqual(route);
+    expect(Math.round(drawnRouteMetres(route))).toBe(426);
+  });
+
+  it('rejects junk, single points and too many points', () => {
+    expect(decodeRoute('not a route!!')).toBeNull();
+    expect(decodeRoute(encodeRoute([route[0]]))).toBeNull();
+    const many = Array.from({ length: 200 }, (_, i) => ({ lat: 36.2 + i * 0.0001, lng: -81.68 }));
+    expect(decodeRoute(encodeRoute(many))).toBeNull();
+    expect(sweepFormPath(36.2, -81.6)).toBe('/sweeps/new?lat=36.200000&lng=-81.600000');
   });
 });
