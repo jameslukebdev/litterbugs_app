@@ -25,7 +25,7 @@ function regionFor(points) {
 function PhotoNode({ node }) {
   const [loaded, setLoaded] = useState(!node.uri);
   return (
-    <Marker coordinate={node.coordinate} tracksViewChanges={!loaded} anchor={{ x: 0.5, y: 0.5 }}>
+    <Marker coordinate={node.coordinate} tracksViewChanges={!loaded} anchor={{ x: 0.5, y: 0.5 }} zIndex={30}>
       <View style={styles.photoNode}>
         {node.uri ? <Image source={{ uri: node.uri }} style={styles.photoImage} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} /> : null}
         <View style={styles.photoBadge}><Text style={styles.photoNumber}>{node.number}</Text></View>
@@ -37,7 +37,9 @@ function PhotoNode({ node }) {
 /** A route's nodes as map markers (also used on the live sweep map). */
 export function RouteNodes({ nodes = [] }) {
   return nodes.map((node) => (node.kind === 'photo' ? <PhotoNode key={node.key} node={node} /> : (
-    <Marker key={node.key} coordinate={node.coordinate} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}>
+    <Marker key={node.key} coordinate={node.coordinate} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}
+      // Photos sit above reports, reports above bags.
+      zIndex={node.kind === 'report' ? 20 : 10}>
       {node.kind === 'bag'
         ? <View style={styles.bagNode}><Ionicons name="bag-handle" size={12} color={colors.sweepInk} /></View>
         : <View style={styles.reportNode}><BrandBug kind="flower" size={18} /></View>}
