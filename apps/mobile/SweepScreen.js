@@ -231,11 +231,13 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
           {photoDue ? `Hour ${Math.floor(elapsed / HOUR)} photo` : `Hour ${Math.ceil((elapsed + 1) / HOUR)} photo in ${dueIn} min`}
         </Text>
         <View style={styles.liveButtons}>
+          {/* One joined bag counter: a small minus, then the main "+ Bag". */}
           <View style={styles.bagGroup}>
-            <TouchableOpacity style={styles.bagMinus} onPress={() => onBag(-1)} disabled={!sweep.bags} accessibilityRole="button" accessibilityLabel="One bag fewer">
-              <Ionicons name="remove" size={20} color={sweep.bags ? colors.sweepInk : colors.subtle} />
+            <TouchableOpacity style={styles.bagMinus} onPress={() => { hapticTap(); onBag(-1); }} disabled={!sweep.bags} accessibilityRole="button" accessibilityLabel="One bag fewer">
+              <Ionicons name="remove" size={20} color={sweep.bags ? colors.sweepInk : colors.sweepEdge} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.liveButton} onPress={() => { hapticTap(); onBag(1); }} accessibilityRole="button" accessibilityLabel="Add a bag">
+            <View style={styles.bagDivider} />
+            <TouchableOpacity style={styles.bagPlus} onPress={() => { hapticTap(); onBag(1); }} accessibilityRole="button" accessibilityLabel="Add a bag">
               <Ionicons name="add" size={20} color={colors.sweepInk} /><Text style={styles.liveButtonText}>Bag</Text>
             </TouchableOpacity>
           </View>
@@ -344,10 +346,10 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
 
         {tooShort ? <Text style={styles.error}>A sweep is at least {SWEEP_MIN_MINUTES} minutes.</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <TouchableOpacity style={[styles.cleanButton, (tooShort || progress) && styles.disabled]} onPress={post}
+        <TouchableOpacity style={[styles.cleanButton, styles.shareButton, (tooShort || progress) && styles.disabled]} onPress={post}
           disabled={tooShort || Boolean(progress)} accessibilityRole="button" accessibilityLabel="Share sweep">
-          {progress ? <ActivityIndicator color={colors.sweepInk} /> : <Ionicons name="share-outline" size={21} color={colors.sweepInk} />}
-          <Text style={styles.cleanButtonText}>{progress ?? (signedIn ? 'Share sweep' : 'Sign in to share')}</Text>
+          {progress ? <ActivityIndicator color={colors.reportInk} /> : <Ionicons name="share-outline" size={21} color={colors.reportInk} />}
+          <Text style={[styles.cleanButtonText, { color: colors.reportInk }]}>{progress ?? (signedIn ? 'Share sweep' : 'Sign in to share')}</Text>
         </TouchableOpacity>
         <View style={styles.summaryLinks}>
           <TouchableOpacity onPress={onResume} disabled={Boolean(progress)} accessibilityRole="button" style={styles.link}><Text style={styles.linkText}>Keep sweeping</Text></TouchableOpacity>
@@ -376,6 +378,7 @@ const styles = StyleSheet.create({
     minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 18,
     borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill,
   },
+  shareButton: { borderColor: colors.reportEdge, backgroundColor: colors.reportSoft },
   cleanButtonText: { color: colors.sweepInk, fontSize: 18, fontFamily: fonts.heading },
   disabled: { opacity: 0.5 },
   error: { color: colors.red, fontSize: 14, fontWeight: '600' },
@@ -387,8 +390,13 @@ const styles = StyleSheet.create({
   photoDue: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   photoDueNow: { color: colors.sweepInk, fontWeight: '800' },
   liveButtons: { flexDirection: 'row', gap: 8 },
-  bagGroup: { flex: 1.35, flexDirection: 'row', gap: 6 },
-  bagMinus: { width: 44, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: colors.sweepEdge, backgroundColor: colors.white },
+  bagGroup: {
+    flex: 1.35, minHeight: 52, flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden', borderRadius: 16,
+    borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill,
+  },
+  bagMinus: { width: 42, alignItems: 'center', justifyContent: 'center' },
+  bagDivider: { width: 1.5, marginVertical: 10, backgroundColor: colors.sweepEdge },
+  bagPlus: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   liveButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
   liveButtonDue: { borderColor: colors.sweepLine },
   liveButtonText: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },

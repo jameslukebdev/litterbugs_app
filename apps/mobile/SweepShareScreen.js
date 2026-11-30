@@ -157,7 +157,7 @@ export default function SweepShareScreen({ route, navigation }) {
 function Target({ icon, label, busy, onPress }) {
   return (
     <TouchableOpacity style={styles.target} onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={label}>
-      {busy ? <ActivityIndicator color={colors.sweepInk} /> : <Ionicons name={icon} size={22} color={colors.sweepInk} />}
+      {busy ? <ActivityIndicator color={colors.reportInk} /> : <Ionicons name={icon} size={22} color={colors.reportInk} />}
       <Text style={styles.targetText}>{label}</Text>
     </TouchableOpacity>
   );
@@ -171,9 +171,9 @@ const styles = StyleSheet.create({
   targets: { flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
   target: {
     flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 18,
-    borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill,
+    borderWidth: 2, borderColor: colors.reportEdge, borderBottomWidth: 4, backgroundColor: colors.reportSoft,
   },
-  targetText: { color: colors.sweepInk, fontSize: 15, fontFamily: fonts.heading },
+  targetText: { color: colors.reportInk, fontSize: 15, fontFamily: fonts.heading },
   done: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   doneText: { color: colors.sweepText, fontSize: 17, fontFamily: fonts.heading },
 });
