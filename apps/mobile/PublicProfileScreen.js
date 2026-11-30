@@ -19,6 +19,8 @@ import PointsExplanation from './components/PointsExplanation';
 import { loadRanking } from './lib/rankingService';
 import ProfileAvatar from './ProfileAvatar';
 import ProfileReportList from './ProfileReportList';
+import MemberSweeps from './components/MemberSweeps';
+import { loadMemberSweeps } from './lib/sweeps';
 import { useProfile } from './lib/profile';
 import { isPermanentUser } from './lib/reportAccess';
 import { useReports } from './lib/reports';
@@ -41,6 +43,7 @@ export default function PublicProfileScreen({ navigation, route }) {
   const member = useFocusedResource(useCallback(() => loadPublicMember(profileId), [profileId, user?.id]), { enabled: Boolean(profileId) && !blocked });
   const profile = member.data;
   const rank = useFocusedResource(useCallback(() => loadRanking(profileId), [profileId]), { enabled: Boolean(profileId) && !blocked, cacheKey: `rank:${profileId}` });
+  const memberSweeps = useFocusedResource(useCallback(() => loadMemberSweeps(profileId), [profileId]), { enabled: Boolean(profileId) && !blocked });
   const activity = useFocusedResource(useCallback(cursor => loadPublicMemberReports({ profileId, view, cursor }), [profileId, view, user?.id]), { paged: true, enabled: Boolean(profile) && !blocked });
 
   const confirmBlock = () => {
@@ -132,6 +135,8 @@ export default function PublicProfileScreen({ navigation, route }) {
         <RankCard ranking={rank.data} loading={rank.loading} error={rank.error} onRetry={rank.refresh} own={false} />
         <PointsExplanation ranking={rank.data} appearance="row" />
       </View>
+
+      <MemberSweeps sweeps={memberSweeps.data} onOpen={(sweepId) => navigation.navigate('SweepDetail', { sweepId })} />
 
       <Text style={styles.sectionTitle}>Reports</Text>
       <PillTabs style={styles.tabs} value={view} onChange={setView} options={[['active', 'Active reports'], ['completed', 'Completed reports']]} />

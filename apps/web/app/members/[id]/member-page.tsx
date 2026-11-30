@@ -6,10 +6,12 @@ import { FiMapPin } from 'react-icons/fi';
 import type { PublicProfile } from '@/lib/public-profile';
 import { CommunityRank } from '@/components/community-rank';
 import { MemberReports } from '@/components/member-reports';
+import { MemberSweeps } from '@/components/member-sweeps';
+import type { SweepListItem } from '@/lib/sweeps';
 import { MemberSafetyActions } from '@/components/member-safety-actions';
 import styles from './member-page.module.css';
 
-export function MemberPage({ profile, avatarUrl }: { profile: PublicProfile; avatarUrl: string }) {
+export function MemberPage({ profile, avatarUrl, sweeps = [] }: { profile: PublicProfile; avatarUrl: string; sweeps?: readonly (SweepListItem & { photoUrl: string | null })[] }) {
   const router = useRouter();
   const [failedAvatar, setFailedAvatar] = useState('');
   const name = profile.display_name || 'Community member';
@@ -30,5 +32,6 @@ export function MemberPage({ profile, avatarUrl }: { profile: PublicProfile; ava
     </header>
     <CommunityRank userId={profile.id} />
     <MemberReports key={profile.id} profileId={profile.id} />
+    <MemberSweeps sweeps={sweeps} />
   </main>;
 }

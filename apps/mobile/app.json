@@ -2,7 +2,7 @@
   "expo": {
     "name": "Litterbugs",
     "slug": "litterbugs-partner",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.litterbugs.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "We use your location to center the map and help you report nearby litter.",
+        "NSLocationWhenInUseUsageDescription": "Litterbugs uses your location to center the map, place your reports and, during a street sweep you start, record your route even when the screen is off.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -42,6 +42,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withLocationBackgroundModeOnly",
       [
         "expo-splash-screen",
         {
@@ -65,7 +66,18 @@
           "microphonePermission": false
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Litterbugs uses your location to center the map, place your reports and, during a street sweep you start, record your route even when the screen is off.",
+          "locationAlwaysAndWhenInUsePermission": "Litterbugs uses your location to center the map, place your reports and, during a street sweep you start, record your route even when the screen is off.",
+          "locationAlwaysPermission": "Litterbugs uses your location to center the map, place your reports and, during a street sweep you start, record your route even when the screen is off.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ],
     "extra": {
       "eas": {

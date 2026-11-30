@@ -15,6 +15,7 @@ export const metadata = { title: 'Send a tip | Litterbugs', robots: { index: fal
 
 const boardPath = /^\/communities(?:\/[a-z0-9-]{1,80}\/[a-z0-9-]{1,80}\/[a-z0-9-]{1,80})?$/;
 const reportPath = /^\/reports\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const sweepBackPath = /^\/sweeps\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default async function TipPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -27,9 +28,10 @@ export default async function TipPage({ params, searchParams }: {
   const reporter = role === 'reporter';
   // Back to the report or leaderboard board the visitor came from.
   const fromReport = typeof back === 'string' && reportPath.test(back);
-  const backHref = fromReport ? back
+  const fromSweep = typeof back === 'string' && sweepBackPath.test(back);
+  const backHref = fromReport || fromSweep ? back
     : `${typeof back === 'string' && boardPath.test(back) ? back : '/communities'}?board=${reporter ? 'reporters' : 'cleaners'}`;
-  const backLabel = fromReport ? 'Back to the report' : 'Back to the leaderboard';
+  const backLabel = fromReport ? 'Back to the report' : fromSweep ? 'Back to the sweep' : 'Back to the leaderboard';
   const rank = rankFor(recipient.rank_points);
   // The town is a label from the leaderboard row; everything else comes from the server.
   const place = typeof town === 'string' ? town.trim().slice(0, 80) : '';

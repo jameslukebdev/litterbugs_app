@@ -1,5 +1,10 @@
 'use client';
 
+import { SweepMapPins } from '@/components/sweep-map-pins';
+import { SWEEP_LOG_PATH, type MapSweep } from '@/lib/sweeps';
+import Link from 'next/link';
+
+const NO_SWEEPS: readonly MapSweep[] = [];
 import { trackParticipation, trackParticipationFailure, trackWebsiteOutcome, trackMapDiscovery, trackMapLoading, reportResultBucket, trackParticipationExit, consumeMapSearchSelection, type EntrySource, type MapSearchSurface } from '@/lib/website-analytics';
 import { createMapLoadTracker } from '@/lib/map-loading-metrics';
 
@@ -79,7 +84,7 @@ function keepUnchanged<T extends { favorites: Set<string>; hidden: Set<string> }
 }
 const sameIds = (current: ReadonlySet<string>, next: readonly string[]) => current.size === new Set(next).size && next.every(id => current.has(id));
 /** Same bugs as the pins: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned up. */
-const MAP_KEY_BUGS: Record<PinKind, string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png' };
+const MAP_KEY_BUGS: Record<PinKind | 'sweep', string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png', sweep: '/brand/bugs/butterfly.png' };
 let mapsConfigured = false;
 
 export function MapExperience({
@@ -90,8 +95,10 @@ export function MapExperience({
   initialError,
   initialPlace = null,
   initialView,
+  initialSweeps = NO_SWEEPS,
 }: {
   initialView?: 'map';
+  initialSweeps?: readonly MapSweep[];
   initialPlace?: SearchPlace | null;
   initialReports: Report[];
   initialUserId: string | null;
@@ -818,12 +825,16 @@ export function MapExperience({
   const mapKey = useMemo(() => {
     const counts: Record<PinKind, number> = { open: 0, busy: 0, done: 0 };
     for (const report of visibleReports) counts[pinKind(report.cleanup_state)]++;
+    // Street sweeps in view count beside the reports (they're drawn as butterfly pins).
+    const sweeps = discoveryArea ? initialSweeps.filter(sweep => sweep.latitude <= discoveryArea.north && sweep.latitude >= discoveryArea.south
+      && sweep.longitude <= discoveryArea.east && sweep.longitude >= discoveryArea.west).length : 0;
     return ([
       ['open', counts.open, 'need a cleanup', 'needs a cleanup', 'Open'],
       ['busy', counts.busy, 'being cleaned', 'being cleaned', 'Cleaning'],
       ['done', counts.done, 'cleaned up', 'cleaned up', 'Done'],
+      ['sweep', sweeps, 'sweeps', 'sweep', 'Sweeps'],
     ] as const).filter(([, count]) => count > 0);
-  }, [visibleReports]);
+  }, [visibleReports, discoveryArea, initialSweeps]);
 
   const beginReport = useCallback((coordinates: Coordinates) => {
     if (!userId) {
@@ -1343,6 +1354,9 @@ export function MapExperience({
             aria-label={selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel reporting' : 'Report Litter'}>
             {selectingDraftLocation ? <IoLocationOutline aria-hidden="true" /> : reportMode ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-report-bug" aria-hidden="true" />}<span>{selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel' : 'Report Litter'}</span>
           </button>
+          {!reportMode && !selectingDraftLocation && <Link className="map-sweep-button" href={SWEEP_LOG_PATH} prefetch={false}>
+            <span className="map-sweep-bug" aria-hidden="true" /><span>Sweep</span>
+          </Link>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
           {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
@@ -1386,6 +1400,7 @@ export function MapExperience({
 
 
       {draftCoordinates && userId && <ResumableReportWizard submissionProgress={reportUploadProgress} key={userId} userId={userId} onCoordinatesChange={setDraftCoordinates} onRestorePublication={restorePublication} fundingEnabled={fundingEnabled} coordinates={draftCoordinates} selectingLocation={selectingDraftLocation} onChangeLocation={publicationUncertain ? undefined : changeDraftLocation} onClose={closeReportTask} onSubmit={saveReport} />}
+      <SweepMapPins ready={mapReady} mapRef={mapRef} markerRef={advancedMarkerRef} sweeps={initialSweeps} />
       {clusterIds && <ClusterReports reports={visibleReports.filter(report => clusterIds.includes(report.id))} truncated={discoveryTruncated} onClose={() => setClusterIds(null)} onChoose={report => { setClusterIds(null); openReport(report, 'cluster'); }} />}
       {reportFunding && <FundingContributionAction key={reportFunding.report.id} report={reportFunding.report} userId={userId} initialAmountCents={reportFunding.amountCents} startOpen onDismiss={() => setReportFunding(null)} onChanged={refreshReports} onRefreshFunding={() => refreshFundingReview(reportFunding.report.id)} />}
       {editingReport && <ReportWizard submissionProgress={reportUploadProgress} initialDraft={editDraft} isEditing existingPhotoCount={editingReport.photo_paths?.length ?? 0} existingPhotoUrls={editPhotoUrls} onClose={() => { setEditingReport(null); setEditPhotoUrls([]); }} onSubmit={saveReport} />}

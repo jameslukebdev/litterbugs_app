@@ -50,6 +50,8 @@ import FundingContributionScreen from './FundingContributionScreen';
 import PayoutSetupScreen from './PayoutSetupScreen';
 import PublicProfileScreen from './PublicProfileScreen';
 import TipScreen from './TipScreen';
+import SweepScreen from './SweepScreen';
+import SweepDetailScreen from './SweepDetailScreen';
 import RankCelebrationManager from './RankCelebrationManager';
 import { FlowDoneHost } from './components/FlowDone';
 import ReportUserScreen from './ReportUserScreen';
@@ -86,6 +88,7 @@ const navigationLinking = {
           Map: 'reports/:reportId',
         },
       },
+      SweepDetail: 'sweeps/:sweepId',
     },
   },
 };
@@ -339,6 +342,8 @@ function AppNavigation({
           component={TipScreen}
           options={{ ...headerOptions, title: 'Leave a tip' }}
         />
+        <Stack.Screen name="Sweep" component={SweepScreen} options={{ ...headerOptions, title: '' }} />
+        <Stack.Screen name="SweepDetail" component={SweepDetailScreen} options={{ ...headerOptions, title: '' }} />
         <Stack.Screen
           name="BlockedAccounts"
           component={BlockedAccountsScreen}

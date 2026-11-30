@@ -32,7 +32,7 @@ export async function uploadSecureMedia({
   fetchImpl = fetch,
 }) {
   const extension = MIME_EXTENSIONS[mimeType];
-  if (!userId || !['report', 'cleanup', 'avatar', 'issue'].includes(kind) || !extension) {
+  if (!userId || !['report', 'cleanup', 'avatar', 'issue', 'sweep'].includes(kind) || !extension) {
     throw new Error('The selected photo is not supported.');
   }
   if (!(bytes instanceof Uint8Array) || bytes.byteLength < 1 || bytes.byteLength > MEDIA_MAX_SOURCE_BYTES) {
@@ -59,6 +59,7 @@ export async function uploadSecureMedia({
       quarantinePath,
       ...(kind !== 'avatar' ? { subjectId } : {}),
       ...(kind === 'cleanup' ? { submissionId, position } : {}),
+      ...(kind === 'sweep' ? { position } : {}),
     };
     const controller = new AbortController();
     let response;

@@ -35,7 +35,9 @@ import ReportFilters from './components/ReportFilters';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, Platform, Alert, Animated, Easing, Keyboard, useWindowDimensions } from 'react-native';
 import { polygonParts } from './lib/searchGeography';
-import { Marker, Polygon } from 'react-native-maps';
+import { Marker, Polygon, Polyline } from 'react-native-maps';
+import { loadRecentSweeps, toLatLng } from './lib/sweeps';
+import { readActiveSweep, watchActiveSweep } from './lib/sweepTracking';
 import ClusteredMapView from 'react-native-map-clustering';
 import { calculateBBox, returnMapZoom } from 'react-native-map-clustering/lib/helpers';
 import { regionForGroup } from './lib/clusterZoom';
@@ -104,6 +106,7 @@ import { showLocationSettingsAlert, showPermanentAccountRequired } from './lib/m
 import { colors } from './lib/theme';
 
 const DiscoveryMapView = Platform.OS === 'android' ? AndroidClusteredMapView : ClusteredMapView;
+const SWEEP_BUG = require('./assets/bugs/butterfly.png');
 
 
 // Map pins: the plain marker on iPhone; on Android one that is drawn a few fixed times and
@@ -113,6 +116,17 @@ const PinMarker = Platform.OS === 'android' ? AndroidStillMarker : Marker;
 // State Functions
 export default function MapScreen({ route, navigation, onLaunchReady }) {
   const isMapScreenFocused = useIsFocused();
+  // Street sweeps from the last 30 days, and whether this phone is recording one now.
+  const [sweeps, setSweeps] = useState([]);
+  const [sweepActive, setSweepActive] = useState(false);
+  useEffect(() => {
+    if (!isMapScreenFocused) return undefined;
+    let active = true;
+    loadRecentSweeps().then((rows) => { if (active) setSweeps(rows); }).catch(() => undefined);
+    readActiveSweep().then((sweep) => { if (active) setSweepActive(Boolean(sweep)); });
+    const stop = watchActiveSweep((sweep) => { if (active) setSweepActive(Boolean(sweep)); });
+    return () => { active = false; stop(); };
+  }, [isMapScreenFocused]);
   const reopenReportOnFocus = useRef(false);
   const [reportOpenRevision, setReportOpenRevision] = useState(0);
   useEffect(() => {
@@ -1611,6 +1625,19 @@ const revealBottomReportField = () => {
           coordinates={outer.map(([longitude, latitude]) => ({ latitude, longitude }))}
           holes={holes.map(ring => ring.map(([longitude, latitude]) => ({ latitude, longitude })))}
           strokeColor={colors.primary} accessible={false} importantForAccessibility="no" strokeWidth={1.5} fillColor="rgba(81, 70, 237, 0.035)" tappable={false} />)}
+        {/* Street sweeps: their shared route in plum, and a small butterfly that opens the sweep. */}
+        {sweeps.map((sweep) => {
+          const line = toLatLng(sweep.route);
+          return line.length > 1 ? <Polyline key={`sweep-line:${sweep.id}`} coordinates={line} strokeColor="#783398" strokeWidth={4} lineCap="round" tappable onPress={() => navigation.getParent()?.navigate('SweepDetail', { sweepId: sweep.id })} /> : null;
+        })}
+        {sweeps.map((sweep) => (
+          <Marker key={`sweep:${sweep.id}`} cluster={false} coordinate={{ latitude: sweep.latitude, longitude: sweep.longitude }}
+            tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }} zIndex={1}
+            accessibilityLabel={`${sweep.name} swept ${sweep.street}`}
+            onPress={(event) => { event?.stopPropagation?.(); navigation.getParent()?.navigate('SweepDetail', { sweepId: sweep.id }); }}>
+            <View style={styles.sweepPin}><Image source={SWEEP_BUG} style={styles.sweepPinBug} /></View>
+          </Marker>
+        ))}
         {markers.map((marker) => {
           const tone = reportMarkerPresentation(marker.report);
           const fundingLabel = formatMapFundingLabel(marker.report?.funded_amount_cents);
@@ -1705,7 +1732,7 @@ const revealBottomReportField = () => {
           </TouchableOpacity> : null}
           {/* The legend keeps its place: Re-center sits beside it on the right, never above it. */}
           {!reportPlacementActive && !(previewReport && compactMapPreview) ? <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-            <View pointerEvents="none" style={{ flexShrink: 1 }}><MapKey counts={mapKeyCounts(markers, region)} /></View>
+            <View pointerEvents="none" style={{ flexShrink: 1 }}><MapKey counts={mapKeyCounts(markers, region, sweeps)} /></View>
             {searchPlace && !mapRegionsAreEquivalent(region, searchPlace.region) ? <TouchableOpacity onPress={() => { setPreviewId(null); commitMapRegion(searchPlace.region); }} accessibilityRole="button" accessibilityLabel="Re-center selected search area" style={{ marginTop: 8, marginRight: 16, backgroundColor: colors.white, borderRadius: 18, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Re-center</Text></TouchableOpacity> : null}
           </View> : null}
 
@@ -1757,6 +1784,8 @@ const revealBottomReportField = () => {
         mapControlsBottom={mapControlsBottom}
         mapType={mapType}
         openReportLocationPicker={openReportLocationPicker}
+        openSweep={() => navigation.getParent()?.navigate('Sweep')}
+        sweepActive={sweepActive}
         previewControlsHidden={previewControlsHidden}
         reportControlTransition={reportControlTransition}
         reportControlWidth={reportControlWidth}

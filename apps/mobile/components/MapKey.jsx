@@ -9,16 +9,21 @@ const ROWS = [
   ['open', 'ladybug', 'need a cleanup', 'needs a cleanup'],
   ['busy', 'caterpillar', 'being cleaned', 'being cleaned'],
   ['done', 'flower', 'cleaned up', 'cleaned up'],
+  ['sweep', 'butterfly', 'sweeps', 'sweep'],
 ];
 
-export function mapKeyCounts(reports, region) {
-  const counts = { open: 0, busy: 0, done: 0 };
+export function mapKeyCounts(reports, region, sweeps = []) {
+  const counts = { open: 0, busy: 0, done: 0, sweep: 0 };
   const halfLat = (region?.latitudeDelta ?? 0) / 2;
   const halfLng = (region?.longitudeDelta ?? 0) / 2;
   for (const report of reports) {
     const { latitude, longitude } = report.coordinate || {};
     if (region && (Math.abs(latitude - region.latitude) > halfLat || Math.abs(longitude - region.longitude) > halfLng)) continue;
     counts[pinKind(report.report?.cleanup_state)] += 1;
+  }
+  for (const sweep of sweeps) {
+    if (region && (Math.abs(sweep.latitude - region.latitude) > halfLat || Math.abs(sweep.longitude - region.longitude) > halfLng)) continue;
+    counts.sweep += 1;
   }
   return counts;
 }

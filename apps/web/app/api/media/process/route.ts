@@ -59,6 +59,16 @@ async function authorizeDestination(
     return !error && data?.user_id === userId && (data.status ?? 'active') === 'active';
   }
 
+  if (request.kind === 'sweep') {
+    // Photos go on the person's own sweep while it is still being logged.
+    const { data, error } = await (admin as unknown as SupabaseClient)
+      .from('street_sweeps')
+      .select('id,user_id,status')
+      .eq('id', request.subjectId as string)
+      .maybeSingle();
+    return !error && data?.user_id === userId && data.status === 'draft';
+  }
+
   const { data, error } = await admin
     .from('cleanup_attempts')
     .select('id,cleaner_id,status,claim_expires_at,correction_due_at')

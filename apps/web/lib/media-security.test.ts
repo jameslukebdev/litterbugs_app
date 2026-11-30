@@ -77,6 +77,30 @@ describe('secure media request binding', () => {
   });
 });
 
+describe('street sweep photos', () => {
+  it('stores numbered photos on the sweep and rejects bad positions or fields', () => {
+    expect(validateSecureMediaRequest({
+      kind: 'sweep',
+      quarantinePath: `${userId}/sweep/${uploadId}.jpg`,
+      subjectId: reportId,
+      position: 2,
+    }, userId, () => destinationId)).toMatchObject({
+      destinationBucket: 'sweep_photos',
+      destinationPath: `${userId}/${reportId}/2-${destinationId}.jpg`,
+    });
+    const invalid = [
+      { kind: 'sweep', quarantinePath: `${userId}/sweep/${uploadId}.jpg`, subjectId: reportId, position: 9 },
+      { kind: 'sweep', quarantinePath: `${userId}/sweep/${uploadId}.jpg`, subjectId: reportId, position: 0 },
+      { kind: 'sweep', quarantinePath: `${userId}/sweep/${uploadId}.jpg`, subjectId: reportId },
+      { kind: 'sweep', quarantinePath: `${userId}/report/${uploadId}.jpg`, subjectId: reportId, position: 1 },
+      { kind: 'sweep', quarantinePath: `${userId}/sweep/${uploadId}.jpg`, subjectId: reportId, position: 1, submissionId },
+    ];
+    for (const value of invalid) {
+      expect(() => validateSecureMediaRequest(value, userId)).toThrow(MediaSecurityError);
+    }
+  });
+});
+
 describe('malware scan gate', () => {
   it('fails closed when the scanner is disabled or incomplete', async () => {
     await expect(requireCleanMalwareScan(new Uint8Array([0xff, 0xd8, 0xff]), 'image/jpeg', {

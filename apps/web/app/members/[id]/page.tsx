@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { publicFields } from '@/lib/public-profile';
 import { getProfileAvatarUrl } from '@/lib/profile';
 import { PublicSiteHeader } from '@/components/public-site-header';
+import { loadMemberSweeps } from '@/lib/sweeps-server';
 import { MemberPage } from './member-page';
 import styles from './member-page.module.css';
 export const metadata = { title: 'Community member | Litterbugs', robots: { index: false, follow: true } };
@@ -15,6 +16,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!data) notFound();
   return <div className={styles.page}>
     <PublicSiteHeader activePath="/" />
-    <MemberPage profile={data} avatarUrl={getProfileAvatarUrl(client, data)} />
+    <MemberPage profile={data} avatarUrl={getProfileAvatarUrl(client, data)} sweeps={await loadMemberSweeps(data.id)} />
   </div>;
 }

@@ -33,7 +33,7 @@ describe('PublicSiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Find a cleanup to fund' }).getAttribute('href')).toBe('/map?view=map&browse=1&status=available');
     fireEvent.click(main.getByRole('button', { name: 'Earn' }));
     expect(screen.queryByRole('link', { name: 'Fees, rewards & refunds' })).toBeNull();
-    for (const [name, href] of [['Find a cleanup on the map', '/map?view=map&browse=1&status=available'], ['Claiming & getting paid', '/cleaner'], ['Completed cleanups', '/cleanups'], ['Safety guidelines', '/cleanup-safety']]) {
+    for (const [name, href] of [['Find a cleanup on the map', '/map?view=map&browse=1&status=available'], ['Log a street sweep', '/sweeps/new'], ['Claiming & getting paid', '/cleaner'], ['Completed cleanups', '/cleanups'], ['Safety guidelines', '/cleanup-safety']]) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
     }
     expect(screen.queryByRole('link', { name: 'Communities' })).toBeNull();

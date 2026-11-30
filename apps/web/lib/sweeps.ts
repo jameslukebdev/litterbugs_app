@@ -1,0 +1,156 @@
+/** Street sweeps: shared shapes and formatting for the log form, the sweep page and the lists. */
+
+export const SWEEP_MIN_MINUTES = 10;
+export const SWEEP_MAX_MINUTES = 12 * 60;
+export const SWEEP_MAX_PHOTOS = 8;
+export const SWEEP_MAX_BAGS = 50;
+export const SWEEP_LOG_PATH = '/sweeps/new';
+
+export type SweepDetails = {
+  id: string;
+  profile_id: string;
+  name: string;
+  street: string;
+  place_label: string | null;
+  latitude: number;
+  longitude: number;
+  started_at: string;
+  ended_at: string;
+  bags: number;
+  distance_m: number | null;
+  route: unknown;
+  photo_paths: string[];
+  status: 'draft' | 'submitted' | 'approved' | 'rejected';
+  cheers: number;
+  cheered: boolean;
+  is_owner: boolean;
+};
+
+export type SweepListItem = {
+  id: string;
+  street: string;
+  place_label: string | null;
+  started_at: string;
+  ended_at: string;
+  bags: number;
+  photo_path: string | null;
+  cheers: number;
+  distance_m: number | null;
+};
+
+export type MapSweep = {
+  id: string;
+  name: string;
+  street: string;
+  latitude: number;
+  longitude: number;
+  started_at: string;
+  ended_at: string;
+  bags: number;
+  photo_path: string | null;
+  distance_m: number | null;
+  /** The shared part of an app-recorded route ([[lat, lng], ...]); null for sweeps logged by hand. */
+  route: [number, number][] | null;
+};
+
+export const sweepPath = (id: string) => `/sweeps/${id}`;
+export const isSweepId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+export function sweepMinutes(startedAt: string, endedAt: string) {
+  return Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60000));
+}
+
+/** 112 → "1h 52m"; 45 → "45m". */
+export function sweepDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? (rest ? `${hours}h ${rest}m` : `${hours}h`) : `${rest}m`;
+}
+
+export const bagsLabel = (bags: number) => `${bags} ${bags === 1 ? 'bag' : 'bags'}`;
+
+export function sweepMiles(metres: number | null) {
+  return metres == null ? null : `${(metres / 1609.344).toFixed(1)} mi`;
+}
+
+/** "Saturday, November 15" in the visitor's own locale. */
+export function sweepDate(iso: string, timeZone?: string) {
+  return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(timeZone ? { timeZone } : {}) });
+}
+
+export function sweepTime(iso: string, timeZone?: string) {
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) });
+}
+
+/** The time zone for a sweep's place: US Eastern unless the longitude says otherwise. */
+export function sweepTimeZone(longitude: number) {
+  if (longitude > -82.5 && longitude < -66) return 'America/New_York';
+  if (longitude > -101 && longitude <= -82.5) return 'America/Chicago';
+  if (longitude > -115 && longitude <= -101) return 'America/Denver';
+  if (longitude > -125 && longitude <= -115) return 'America/Los_Angeles';
+  return undefined;
+}
+
+/**
+ * Builds a start and finish time from the form's date (YYYY-MM-DD) and times (HH:MM) in the browser's
+ * own time zone. A finish earlier than the start is the next day (a sweep past midnight).
+ */
+export function sweepTimes(date: string, start: string, finish: string): { startedAt: Date; endedAt: Date } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(finish)) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  const [startHour, startMinute] = start.split(':').map(Number);
+  const [endHour, endMinute] = finish.split(':').map(Number);
+  const startedAt = new Date(year, month - 1, day, startHour, startMinute);
+  const endedAt = new Date(year, month - 1, day, endHour, endMinute);
+  if (Number.isNaN(startedAt.getTime()) || Number.isNaN(endedAt.getTime())) return null;
+  if (endedAt <= startedAt) endedAt.setDate(endedAt.getDate() + 1);
+  return { startedAt, endedAt };
+}
+
+/** The first problem with a logged sweep's times, or null when they're fine. */
+export function sweepTimesProblem(times: { startedAt: Date; endedAt: Date } | null, now = new Date()) {
+  if (!times) return 'Add the date and times.';
+  const minutes = (times.endedAt.getTime() - times.startedAt.getTime()) / 60000;
+  if (times.endedAt.getTime() > now.getTime() + 5 * 60000) return 'The finish time is in the future.';
+  if (times.startedAt.getTime() < now.getTime() - 14 * 24 * 3600000) return 'Log sweeps from the last two weeks.';
+  if (minutes < SWEEP_MIN_MINUTES) return `A sweep is at least ${SWEEP_MIN_MINUTES} minutes.`;
+  if (minutes > SWEEP_MAX_MINUTES) return 'A sweep is at most 12 hours.';
+  return null;
+}
+
+/** Local YYYY-MM-DD and HH:MM for form defaults. */
+export function localDate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+export function localTime(date: Date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** [[lat, lng], ...] from the database as map points; anything malformed is dropped. */
+export function routePoints(route: unknown): { lat: number; lng: number }[] {
+  return Array.isArray(route)
+    ? route.filter((pair): pair is [number, number] => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))
+      .map(([lat, lng]) => ({ lat, lng }))
+    : [];
+}
+
+const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const rad = Math.PI / 180;
+  const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lng - a.lng) * rad / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, h)));
+};
+
+/** The owner's view: the private first and last 200 m apart from the shared middle. */
+export function splitHiddenEnds(points: { lat: number; lng: number }[], hide = 200) {
+  const total = points.slice(1).reduce((sum, point, index) => sum + metres(points[index], point), 0);
+  if (points.length < 2 || total <= hide * 2) return { start: points, middle: [] as typeof points, end: [] as typeof points };
+  const start: typeof points = [], middle: typeof points = [], end: typeof points = [];
+  let walked = 0;
+  points.forEach((point, index) => {
+    if (index) walked += metres(points[index - 1], point);
+    (walked < hide ? start : walked <= total - hide ? middle : end).push(point);
+  });
+  if (middle.length) { start.push(middle[0]); end.unshift(middle[middle.length - 1]); }
+  return { start, middle, end };
+}
