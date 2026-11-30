@@ -78,6 +78,8 @@ function useNow(active) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!active) return undefined;
+    // Catch up straight away, so a sweep never opens on the time this screen was first shown.
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [active]);
@@ -190,7 +192,7 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
   const points = sweep.points ?? [];
   const metres = useMemo(() => routeMetres(points), [points]);
   const last = points[points.length - 1];
-  const elapsed = now - sweep.startedAt;
+  const elapsed = Math.max(0, now - sweep.startedAt);
   const nextHour = Math.ceil((elapsed + 1) / HOUR) * HOUR;
   const dueIn = Math.max(1, Math.round((nextHour - elapsed) / 60000));
   const lastPhotoAt = sweep.photos[sweep.photos.length - 1]?.at ?? sweep.startedAt;
