@@ -2335,18 +2335,18 @@ html, body { max-width: 100%; overflow-x: clip; }
   .lost-ladybug { animation: none; left: calc(50% - 16px); rotate: 0deg; }
 }
 
-/* Map "Sweep": Clean's butterfly and lilac, sitting under Report Litter and opening the sweep log. */
+/* Map "Sweep": the sweep's mint and centipede, sitting under Report Litter and opening the sweep log. */
 .map-sweep-button {
   position: absolute; top: 80px; right: 20px; z-index: 12;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 46px; padding: 0 20px 0 14px; border: 2px solid #cfa2e5; border-radius: 999px;
-  background: #fff; color: #60237e; font: 900 17px/1 'Playful Nunito', system-ui, sans-serif;
+  height: 46px; padding: 0 20px 0 14px; border: 2px solid #8ed7c5; border-radius: 999px;
+  background: #fff; color: #174a3d; font: 900 17px/1 'Playful Nunito', system-ui, sans-serif;
   text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent;
   transition: background-color .12s ease, border-color .12s ease;
 }
-.map-sweep-button .map-sweep-bug { flex: none; width: 28px; height: 28px; background: url('/brand/bugs/butterfly.png') no-repeat center / contain; transition: transform .2s ease; }
-.map-sweep-button:hover { background: #f8f0fc; border-color: #b57fd3; }
+.map-sweep-button .map-sweep-bug { flex: none; width: 28px; height: 28px; background: url('/brand/bugs/centipede.svg') no-repeat center / contain; transition: transform .2s ease; }
+.map-sweep-button:hover { background: #ecf9f5; border-color: #5fc1a7; }
 .map-sweep-button:hover .map-sweep-bug { transform: translate(1px, -2px) rotate(-8deg); }
-.map-sweep-button:focus-visible { outline: 3px solid #cfa2e5; outline-offset: 4px; }
+.map-sweep-button:focus-visible { outline: 3px solid #8ed7c5; outline-offset: 4px; }
 @media (max-width: 760px) { .map-sweep-button { top: 72px; right: 14px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .map-sweep-button .map-sweep-bug { transition: none; } }

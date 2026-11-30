@@ -4,10 +4,10 @@ import { useEffect, type RefObject } from 'react';
 import { bagsLabel, routePoints, sweepDuration, sweepMinutes, sweepPath, type MapSweep } from '@/lib/sweeps';
 import styles from './sweep-map-pins.module.css';
 
-const BUTTERFLY = '/brand/bugs/butterfly.png';
+const CENTIPEDE = '/brand/bugs/centipede.svg';
 
 /**
- * Street sweeps from the last 30 days as small butterfly pins beside the report pins. Each opens its
+ * Street sweeps from the last 30 days as small centipede pins beside the report pins. Each opens its
  * sweep page. Kept apart from the report markers so report clustering and filters are untouched.
  */
 export function SweepMapPins({ ready, mapRef, markerRef, sweeps }: {
@@ -25,7 +25,7 @@ export function SweepMapPins({ ready, mapRef, markerRef, sweeps }: {
       const glyph = document.createElement('span');
       glyph.className = styles.pin;
       const bug = document.createElement('img');
-      bug.src = BUTTERFLY;
+      bug.src = CENTIPEDE;
       bug.alt = '';
       glyph.append(bug);
       try {
@@ -37,11 +37,11 @@ export function SweepMapPins({ ready, mapRef, markerRef, sweeps }: {
         return [];
       }
     });
-    // App-recorded sweeps also draw their shared route in plum.
+    // App-recorded sweeps also draw their shared route in teal.
     const lines = sweeps.flatMap(sweep => {
       const path = routePoints(sweep.route);
       if (path.length < 2) return [];
-      const line = new google.maps.Polyline({ map, path, strokeColor: '#783398', strokeOpacity: 0.85, strokeWeight: 4, clickable: true, zIndex: 1 });
+      const line = new google.maps.Polyline({ map, path, strokeColor: '#23866d', strokeOpacity: 0.85, strokeWeight: 4, clickable: true, zIndex: 1 });
       line.addListener('click', () => { window.location.assign(sweepPath(sweep.id)); });
       return [line];
     });

@@ -6,7 +6,7 @@ import BrandBug from './BrandBug';
 import { splitHiddenEnds } from '../lib/sweeps';
 import { colors } from '../lib/theme';
 
-const ROUTE = '#783398';
+const ROUTE = colors.sweepLine;
 const HIDDEN = '#B8B5C4';
 
 function regionFor(points) {
@@ -23,9 +23,9 @@ function regionFor(points) {
 }
 
 /**
- * A still map of a sweep's route in plum. `showHiddenEnds` (the owner only) draws the private first
+ * A still map of a sweep's route in teal. `showHiddenEnds` (the owner only) draws the private first
  * and last 200 m in grey; everyone else is only ever sent the middle part. A sweep logged without a
- * route shows its butterfly at the street it was logged on.
+ * route shows its centipede at the street it was logged on.
  */
 export default function SweepRouteMap({ points = [], pin, showHiddenEnds = false, style }) {
   const parts = useMemo(() => (showHiddenEnds ? splitHiddenEnds(points) : { start: [], middle: points, end: [] }), [points, showHiddenEnds]);
@@ -46,7 +46,7 @@ export default function SweepRouteMap({ points = [], pin, showHiddenEnds = false
         {parts.middle.length > 1 ? <Polyline coordinates={parts.middle} strokeColor={ROUTE} strokeWidth={5} lineCap="round" /> : null}
         {!points.length && pin ? (
           <Marker coordinate={pin} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}>
-            <View style={styles.pin}><BrandBug kind="butterfly" size={20} /></View>
+            <View style={styles.pin}><BrandBug kind="centipede" size={20} /></View>
           </Marker>
         ) : null}
       </MapView>
@@ -58,6 +58,6 @@ const styles = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.primarySoft },
   pin: {
     width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: colors.cleanEdge, backgroundColor: colors.cleanFill,
+    borderWidth: 2, borderColor: colors.sweepEdge, backgroundColor: colors.sweepFill,
   },
 });

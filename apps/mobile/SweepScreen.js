@@ -129,7 +129,7 @@ export default function SweepScreen({ navigation }) {
   }, []);
 
   if (sweep === undefined) {
-    return <View style={styles.center}><ActivityIndicator color={colors.plum} /></View>;
+    return <View style={styles.center}><ActivityIndicator color={colors.sweepLine} /></View>;
   }
 
   if (!sweep) {
@@ -145,17 +145,17 @@ export default function SweepScreen({ navigation }) {
         />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]}>
           <View style={styles.titleRow}>
-            <BrandBug kind="butterfly" size={30} playOnMount />
+            <BrandBug kind="centipede" size={30} playOnMount />
             <Text style={styles.title}>Street sweep</Text>
           </View>
           <View style={styles.rows}>
-            <View style={styles.row}><Ionicons name="navigate-outline" size={20} color={colors.plum} /><Text style={styles.rowText}>Route</Text><Text style={styles.rowValue}>Screen on or off</Text></View>
-            <View style={styles.row}><Ionicons name="eye-off-outline" size={20} color={colors.plum} /><Text style={styles.rowText}>Start and end hidden</Text><Text style={styles.rowValue}>200 m</Text></View>
-            <View style={styles.row}><Ionicons name="camera-outline" size={20} color={colors.plum} /><Text style={styles.rowText}>Photos</Text><Text style={styles.rowValue}>Start, every hour, finish</Text></View>
+            <View style={styles.row}><Ionicons name="navigate-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Route</Text><Text style={styles.rowValue}>Screen on or off</Text></View>
+            <View style={styles.row}><Ionicons name="eye-off-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Start and end hidden</Text><Text style={styles.rowValue}>200 m</Text></View>
+            <View style={styles.row}><Ionicons name="camera-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Photos</Text><Text style={styles.rowValue}>Start, every hour, finish</Text></View>
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <TouchableOpacity style={styles.cleanButton} onPress={start} disabled={Boolean(busy)} accessibilityRole="button" accessibilityLabel="Take start photo and start the sweep">
-            {busy ? <ActivityIndicator color={colors.cleanInk} /> : <Ionicons name="camera" size={21} color={colors.cleanInk} />}
+            {busy ? <ActivityIndicator color={colors.sweepInk} /> : <Ionicons name="camera" size={21} color={colors.sweepInk} />}
             <Text style={styles.cleanButtonText}>{busy ?? 'Take start photo'}</Text>
           </TouchableOpacity>
         </View>
@@ -203,7 +203,7 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
         toolbarEnabled={false}
         initialRegion={last ? { latitude: last.latitude, longitude: last.longitude, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined}
       >
-        {points.length > 1 ? <Polyline coordinates={points} strokeColor={colors.plum} strokeWidth={6} lineCap="round" lineJoin="round" /> : null}
+        {points.length > 1 ? <Polyline coordinates={points} strokeColor={colors.sweepLine} strokeWidth={6} lineCap="round" lineJoin="round" /> : null}
       </MapView>
 
       <View style={[styles.stats, { top: 12 }]} accessibilityRole="summary">
@@ -216,20 +216,20 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
 
       <View style={[styles.liveBottom, { paddingBottom: insets.bottom + 14 }]}>
         <Text style={[styles.photoDue, photoDue && styles.photoDueNow]}>
-          <Ionicons name="camera-outline" size={15} color={photoDue ? colors.cleanInk : colors.muted} />{' '}
+          <Ionicons name="camera-outline" size={15} color={photoDue ? colors.sweepInk : colors.muted} />{' '}
           {photoDue ? `Hour ${Math.floor(elapsed / HOUR)} photo` : `Hour ${Math.ceil((elapsed + 1) / HOUR)} photo in ${dueIn} min`}
         </Text>
         <View style={styles.liveButtons}>
           <View style={styles.bagGroup}>
             <TouchableOpacity style={styles.bagMinus} onPress={() => onBag(-1)} disabled={!sweep.bags} accessibilityRole="button" accessibilityLabel="One bag fewer">
-              <Ionicons name="remove" size={20} color={sweep.bags ? colors.cleanInk : colors.subtle} />
+              <Ionicons name="remove" size={20} color={sweep.bags ? colors.sweepInk : colors.subtle} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.liveButton} onPress={() => { hapticTap(); onBag(1); }} accessibilityRole="button" accessibilityLabel="Add a bag">
-              <Ionicons name="add" size={20} color={colors.cleanInk} /><Text style={styles.liveButtonText}>Bag</Text>
+              <Ionicons name="add" size={20} color={colors.sweepInk} /><Text style={styles.liveButtonText}>Bag</Text>
             </TouchableOpacity>
           </View>
           <TouchableOpacity style={[styles.liveButton, photoDue && styles.liveButtonDue]} onPress={onPhoto} accessibilityRole="button" accessibilityLabel="Take a photo">
-            <Ionicons name="camera" size={19} color={colors.cleanInk} /><Text style={styles.liveButtonText}>Photo</Text>
+            <Ionicons name="camera" size={19} color={colors.sweepInk} /><Text style={styles.liveButtonText}>Photo</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.finishButton} onPress={onFinish} accessibilityRole="button" accessibilityLabel="Finish the sweep">
             <Ionicons name="checkmark" size={20} color={colors.white} /><Text style={styles.finishText}>Finish</Text>
@@ -319,7 +319,7 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
           ))}
           {photos.length < SWEEP_MAX_PHOTOS ? (
             <TouchableOpacity style={styles.addPhoto} onPress={addPhotos} accessibilityRole="button" accessibilityLabel="Add photos">
-              <Ionicons name="images-outline" size={22} color={colors.cleanInk} /><Text style={styles.addPhotoText}>Add</Text>
+              <Ionicons name="images-outline" size={22} color={colors.sweepInk} /><Text style={styles.addPhotoText}>Add</Text>
             </TouchableOpacity>
           ) : null}
         </ScrollView>
@@ -328,7 +328,7 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <TouchableOpacity style={[styles.cleanButton, (tooShort || progress) && styles.disabled]} onPress={post}
           disabled={tooShort || Boolean(progress)} accessibilityRole="button" accessibilityLabel="Post sweep">
-          {progress ? <ActivityIndicator color={colors.cleanInk} /> : <BrandBug kind="butterfly" size={22} />}
+          {progress ? <ActivityIndicator color={colors.sweepInk} /> : <BrandBug kind="centipede" size={22} />}
           <Text style={styles.cleanButtonText}>{progress ?? (signedIn ? 'Post sweep' : 'Sign in to post')}</Text>
         </TouchableOpacity>
         <View style={styles.summaryLinks}>
@@ -355,9 +355,9 @@ const styles = StyleSheet.create({
   rowValue: { color: colors.muted, fontSize: 14 },
   cleanButton: {
     minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 18,
-    borderWidth: 2, borderColor: colors.cleanEdge, borderBottomWidth: 4, backgroundColor: colors.cleanFill,
+    borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill,
   },
-  cleanButtonText: { color: colors.cleanInk, fontSize: 18, fontFamily: fonts.heading },
+  cleanButtonText: { color: colors.sweepInk, fontSize: 18, fontFamily: fonts.heading },
   disabled: { opacity: 0.5 },
   error: { color: colors.red, fontSize: 14, fontWeight: '600' },
   stats: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 8 },
@@ -366,14 +366,14 @@ const styles = StyleSheet.create({
   statLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   liveBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   photoDue: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  photoDueNow: { color: colors.cleanInk, fontWeight: '800' },
+  photoDueNow: { color: colors.sweepInk, fontWeight: '800' },
   liveButtons: { flexDirection: 'row', gap: 8 },
   bagGroup: { flex: 1.35, flexDirection: 'row', gap: 6 },
-  bagMinus: { width: 44, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: colors.cleanEdge, backgroundColor: colors.white },
-  liveButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 2, borderColor: colors.cleanEdge, borderBottomWidth: 4, backgroundColor: colors.cleanFill },
-  liveButtonDue: { borderColor: colors.plum },
-  liveButtonText: { color: colors.cleanInk, fontSize: 16, fontFamily: fonts.heading },
-  finishButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, backgroundColor: colors.plum, borderBottomWidth: 4, borderBottomColor: '#5A2473' },
+  bagMinus: { width: 44, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: colors.sweepEdge, backgroundColor: colors.white },
+  liveButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
+  liveButtonDue: { borderColor: colors.sweepLine },
+  liveButtonText: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
+  finishButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, backgroundColor: colors.sweepLine, borderBottomWidth: 4, borderBottomColor: colors.sweepDeep },
   finishText: { color: colors.white, fontSize: 16, fontFamily: fonts.heading },
   summary: { paddingHorizontal: 20, gap: 14 },
   donePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 32, borderRadius: 999, borderWidth: 1, borderColor: '#8ED7C5', backgroundColor: colors.doneBorder },
@@ -391,10 +391,10 @@ const styles = StyleSheet.create({
   strip: { gap: 10, paddingVertical: 2 },
   stripItem: { width: 92 },
   stripPhoto: { width: 92, height: 92, borderRadius: 14, backgroundColor: colors.mist },
-  stripLabel: { marginTop: 4, color: colors.plum, fontSize: 12, fontWeight: '700' },
+  stripLabel: { marginTop: 4, color: colors.sweepLine, fontSize: 12, fontWeight: '700' },
   stripRemove: { position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(41,41,50,0.75)' },
-  addPhoto: { width: 92, height: 92, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.cleanEdge, backgroundColor: '#FBF6FD', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  addPhotoText: { color: colors.cleanInk, fontSize: 13, fontFamily: fonts.heading },
+  addPhoto: { width: 92, height: 92, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sweepEdge, backgroundColor: colors.sweepSoft, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  addPhotoText: { color: colors.sweepInk, fontSize: 13, fontFamily: fonts.heading },
   summaryLinks: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.primary, fontSize: 15, fontWeight: '700' },

@@ -106,7 +106,7 @@ import { showLocationSettingsAlert, showPermanentAccountRequired } from './lib/m
 import { colors } from './lib/theme';
 
 const DiscoveryMapView = Platform.OS === 'android' ? AndroidClusteredMapView : ClusteredMapView;
-const SWEEP_BUG = require('./assets/bugs/butterfly.png');
+const SWEEP_BUG = require('./assets/bugs/centipede.png');
 
 
 // Map pins: the plain marker on iPhone; on Android one that is drawn a few fixed times and
@@ -1625,10 +1625,10 @@ const revealBottomReportField = () => {
           coordinates={outer.map(([longitude, latitude]) => ({ latitude, longitude }))}
           holes={holes.map(ring => ring.map(([longitude, latitude]) => ({ latitude, longitude })))}
           strokeColor={colors.primary} accessible={false} importantForAccessibility="no" strokeWidth={1.5} fillColor="rgba(81, 70, 237, 0.035)" tappable={false} />)}
-        {/* Street sweeps: their shared route in plum, and a small butterfly that opens the sweep. */}
+        {/* Street sweeps: their shared route in teal, and a small centipede that opens the sweep. */}
         {sweeps.map((sweep) => {
           const line = toLatLng(sweep.route);
-          return line.length > 1 ? <Polyline key={`sweep-line:${sweep.id}`} coordinates={line} strokeColor="#783398" strokeWidth={4} lineCap="round" tappable onPress={() => navigation.getParent()?.navigate('SweepDetail', { sweepId: sweep.id })} /> : null;
+          return line.length > 1 ? <Polyline key={`sweep-line:${sweep.id}`} coordinates={line} strokeColor={colors.sweepLine} strokeWidth={4} lineCap="round" tappable onPress={() => navigation.getParent()?.navigate('SweepDetail', { sweepId: sweep.id })} /> : null;
         })}
         {sweeps.map((sweep) => (
           <Marker key={`sweep:${sweep.id}`} cluster={false} coordinate={{ latitude: sweep.latitude, longitude: sweep.longitude }}

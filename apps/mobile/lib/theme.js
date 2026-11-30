@@ -75,6 +75,15 @@ export const colors = Object.freeze({
   cleanFill: '#F2E5FA',
   cleanInk: '#60237E',
   cleanEdge: '#CFA2E5',
+
+  // Street sweeps: their own family, the centipede and mint (fills, edges, dark teal text and lines).
+  sweepFill: '#B9E9DD',
+  sweepSoft: '#ECF9F5',
+  sweepEdge: '#8ED7C5',
+  sweepInk: '#174A3D',
+  sweepText: '#1F7A63',
+  sweepLine: '#23866D',
+  sweepDeep: '#17604E',
 });
 
 // Nunito Black for headings, as on the website. Body text stays on the

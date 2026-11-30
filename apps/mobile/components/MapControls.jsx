@@ -139,7 +139,7 @@ export default function MapControls(props) {
         </Animated.View>
       </View>
 
-      {/* Street sweep: Clean's butterfly and lilac. While one is recording it says so. */}
+      {/* Street sweep: its own mint and centipede. While one is recording it says so. */}
       {openSweep && !previewControlsHidden && !reportPlacementActive ? (
         <View style={[sweepStyles.dock, { bottom: sweepBottom }]} pointerEvents="box-none">
           <TouchableOpacity
@@ -151,7 +151,7 @@ export default function MapControls(props) {
             accessibilityLabel={sweepActive ? 'Sweep in progress' : 'Street sweep'}
             testID="map-sweep"
           >
-            <BrandBug kind="butterfly" size={24} playOnMount />
+            <BrandBug kind="centipede" size={24} playOnMount />
             <Text style={sweepStyles.text} numberOfLines={1}>{sweepActive ? 'Sweeping' : 'Sweep'}</Text>
           </TouchableOpacity>
         </View>
@@ -206,7 +206,7 @@ const sweepStyles = StyleSheet.create({
     borderRadius: 25,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors.cleanEdge,
+    borderColor: colors.sweepEdge,
     backgroundColor: colors.white,
     flexDirection: 'row',
     alignItems: 'center',
@@ -218,6 +218,6 @@ const sweepStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  active: { backgroundColor: colors.cleanFill, borderColor: colors.plum },
-  text: { color: colors.cleanInk, fontSize: 16, fontFamily: fonts.heading },
+  active: { backgroundColor: colors.sweepFill, borderColor: colors.sweepLine },
+  text: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
 });

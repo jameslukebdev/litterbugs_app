@@ -17,7 +17,7 @@ import styles from '../sweeps.module.css';
 type Place = { street: string; placeLabel: string; latitude: number; longitude: number };
 type Photo = { file: File; url: string };
 
-const BUTTERFLY = '/brand/bugs/butterfly.png';
+const CENTIPEDE = '/brand/bugs/centipede.svg';
 
 /** Splits "King Street, Boone, NC, USA" into the street and the rest. */
 function splitPlace(label: string) {
@@ -173,7 +173,7 @@ export function LogSweepForm({ userId }: { userId: string }) {
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <h1 className={styles.formTitle}><img src={BUTTERFLY} alt="" width={34} height={34} />Log a sweep</h1>
+      <h1 className={styles.formTitle}><img src={CENTIPEDE} alt="" width={34} height={34} />Log a sweep</h1>
 
       <div className={styles.field}>
         <label htmlFor="sweep-street">Street</label>
@@ -241,7 +241,7 @@ export function LogSweepForm({ userId }: { userId: string }) {
 
       {error && <p className={styles.error} role="alert">{error}</p>}
       <button type="submit" className={styles.postButton} disabled={Boolean(busy)}>
-        <img src={BUTTERFLY} alt="" width={22} height={22} />{busy ?? 'Post sweep'}
+        <img src={CENTIPEDE} alt="" width={22} height={22} />{busy ?? 'Post sweep'}
       </button>
     </form>
   );

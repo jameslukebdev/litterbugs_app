@@ -18,7 +18,7 @@ import styles from '../sweeps.module.css';
 
 export const dynamic = 'force-dynamic';
 
-const BUTTERFLY = '/brand/bugs/butterfly.png';
+const CENTIPEDE = '/brand/bugs/centipede.svg';
 const FLOWER = '/brand/bugs/flower.png';
 const firstName = (name: string) => name.split(/\s+/)[0] || name;
 
@@ -58,7 +58,7 @@ export default async function SweepPage({ params }: { params: Promise<{ id: stri
         <div className={styles.sweepTop}>
           <header className={styles.sweepHeader}>
             <div className={styles.pills}>
-              <span className={styles.sweepPill}><img src={BUTTERFLY} alt="" width={20} height={20} />Street sweep</span>
+              <span className={styles.sweepPill}><img src={CENTIPEDE} alt="" width={20} height={20} />Street sweep</span>
               {sweep.is_owner && sweep.status === 'submitted' && <span className={styles.reviewPill}>In review</span>}
               {sweep.is_owner && sweep.status === 'approved' && <span className={styles.donePill}><img src={FLOWER} alt="" width={18} height={18} />+3 points</span>}
               {sweep.status === 'rejected' && <span className={styles.rejectedPill}>Not approved</span>}
@@ -93,7 +93,7 @@ export default async function SweepPage({ params }: { params: Promise<{ id: stri
           </li>)}
         </ol>
 
-        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={BUTTERFLY} alt="" width={26} height={26} />Log your own sweep</Link>}
+        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={CENTIPEDE} alt="" width={26} height={26} />Log your own sweep</Link>}
       </main>
     </Website>
   );

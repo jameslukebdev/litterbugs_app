@@ -1,5 +1,5 @@
-/* Street sweeps. Sweeping is cleaning, so it takes Clean's butterfly and lilac; an approved sweep takes
-   the mint "cleaned up" pill; tips keep the soft heart family. White cards with raised edges. */
+/* Street sweeps have their own family: the centipede and mint (fills #b9e9dd, edges #8ed7c5, dark
+   teal text). Tips keep the soft heart family. White cards with raised edges. */
 .formPage,
 .sweepPage {
   --ink: #292932;
@@ -8,10 +8,11 @@
   --edge: #ece8f8;
   --mist: #f4f3f7;
   --purple: #5146ed;
-  --clean-fill: #f2e5fa;
-  --clean-ink: #60237e;
-  --clean-edge: #cfa2e5;
-  --plum: #783398;
+  --sweep-fill: #b9e9dd;
+  --sweep-soft: #ecf9f5;
+  --sweep-edge: #8ed7c5;
+  --sweep-ink: #174a3d;
+  --sweep-line: #23866d;
   --mint: #b9e9dd;
   --mint-edge: #8ed7c5;
   --nunito: 'Playful Nunito', system-ui, sans-serif;
@@ -66,7 +67,7 @@
 .streetRow { display: flex; gap: 8px; }
 .streetSearch { position: relative; flex: 1; min-width: 0; }
 .streetSearch svg { position: absolute; top: 50%; left: 12px; translate: 0 -50%; color: var(--muted); pointer-events: none; }
-.streetSearch svg.pinSet { color: var(--plum); }
+.streetSearch svg.pinSet { color: var(--sweep-line); }
 .field .streetSearch input { padding-left: 36px; }
 
 .iconButton {
@@ -78,7 +79,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
-  color: var(--plum);
+  color: var(--sweep-line);
   font-size: 20px;
   cursor: pointer;
 }
@@ -134,8 +135,8 @@
   height: 44px;
   border: 0;
   border-radius: 10px;
-  background: var(--clean-fill);
-  color: var(--clean-ink);
+  background: var(--sweep-fill);
+  color: var(--sweep-ink);
   font-size: 18px;
   cursor: pointer;
 }
@@ -176,10 +177,10 @@
   gap: 4px;
   width: 100%;
   height: 100%;
-  border: 2px dashed var(--clean-edge);
+  border: 2px dashed var(--sweep-edge);
   border-radius: 14px;
-  background: #fbf6fd;
-  color: var(--clean-ink);
+  background: var(--sweep-soft);
+  color: var(--sweep-ink);
   font: 900 14px var(--nunito);
   cursor: pointer;
 }
@@ -193,12 +194,12 @@
   justify-content: center;
   gap: 8px;
   min-height: 54px;
-  border: 2px solid var(--clean-edge);
+  border: 2px solid var(--sweep-edge);
   border-radius: 16px;
-  background: var(--clean-fill);
-  color: var(--clean-ink);
+  background: var(--sweep-fill);
+  color: var(--sweep-ink);
   font: 900 18px var(--nunito);
-  box-shadow: 0 3px 0 var(--clean-edge);
+  box-shadow: 0 3px 0 var(--sweep-edge);
   cursor: pointer;
 }
 .postButton:disabled { cursor: progress; opacity: .8; }
@@ -231,7 +232,7 @@
   border-radius: 999px;
   font: 900 14px var(--nunito);
 }
-.sweepPill { border: 1px solid var(--clean-edge); background: var(--clean-fill); color: var(--clean-ink); }
+.sweepPill { min-height: 0; padding: 0; color: #1f7a63; font-size: 15px; }
 .reviewPill { border: 1px solid var(--line); background: var(--mist); color: var(--muted); }
 .donePill { border: 1px solid var(--mint-edge); background: var(--mint); color: #174a3d; }
 .rejectedPill { border: 1px solid #f4c7c3; background: #fff1f0; color: #b42318; }
@@ -244,7 +245,7 @@
 .stats dt { color: var(--muted); font-size: 13px; }
 .stats dd { font: 900 22px/1.15 var(--nunito); white-space: nowrap; }
 
-.support { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: 0 6px 0 var(--edge); }
+.support { display: grid; gap: 12px; }
 .tipButton,
 .shareButton,
 .cheer {
@@ -262,10 +263,14 @@
 .tipButton { border: 1px solid #f8d3d7; background: #fff0f1; color: #a8323b; }
 .tipButton svg { color: #e0434f; }
 .tipButton:hover { border-color: #f1aab2; background: #ffe3e6; }
-.shareButton { border: 2px solid var(--clean-edge); background: var(--clean-fill); color: var(--clean-ink); box-shadow: 0 3px 0 var(--clean-edge); }
-.cheer { border: 1px solid var(--line); background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--edge); }
-.cheer b { padding: 1px 8px; border-radius: 999px; background: var(--mist); font-size: 14px; }
-.cheer[aria-pressed='true'] { border-color: #ed8f97; background: #fff0ee; color: #ac343b; box-shadow: 0 3px 0 #ed8f97; }
+.shareButton { border: 2px solid var(--sweep-edge); background: var(--sweep-fill); color: var(--sweep-ink); box-shadow: 0 3px 0 var(--sweep-edge); }
+/* Cheer: the sweep's mint, so it reads apart from the pink Tip button. */
+.cheer { border: 2px solid var(--sweep-edge); background: var(--sweep-fill); color: var(--sweep-ink); box-shadow: 0 3px 0 var(--sweep-edge); }
+.cheer svg { color: var(--sweep-line); }
+.cheer b { padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--sweep-ink); font-size: 14px; }
+.cheer:hover:not([data-own='true']) { border-color: #5fc1a7; }
+.cheer[aria-pressed='true'] { border-color: var(--sweep-line); background: var(--sweep-line); color: #fff; box-shadow: 0 3px 0 #17604e; }
+.cheer[aria-pressed='true'] svg { color: #fff; fill: #fff; }
 .cheer[data-own='true'] { box-shadow: none; cursor: default; }
 
 .timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; list-style: none; padding: 0; }
@@ -274,7 +279,7 @@
 .missingPhoto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--mist); }
 .timeline div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 14px 14px; }
 .timeline b { font: 900 18px var(--nunito); }
-.timeline time { color: var(--plum); font-weight: 700; font-size: 14px; }
+.timeline time { color: var(--sweep-line); font-weight: 700; font-size: 14px; }
 
 .routeFigure { display: grid; gap: 8px; margin: 0; }
 .routeMap { height: clamp(220px, 40vw, 380px); overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #efedff; }

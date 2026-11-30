@@ -36,7 +36,7 @@ export default function SweepDetailScreen({ route, navigation }) {
   }, [sweepId]);
   useEffect(load, [load, user?.id]);
 
-  if (sweep === undefined) return <View style={styles.center}><ActivityIndicator color={colors.plum} /></View>;
+  if (sweep === undefined) return <View style={styles.center}><ActivityIndicator color={colors.sweepLine} /></View>;
   if (sweep === false) return <LoadFailure title="Couldn’t load this sweep" onRetry={load} />;
   if (!sweep) return <LoadFailure title="This sweep isn’t available" text="It may have been removed." />;
 
@@ -60,7 +60,7 @@ export default function SweepDetailScreen({ route, navigation }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
       <View style={styles.pills}>
-        <View style={styles.sweepPill}><BrandBug kind="butterfly" size={18} /><Text style={styles.sweepPillText}>Street sweep</Text></View>
+        <View style={styles.sweepPill}><BrandBug kind="centipede" size={18} /><Text style={styles.sweepPillText}>Street sweep</Text></View>
         {sweep.is_owner && sweep.status === 'submitted' ? <View style={styles.reviewPill}><Text style={styles.reviewPillText}>In review</Text></View> : null}
         {sweep.is_owner && sweep.status === 'approved' ? <View style={styles.donePill}><BrandBug kind="flower" size={15} /><Text style={styles.donePillText}>+3 points</Text></View> : null}
       </View>
@@ -82,7 +82,7 @@ export default function SweepDetailScreen({ route, navigation }) {
       <View style={styles.actions}>
         {sweep.is_owner ? (
           <TouchableOpacity style={styles.shareButton} onPress={share} accessibilityRole="button">
-            <Ionicons name="share-outline" size={19} color={colors.cleanInk} /><Text style={styles.shareText}>Share sweep</Text>
+            <Ionicons name="share-outline" size={19} color={colors.sweepInk} /><Text style={styles.shareText}>Share sweep</Text>
           </TouchableOpacity>
         ) : tippable ? (
           <TouchableOpacity style={styles.tipButton} onPress={() => navigation.navigate('Tip', { profileId: sweep.profile_id, name: sweep.name, role: 'cleaner' })} accessibilityRole="button" accessibilityLabel={`Tip ${first}`}>
@@ -92,8 +92,8 @@ export default function SweepDetailScreen({ route, navigation }) {
         <TouchableOpacity style={[styles.cheer, cheered && styles.cheered]} onPress={sweep.is_owner ? undefined : toggleCheer}
           disabled={sweep.is_owner || cheering} accessibilityRole="button" accessibilityState={{ selected: cheered }}
           accessibilityLabel={sweep.is_owner ? `${cheers} cheers` : cheered ? 'Cheered' : 'Cheer'}>
-          <Ionicons name={cheered ? 'heart' : 'heart-outline'} size={18} color={cheered ? colors.red : colors.ink} />
-          <Text style={[styles.cheerText, cheered && { color: colors.red }]}>{sweep.is_owner ? 'Cheers' : cheered ? 'Cheered' : 'Cheer'}</Text>
+          <Ionicons name={cheered ? 'heart' : 'heart-outline'} size={18} color={cheered ? colors.white : colors.sweepLine} />
+          <Text style={[styles.cheerText, cheered && { color: colors.white }]}>{sweep.is_owner ? 'Cheers' : cheered ? 'Cheered' : 'Cheer'}</Text>
           <Text style={styles.cheerCount}>{cheers}</Text>
         </TouchableOpacity>
       </View>
@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   content: { padding: 20, gap: 12 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sweepPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: colors.cleanEdge, backgroundColor: colors.cleanFill },
-  sweepPillText: { color: colors.cleanInk, fontSize: 13, fontFamily: fonts.heading },
+  sweepPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30 },
+  sweepPillText: { color: colors.sweepText, fontSize: 15, fontFamily: fonts.heading },
   reviewPill: { justifyContent: 'center', minHeight: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.mist },
   reviewPillText: { color: colors.muted, fontSize: 13, fontFamily: fonts.heading },
   donePill: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: '#8ED7C5', backgroundColor: colors.doneBorder },
@@ -133,17 +133,18 @@ const styles = StyleSheet.create({
   statValue: { color: colors.ink, fontSize: 19, fontFamily: fonts.heading },
   map: { height: 200, marginTop: 4 },
   actions: { gap: 10, marginTop: 4 },
-  shareButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 2, borderColor: colors.cleanEdge, borderBottomWidth: 4, backgroundColor: colors.cleanFill },
-  shareText: { color: colors.cleanInk, fontSize: 17, fontFamily: fonts.heading },
+  shareButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
+  shareText: { color: colors.sweepInk, fontSize: 17, fontFamily: fonts.heading },
   tipButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: '#F8D3D7', borderBottomWidth: 3, borderBottomColor: '#ED8F97', backgroundColor: '#FFF0F1' },
   tipText: { color: colors.needsCleanup, fontSize: 17, fontFamily: fonts.heading },
-  cheer: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, ...card },
-  cheered: { borderColor: colors.redBorder, borderBottomColor: colors.redBorder, backgroundColor: colors.redSoft },
-  cheerText: { color: colors.ink, fontSize: 16, fontFamily: fonts.heading },
-  cheerCount: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.mist, color: colors.ink, fontSize: 13, fontWeight: '800' },
+  // Cheer: the sweep's mint, so it reads apart from the pink Tip button.
+  cheer: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
+  cheered: { borderColor: colors.sweepLine, borderBottomColor: colors.sweepDeep, backgroundColor: colors.sweepLine },
+  cheerText: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
+  cheerCount: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.white, color: colors.sweepInk, fontSize: 13, fontWeight: '800' },
   photoCard: { overflow: 'hidden', borderRadius: 18, ...card },
   photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.mist },
   photoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 14, paddingVertical: 11 },
   photoLabel: { color: colors.ink, fontSize: 17, fontFamily: fonts.heading },
-  photoTime: { color: colors.plum, fontSize: 14, fontWeight: '700' },
+  photoTime: { color: colors.sweepLine, fontSize: 14, fontWeight: '700' },
 });

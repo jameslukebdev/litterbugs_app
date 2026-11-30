@@ -19,6 +19,8 @@ const BUGS = {
   'lightning-bug': require('../assets/bugs/lightning-bug.png'),
   // Leaderboards' bug (web public/brand/bugs/champion-beetle.svg).
   'champion-beetle': require('../assets/bugs/champion-beetle.png'),
+  // Street sweeps' bug (web public/brand/bugs/centipede.svg).
+  centipede: require('../assets/bugs/centipede.png'),
 };
 
 const steps = (count) => Array.from({ length: count }, (_, index) => index / (count - 1));
@@ -44,6 +46,11 @@ const MOVES = {
   dragonfly: { duration: 460, transform: (t) => [
     { translateX: t.interpolate({ inputRange: [0, 0.3, 0.55, 0.75, 1], outputRange: [0, 7, -2, 2, 0] }) },
     { translateY: t.interpolate({ inputRange: [0, 0.3, 0.55, 0.75, 1], outputRange: [0, -4, 1, -1, 0] }) },
+  ] },
+  // The centipede scurries: quick little steps forward and back.
+  centipede: { duration: 640, transform: (t) => [
+    { translateX: t.interpolate({ inputRange: steps(7), outputRange: [0, 2, 0, 2, 0, 2, 0] }) },
+    { translateY: t.interpolate({ inputRange: steps(7), outputRange: [0, -0.6, 0, -0.6, 0, -0.6, 0] }) },
   ] },
   caterpillar: { duration: 760, transform: (t) => [
     { scaleX: t.interpolate({ inputRange: steps(5), outputRange: [1, 0.78, 1, 0.78, 1] }) },

@@ -9,7 +9,7 @@ const ROWS = [
   ['open', 'ladybug', 'need a cleanup', 'needs a cleanup'],
   ['busy', 'caterpillar', 'being cleaned', 'being cleaned'],
   ['done', 'flower', 'cleaned up', 'cleaned up'],
-  ['sweep', 'butterfly', 'sweeps', 'sweep'],
+  ['sweep', 'centipede', 'sweeps', 'sweep'],
 ];
 
 export function mapKeyCounts(reports, region, sweeps = []) {
