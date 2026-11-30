@@ -2284,6 +2284,8 @@ html, body { max-width: 100%; overflow-x: clip; }
 :is(a, button, summary, label, [role='button'], .heading-with-bug, .report-card-container, [data-kind], [data-bug-hover]):is(:hover, :focus-visible) img[src*='lightning-bug'] { animation: bug-glow 800ms ease-in-out infinite alternate; }
 :is(a, button, summary, label, [role='button'], .heading-with-bug, .report-card-container, [data-kind], [data-bug-hover]):is(:hover, :focus-visible) img[src*='cocoon'] { transform-origin: 50% 10%; animation: bug-wiggle 900ms ease-in-out; }
 :is(a, button, summary, label, [role='button'], .heading-with-bug, .report-card-container, [data-kind], [data-bug-hover]):is(:hover, :focus-visible) img[src*='ant.svg'] { animation: bug-ant-step 360ms ease-in-out infinite; }
+/* Centipede (street sweeps) scurries a few steps forward and back. */
+:is(a, button, summary, label, [role='button'], .heading-with-bug, .report-card-container, [data-kind], [data-bug-hover]):is(:hover, :focus-visible) img[src*='centipede'] { animation: bug-scurry-on 420ms ease-in-out; }
 /* Status tags and the funded bee on report cards are painted bugs (not images); same moves on card hover. */
 .report-card-container:is(:hover, :focus-within) .report-result-workflow::before { animation: bug-waddle 620ms ease-in-out; }
 .report-card-container:is(:hover, :focus-within) .report-result-workflow[data-tone='active']::before { transform-origin: 50% 100%; animation: bug-inch 380ms ease-in-out 2; }
@@ -2346,10 +2348,10 @@ html, body { max-width: 100%; overflow-x: clip; }
 }
 .map-sweep-button .map-sweep-bug { flex: none; width: 28px; height: 28px; background: url('/brand/bugs/centipede.svg') no-repeat center / contain; transition: transform .2s ease; }
 .map-sweep-button:hover { background: #ecf9f5; border-color: #5fc1a7; }
-.map-sweep-button:hover .map-sweep-bug { transform: translate(1px, -2px) rotate(-8deg); }
+.map-sweep-button:is(:hover, :focus-visible) .map-sweep-bug { transform: translate(1px, -2px) rotate(-8deg); animation: bug-scurry-on 420ms ease-in-out; }
 .map-sweep-button:focus-visible { outline: 3px solid #8ed7c5; outline-offset: 4px; }
 @media (max-width: 760px) { .map-sweep-button { top: 72px; right: 14px; height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .map-sweep-button .map-sweep-bug { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .map-sweep-button .map-sweep-bug { transition: none; animation: none !important; } }
 
 /* Placing a street sweep: the centipede pin in the middle of the map, like Report Litter's pin. */
 .map-sweep-button svg { flex: none; width: 22px; height: 22px; }
@@ -2363,4 +2365,16 @@ html, body { max-width: 100%; overflow-x: clip; }
 .sweep-placement-undo { flex: none; min-height: 46px; padding: 0 16px; border: 2px solid #8ed7c5; border-radius: 12px; background: #fff; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; cursor: pointer; }
 .sweep-placement-use { flex: 1; width: 100%; min-height: 46px; border: 2px solid #8ed7c5; border-radius: 12px; background: #b9e9dd; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; box-shadow: 0 3px 0 #8ed7c5; cursor: pointer; }
 .sweep-placement-use:disabled { opacity: .6; cursor: progress; }
+/* Same steps as the site's buttons: the border and fill deepen on hover, the card's centipede scurries. */
+:is(.sweep-placement-undo, .sweep-placement-use) { transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .sweep-placement-undo:hover:not(:disabled) { border-color: #5fc1a7; background: #ecf9f5; }
+  .sweep-placement-use:hover:not(:disabled) { border-color: #5fc1a7; background: #a8e3d4; box-shadow: 0 3px 0 #5fc1a7; }
+  .sweep-placement-confirm:has(button:hover) h1::before { animation: bug-scurry-on 420ms ease-in-out; }
+}
+.sweep-placement-undo:focus-visible, .sweep-placement-use:focus-visible { outline: 3px solid #8ed7c5; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.sweep-placement-undo, .sweep-placement-use) { transition: none; }
+  .sweep-placement-confirm h1::before { animation: none !important; }
+}
 @media (max-width: 760px) { .sweep-placement-confirm { bottom: 12px; left: 12px; transform: none; width: calc(100% - 88px); } }

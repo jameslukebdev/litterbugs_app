@@ -863,19 +863,43 @@ export function MapExperience({
     };
   }, [reportMode, sweepPlacing]);
 
-  // The drawn sweep route: a teal line with a dot at each tap.
+  // Quick taps while drawing a route add points instead of zooming in.
+  // While drawing: a crosshair says "tool on"; dragging still moves the map (grabbing hand).
+  useEffect(() => {
+    if (mapReady) mapRef.current?.setOptions?.({ disableDoubleClickZoom: sweepPlacing, draggableCursor: sweepPlacing ? 'crosshair' : null, draggingCursor: sweepPlacing ? 'grabbing' : null });
+  }, [mapReady, sweepPlacing]);
+
+  // The drawn sweep route: one teal line and a dot per tap, updated in place (Undo doesn't redraw, so no blink).
+  const sweepLineRef = useRef<google.maps.Polyline | null>(null);
+  const sweepDotsRef = useRef<google.maps.Marker[]>([]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || !sweepPlacing || !sweepRoute.length) return;
-    const line = new google.maps.Polyline({
-      map, path: sweepRoute, strokeColor: '#23866d', strokeOpacity: 1, strokeWeight: 5, clickable: false, zIndex: 2,
+    if (!mapReady || !map || !sweepPlacing || typeof google === 'undefined' || !google.maps?.Polyline) return;
+    if (!sweepLineRef.current) {
+      sweepLineRef.current = new google.maps.Polyline({ map, strokeColor: '#23866d', strokeOpacity: 1, strokeWeight: 5, clickable: false, zIndex: 2 });
+    }
+    sweepLineRef.current.setPath(sweepRoute);
+    const dots = sweepDotsRef.current;
+    while (dots.length > sweepRoute.length) dots.pop()?.setMap(null);
+    sweepRoute.forEach((point, index) => {
+      if (dots[index]) { dots[index].setPosition(point); return; }
+      dots.push(new google.maps.Marker({
+        map, position: point, clickable: false, zIndex: 3,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#23866d', strokeWeight: 2.5 },
+      }));
     });
-    const dots = sweepRoute.map(point => new google.maps.Marker({
-      map, position: point, clickable: false, zIndex: 3,
-      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#23866d', strokeWeight: 2.5 },
-    }));
-    return () => { line.setMap(null); dots.forEach(dot => dot.setMap(null)); };
   }, [mapReady, sweepPlacing, sweepRoute]);
+  // Leaving sweep mode (or the map) removes the drawing.
+  useEffect(() => {
+    if (sweepPlacing) return undefined;
+    sweepLineRef.current?.setMap(null); sweepLineRef.current = null;
+    sweepDotsRef.current.forEach(dot => dot.setMap(null)); sweepDotsRef.current = [];
+    return undefined;
+  }, [sweepPlacing]);
+  useEffect(() => () => {
+    sweepLineRef.current?.setMap(null);
+    sweepDotsRef.current.forEach(dot => dot.setMap(null));
+  }, []);
 
   const enterReportTask = useCallback(async (resume = true, signal?: AbortSignal) => {
     const entry = ++reportEntry.current;
@@ -1303,8 +1327,10 @@ export function MapExperience({
   const hasDesktopReportPane = desktopDetail && Boolean(selectedReport) && !detailsMinimized;
   const excludeReportId = hasDesktopReportPane ? selectedReport?.id : undefined;
   const mapEmptyResponse = hasDesktopReportPane ? currentResponse : displayResponse;
+  // The automatic card stays mounted as the map moves (searchKey re-runs it quietly); the tap-to-search one resets.
   const closestActionFor = (auto: boolean) => mapReady && !mapError && discoverySearch?.area ? <ClosestReportsAction auto={auto}
-    key={JSON.stringify([discoverySearch.area, discoverySearch.filters, [...searchFavorites], [...reportPreferences.hidden], excludeReportId])}
+    key={JSON.stringify([auto ? null : discoverySearch.area, discoverySearch.filters, [...searchFavorites], [...reportPreferences.hidden], excludeReportId])}
+    searchKey={JSON.stringify(discoverySearch.area)}
     radius={discoveryFilters.radius}
     find={signal => findClosestReport(createClient(), { center: discoverySearch.area!, filters: discoverySearch.filters,
       favorites: searchFavorites, hidden: reportPreferences.hidden, signal, excludeReportId })}
@@ -1380,28 +1406,19 @@ export function MapExperience({
             onClick={() => { setReportListOpen(false); setSweepRoute([]); setSweepPlacing(value => !value); }}>
             {sweepPlacing ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-sweep-bug" aria-hidden="true" />}<span>{sweepPlacing ? 'Cancel' : 'Sweep'}</span>
           </button>}
-          {sweepPlacing && !reportMode && <>
-            {!sweepRoute.length && <div className="sweep-placement-pin" aria-hidden="true"><span /></div>}
-            <section className="sweep-placement-confirm" aria-label="Choose where you swept">
-              <h1>{sweepRoute.length > 1 ? sweepMiles(drawnRouteMetres(sweepRoute)) : 'Tap your route'}</h1>
-              <div className="sweep-placement-actions">
-                {sweepRoute.length > 0 && <button type="button" className="sweep-placement-undo" onClick={() => setSweepRoute(route => route.slice(0, -1))}>Undo</button>}
-                <button type="button" className="sweep-placement-use" disabled={!mapReady} onClick={() => {
-                  if (sweepRoute.length > 1) {
-                    const middle = sweepRoute[Math.floor(sweepRoute.length / 2)];
-                    router.push(sweepFormPath(middle.lat, middle.lng, sweepRoute));
-                    return;
-                  }
-                  const center = mapRef.current?.getCenter();
-                  const spot = sweepRoute[0] ?? (center ? { lat: center.lat(), lng: center.lng() } : placement ? { lat: placement.latitude, lng: placement.longitude } : null);
-                  if (spot) router.push(sweepFormPath(spot.lat, spot.lng));
-                }}>{sweepRoute.length > 1 ? 'Use this route' : 'Use this spot'}</button>
-              </div>
-            </section>
-          </>}
+          {sweepPlacing && !reportMode && <section className="sweep-placement-confirm" aria-label="Your sweep route" aria-live="polite">
+            <h1>{sweepRoute.length > 1 ? sweepMiles(drawnRouteMetres(sweepRoute)) : sweepRoute.length ? 'Keep tapping along your route' : 'Tap where you started'}</h1>
+            {sweepRoute.length > 0 && <div className="sweep-placement-actions">
+              <button type="button" className="sweep-placement-undo" onClick={() => setSweepRoute(route => route.slice(0, -1))}>Undo</button>
+              {sweepRoute.length > 1 && <button type="button" className="sweep-placement-use" onClick={() => {
+                const middle = sweepRoute[Math.floor(sweepRoute.length / 2)];
+                router.push(sweepFormPath(middle.lat, middle.lng, sweepRoute));
+              }}>Done</button>}
+            </div>}
+          </section>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
-          {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
+          {!reportListOpen && !reportMode && !sweepPlacing && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
             error={currentResponse?.error} filtered={hasDiscoveryFilters} closestAction={closestActionFor(true)}
             onRetry={() => void refreshReports()}
             onFilters={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}

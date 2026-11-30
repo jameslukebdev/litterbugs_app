@@ -13,6 +13,7 @@ import {
 import { loadSweep } from '@/lib/sweeps-server';
 import { CheerButton } from './cheer-button';
 import { ShareSweepButton } from './share-sweep-button';
+import { SweepShared } from './sweep-shared';
 import { SweepRouteMap } from './sweep-route-map';
 import styles from '../sweeps.module.css';
 
@@ -36,8 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-export default async function SweepPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SweepPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ shared?: string }>;
+}) {
   const { id } = await params;
+  const { shared } = await searchParams;
   const sweep = await loadSweep(id);
   if (!sweep) notFound();
 
@@ -55,6 +59,7 @@ export default async function SweepPage({ params }: { params: Promise<{ id: stri
   return (
     <Website infoPage={false}>
       <main id="main-content" tabIndex={-1} className={styles.sweepPage}>
+        {shared === '1' && sweep.is_owner && <SweepShared street={sweep.street} />}
         <div className={styles.sweepTop}>
           <header className={styles.sweepHeader}>
             <div className={styles.pills}>
@@ -93,7 +98,7 @@ export default async function SweepPage({ params }: { params: Promise<{ id: stri
           </li>)}
         </ol>
 
-        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={CENTIPEDE} alt="" width={26} height={26} />Log your own sweep</Link>}
+        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={CENTIPEDE} alt="" width={26} height={26} />Sweep your own street</Link>}
       </main>
     </Website>
   );

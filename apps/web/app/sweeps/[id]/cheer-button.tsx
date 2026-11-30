@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { FiHeart } from 'react-icons/fi';
+import { replayClass } from '@/lib/bug-motion';
 import { createClient } from '@/lib/supabase/client';
 import styles from '../sweeps.module.css';
 
@@ -21,7 +22,8 @@ export function CheerButton({ sweepId, initialCount, initialCheered, own, next }
     return <p className={styles.cheer} data-own="true"><FiHeart aria-hidden="true" />Cheers<b>{count}</b></p>;
   }
 
-  async function toggle() {
+  async function toggle(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget;
     const supabase = createClient();
     const { data } = await supabase.auth.getClaims();
     if (!data?.claims?.sub || data.claims.is_anonymous) {
@@ -29,6 +31,7 @@ export function CheerButton({ sweepId, initialCount, initialCheered, own, next }
       return;
     }
     const want = !cheered;
+    if (want) replayClass(button, 'bug-heart-pop');
     setBusy(true);
     setCheered(want);
     setCount(value => value + (want ? 1 : -1));

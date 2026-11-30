@@ -828,7 +828,7 @@ it('finds a different report on the empty desktop map while keeping the current 
     await waitFor(() => expect(state.tiles).toBeTruthy());
     act(() => { state.tiles!(); state.idle!(); });
     fireEvent.click(await screen.findByRole('button', { name: 'Find closest reports' }));
-    await screen.findByText(nearby.title);
+    await screen.findByText(/from this map area/);
     fireEvent.click(screen.getByRole('button', { name: 'View on map' }));
     const pin = state.markerInstances.find(marker => marker.title === nearby.title);
     expect(pin?.glyph?.classList.contains('report-map-marker-closest')).toBe(true);

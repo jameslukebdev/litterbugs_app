@@ -60,13 +60,13 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
     event.preventDefault();
     setError(null);
     const name = street.trim();
-    if (name.length < 2) { setError('Add the street you swept.'); return; }
+    if (name.length < 2) { setError('Which street did you sweep?'); return; }
     const problem = sweepTimesProblem(times);
     if (problem || !times) { setError(problem); return; }
-    if (photos.length < 2) { setError('Add a start and a finish photo.'); return; }
+    if (photos.length < 2) { setError('Add a photo from the start and one from the end.'); return; }
 
     const supabase = createClient();
-    setBusy('Saving');
+    setBusy('Saving your sweep');
     try {
       const rpc = (supabase as unknown as {
         rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -82,7 +82,7 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
       const { data: sweepId, error: createError } = route.length > 1
         ? await rpc('create_recorded_street_sweep', { ...common, p_route: route.map(point => [point.lat, point.lng]), p_drawn: true })
         : await rpc('create_street_sweep', { ...common, p_latitude: spot.latitude, p_longitude: spot.longitude });
-      if (createError || typeof sweepId !== 'string') throw new Error(createError?.message || 'Your sweep couldn’t be saved. Please try again.');
+      if (createError || typeof sweepId !== 'string') throw new Error(createError?.message || 'That didn’t save. Give it another try.');
 
       const paths: string[] = [];
       for (const [index, photo] of photos.entries()) {
@@ -90,14 +90,14 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
         paths.push(await uploadSecureBrowserMedia({ supabase, userId, kind: 'sweep', file: photo.file, subjectId: sweepId, position: index + 1 }));
       }
 
-      setBusy('Posting');
+      setBusy('Almost done');
       const { error: submitError } = await (supabase as unknown as {
         rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ error: { message: string } | null }>;
       }).rpc('submit_street_sweep', { p_sweep_id: sweepId, p_photo_paths: paths });
       if (submitError) throw new Error(submitError.message);
-      router.push(sweepPath(sweepId));
+      router.push(`${sweepPath(sweepId)}?shared=1`);
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : 'Your sweep couldn’t be posted. Please try again.');
+      setError(caught instanceof Error && caught.message ? caught.message : 'That didn’t go through. Give it another try.');
       setBusy(null);
     }
   }
@@ -107,33 +107,33 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <h1 className={styles.formTitle}><img src={CENTIPEDE} alt="" width={34} height={34} />Log a sweep</h1>
+      <h1 className={styles.formTitle}><img src={CENTIPEDE} alt="" width={34} height={34} />Nice sweep!</h1>
 
       <div className={styles.field}>
-        <label htmlFor="sweep-street">Street</label>
+        <label htmlFor="sweep-street">Which street?</label>
         <input id="sweep-street" value={street} onChange={event => setStreet(event.target.value)} maxLength={80} autoComplete="off" />
-        <p className={styles.placeChosen}><FiMapPin aria-hidden="true" />
-          {[placeLabel || (route.length > 1 ? null : 'Pin on the map'), route.length > 1 ? sweepMiles(drawnRouteMetres(route)) : null].filter(Boolean).join(' · ')}
-          <Link href={SWEEP_LOG_PATH}>Change</Link></p>
+        <div className={styles.placeChosen}><FiMapPin aria-hidden="true" />
+          <span>{[placeLabel || (route.length > 1 ? null : 'Pin on the map'), route.length > 1 ? sweepMiles(drawnRouteMetres(route)) : null].filter(Boolean).join(' · ')}</span>
+          <Link href={SWEEP_LOG_PATH}>Change</Link></div>
       </div>
 
       <div className={styles.whenRow}>
         <div className={styles.field}>
-          <label htmlFor="sweep-date">Date</label>
+          <label htmlFor="sweep-date">What day?</label>
           <input id="sweep-date" type="date" value={date} max={localDate(new Date())} onChange={event => setDate(event.target.value)} />
         </div>
         <div className={styles.field}>
-          <label htmlFor="sweep-start">Start</label>
+          <label htmlFor="sweep-start">Started</label>
           <input id="sweep-start" type="time" value={start} onChange={event => setStart(event.target.value)} />
         </div>
         <div className={styles.field}>
-          <label htmlFor="sweep-finish">Finish</label>
+          <label htmlFor="sweep-finish">Finished</label>
           <input id="sweep-finish" type="time" value={finish} onChange={event => setFinish(event.target.value)} />
         </div>
       </div>
 
       <div className={styles.field}>
-        <span className={styles.label} id="sweep-bags-label">Bags</span>
+        <span className={styles.label} id="sweep-bags-label">How many bags?</span>
         <div className={styles.stepper} role="group" aria-labelledby="sweep-bags-label">
           <button type="button" onClick={() => setBags(value => Math.max(0, value - 1))} disabled={bags <= 0} aria-label="One bag fewer"><FiMinus aria-hidden="true" /></button>
           <output aria-live="polite">{bags}</output>
@@ -142,7 +142,7 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
       </div>
 
       <div className={styles.field}>
-        <span className={styles.label}>Photos</span>
+        <span className={styles.label}>Your before and after</span>
         <ul className={styles.photoGrid}>
           {photos.map((photo, index) => <li key={photo.url}>
             <img src={photo.url} alt={`${photoLabel(index)} photo`} />
@@ -161,7 +161,7 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
 
       {error && <p className={styles.error} role="alert">{error}</p>}
       <button type="submit" className={styles.postButton} disabled={Boolean(busy)}>
-        <img src={CENTIPEDE} alt="" width={22} height={22} />{busy ?? 'Post sweep'}
+        <img src={CENTIPEDE} alt="" width={22} height={22} />{busy ?? 'Share my sweep'}
       </button>
     </form>
   );

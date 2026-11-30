@@ -4,7 +4,7 @@ export const SWEEP_MIN_MINUTES = 10;
 export const SWEEP_MAX_MINUTES = 12 * 60;
 export const SWEEP_MAX_PHOTOS = 8;
 export const SWEEP_MAX_BAGS = 50;
-/** Logging a sweep starts on the map: drag it so the centipede pin sits on the street, then the form. */
+/** A sweep starts on the map: tap the route, then the form. */
 export const SWEEP_LOG_PATH = '/map?view=map&sweep=1';
 export const SWEEP_FORM_PATH = '/sweeps/new';
 export const SWEEP_MAX_DRAWN_POINTS = 150;
