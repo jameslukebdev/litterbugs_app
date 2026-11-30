@@ -33,7 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title: `${title} | Litterbugs`,
     description,
     robots: { index: false, follow: true },
-    openGraph: { title, description, ...(sweep.photoUrls.at(-1) ? { images: [sweep.photoUrls.at(-1)!] } : {}) },
+    // The picture comes from opengraph-image.tsx (route, street and stats).
+    openGraph: { title, description },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 

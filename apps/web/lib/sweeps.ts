@@ -224,3 +224,20 @@ export function splitHiddenEnds(points: { lat: number; lng: number }[], hide = 2
   if (middle.length) { start.push(middle[0]); end.unshift(middle[middle.length - 1]); }
   return { start, middle, end };
 }
+
+/**
+ * An SVG path for a route drawn in a `width` × `height` box (north up, `pad` around it), for share
+ * cards where no map tiles are available. Returns null for fewer than two points.
+ */
+export function routeSvgPath(points: { lat: number; lng: number }[], width: number, height: number, pad = 40) {
+  if (points.length < 2) return null;
+  const midLat = points.reduce((sum, point) => sum + point.lat, 0) / points.length;
+  const squash = Math.cos(midLat * Math.PI / 180);
+  const xs = points.map(point => point.lng * squash);
+  const ys = points.map(point => -point.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(maxX - minX, 1e-6), spanY = Math.max(maxY - minY, 1e-6);
+  const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
+  const offsetX = (width - spanX * scale) / 2, offsetY = (height - spanY * scale) / 2;
+  return xs.map((x, index) => `${index ? 'L' : 'M'}${((x - minX) * scale + offsetX).toFixed(1)} ${((ys[index] - minY) * scale + offsetY).toFixed(1)}`).join(' ');
+}
