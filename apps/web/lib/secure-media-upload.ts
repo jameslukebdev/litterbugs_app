@@ -16,7 +16,7 @@ const MIME_EXTENSIONS: Record<string, string> = {
 type SecureMediaInput = {
   supabase: SupabaseClient<Database>;
   userId: string;
-  kind: 'report' | 'cleanup' | 'avatar' | 'issue';
+  kind: 'report' | 'cleanup' | 'avatar' | 'issue' | 'sweep';
   file: File;
   subjectId?: string;
   submissionId?: string;
@@ -71,6 +71,7 @@ export async function uploadSecureBrowserMedia(input: SecureMediaInput) {
         ...(input.kind === 'cleanup'
           ? { submissionId: input.submissionId, position: input.position }
           : {}),
+        ...(input.kind === 'sweep' ? { position: input.position } : {}),
       }),
     });
     const payload = await response.json().catch(() => null) as {

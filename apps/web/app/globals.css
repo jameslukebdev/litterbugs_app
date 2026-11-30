@@ -2334,3 +2334,33 @@ html, body { max-width: 100%; overflow-x: clip; }
   .reading-progress[data-crawling] .reading-progress-bug { animation: none; }
   .lost-ladybug { animation: none; left: calc(50% - 16px); rotate: 0deg; }
 }
+
+/* Map "Sweep": the sweep's mint and centipede, sitting under Report Litter and opening the sweep log. */
+.map-sweep-button {
+  position: absolute; top: 80px; right: 20px; z-index: 12;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 20px 0 14px; border: 2px solid #8ed7c5; border-radius: 999px;
+  background: #fff; color: #174a3d; font: 900 17px/1 'Playful Nunito', system-ui, sans-serif;
+  text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+.map-sweep-button .map-sweep-bug { flex: none; width: 28px; height: 28px; background: url('/brand/bugs/centipede.svg') no-repeat center / contain; transition: transform .2s ease; }
+.map-sweep-button:hover { background: #ecf9f5; border-color: #5fc1a7; }
+.map-sweep-button:hover .map-sweep-bug { transform: translate(1px, -2px) rotate(-8deg); }
+.map-sweep-button:focus-visible { outline: 3px solid #8ed7c5; outline-offset: 4px; }
+@media (max-width: 760px) { .map-sweep-button { top: 72px; right: 14px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .map-sweep-button .map-sweep-bug { transition: none; } }
+
+/* Placing a street sweep: the centipede pin in the middle of the map, like Report Litter's pin. */
+.map-sweep-button svg { flex: none; width: 22px; height: 22px; }
+.sweep-placement-pin { position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; }
+.sweep-placement-pin span { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #b9e9dd; box-shadow: 0 0 0 2px #23866d, 0 4px 10px #0003; }
+.sweep-placement-pin span::after { content: ''; width: 30px; height: 30px; rotate: 45deg; background: url('/brand/bugs/centipede.svg') center / contain no-repeat; }
+.sweep-placement-confirm { position: absolute; bottom: 20px; left: 50%; z-index: 4; transform: translateX(-50%); width: min(280px, calc(100% - 24px)); padding: 12px; border: 1px solid #e3dff0; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #ece8f8; }
+.sweep-placement-confirm h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 900 20px/1.15 'Playful Nunito', system-ui, sans-serif; }
+.sweep-placement-confirm h1::before { content: ''; flex: 0 0 26px; height: 26px; background: url('/brand/bugs/centipede.svg') center / contain no-repeat; }
+.sweep-placement-actions { display: flex; gap: 8px; }
+.sweep-placement-undo { flex: none; min-height: 46px; padding: 0 16px; border: 2px solid #8ed7c5; border-radius: 12px; background: #fff; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; cursor: pointer; }
+.sweep-placement-use { flex: 1; width: 100%; min-height: 46px; border: 2px solid #8ed7c5; border-radius: 12px; background: #b9e9dd; color: #174a3d; font: 900 16px 'Playful Nunito', system-ui, sans-serif; box-shadow: 0 3px 0 #8ed7c5; cursor: pointer; }
+.sweep-placement-use:disabled { opacity: .6; cursor: progress; }
+@media (max-width: 760px) { .sweep-placement-confirm { bottom: 12px; left: 12px; transform: none; width: calc(100% - 88px); } }

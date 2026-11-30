@@ -1,9 +1,9 @@
-import { ActivityIndicator, Animated, Image, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BrandBug from './BrandBug';
 
 import { BOTTOM_NAV_METRICS } from '../lib/navigationLayout';
-import { colors } from '../lib/theme';
+import { colors, fonts } from '../lib/theme';
 import styles from '../styles/MapScreen.styles';
 
 // The controls that float over the map: the report pin while choosing a location,
@@ -25,13 +25,18 @@ export default function MapControls(props) {
     mapControlsBottom,
     mapType,
     openReportLocationPicker,
+    openSweep,
     previewControlsHidden,
     reportControlTransition,
     reportControlWidth,
     reportPlacementActive,
     showInitialMapLoading,
+    sweepActive,
     toggleMapType,
   } = props;
+  // Sweep sits right above Report Litter; locate and map style stack above it.
+  const sweepBottom = mapControlsBottom + (fontScale >= 1.5 ? 90 * fontScale : 58);
+  const stackBottom = sweepBottom + (fontScale >= 1.5 ? 70 * fontScale : 58);
 
   return (
     <>
@@ -134,12 +139,30 @@ export default function MapControls(props) {
         </Animated.View>
       </View>
 
+      {/* Street sweep: its own mint and centipede. While one is recording it says so. */}
+      {openSweep && !previewControlsHidden && !reportPlacementActive ? (
+        <View style={[sweepStyles.dock, { bottom: sweepBottom }]} pointerEvents="box-none">
+          <TouchableOpacity
+            style={[sweepStyles.button, sweepActive && sweepStyles.active]}
+            onPress={openSweep}
+            disabled={showInitialMapLoading || formOpen || detailsOpen}
+            activeOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={sweepActive ? 'Sweep in progress' : 'Street sweep'}
+            testID="map-sweep"
+          >
+            <BrandBug kind="centipede" size={24} playOnMount />
+            <Text style={sweepStyles.text} numberOfLines={1}>{sweepActive ? 'Sweeping' : 'Sweep'}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       {/* Center Me Button */}
       {!previewControlsHidden ? <TouchableOpacity
         style={[
           styles.centerButton,
           {
-            bottom: mapControlsBottom + (fontScale >= 1.5 ? 90 * fontScale : 58),
+            bottom: openSweep ? stackBottom : mapControlsBottom + (fontScale >= 1.5 ? 90 * fontScale : 58),
           },
         ]}
         onPress={() => { clearSearchPlace(); centerOnUser(); }}
@@ -159,7 +182,7 @@ export default function MapControls(props) {
         style={[
           styles.mapTypeButton,
           {
-            bottom: mapControlsBottom + (fontScale >= 1.5 ? 90 * fontScale : 58) + BOTTOM_NAV_METRICS.mapControlSize + 10,
+            bottom: (openSweep ? stackBottom : mapControlsBottom + (fontScale >= 1.5 ? 90 * fontScale : 58)) + BOTTOM_NAV_METRICS.mapControlSize + 10,
           },
         ]}
         onPress={toggleMapType}
@@ -172,3 +195,29 @@ export default function MapControls(props) {
     </>
   );
 }
+
+const sweepStyles = StyleSheet.create({
+  dock: { position: 'absolute', right: 16, zIndex: 10 },
+  button: {
+    height: BOTTOM_NAV_METRICS.mapControlSize - 4,
+    minWidth: 118,
+    paddingLeft: 12,
+    paddingRight: 18,
+    borderRadius: 25,
+    borderCurve: 'continuous',
+    borderWidth: 2,
+    borderColor: colors.sweepEdge,
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    shadowColor: '#2A225A',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  active: { backgroundColor: colors.sweepFill, borderColor: colors.sweepLine },
+  text: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
+});

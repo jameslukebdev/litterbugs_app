@@ -24,7 +24,7 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/heif',
 ]);
 
-export type SecureMediaKind = 'report' | 'cleanup' | 'avatar' | 'issue';
+export type SecureMediaKind = 'report' | 'cleanup' | 'avatar' | 'issue' | 'sweep';
 
 export interface SecureMediaRequest {
   kind: SecureMediaKind;
@@ -35,7 +35,7 @@ export interface SecureMediaRequest {
 }
 
 export interface ValidatedSecureMediaRequest extends SecureMediaRequest {
-  destinationBucket: 'report_photos' | 'cleanup_photos' | 'profile_avatars' | 'cleanup_issue_photos';
+  destinationBucket: 'report_photos' | 'cleanup_photos' | 'profile_avatars' | 'cleanup_issue_photos' | 'sweep_photos';
   destinationPath: string;
 }
 
@@ -81,7 +81,7 @@ export function validateSecureMediaRequest(
   if (!isUuid(userId) || !isRecord(value) || typeof value.kind !== 'string') {
     throw new MediaSecurityError('MEDIA_INVALID_REQUEST', 400, 'The photo request is invalid.');
   }
-  if (!['report', 'cleanup', 'avatar', 'issue'].includes(value.kind)) {
+  if (!['report', 'cleanup', 'avatar', 'issue', 'sweep'].includes(value.kind)) {
     throw new MediaSecurityError('MEDIA_INVALID_REQUEST', 400, 'The photo request is invalid.');
   }
   const kind = value.kind as SecureMediaKind;
@@ -125,6 +125,27 @@ export function validateSecureMediaRequest(
       position: value.position as number,
       destinationBucket: 'cleanup_photos',
       destinationPath: `${userId}/${value.subjectId}/${value.submissionId}/after-${value.position}.jpg`,
+    };
+  }
+
+  if (kind === 'sweep') {
+    // A street sweep's photos, in order: 1 is the start, the last is the finish.
+    if (
+      !hasExactKeys(value, ['kind', 'position', 'quarantinePath', 'subjectId'])
+      || !isUuid(value.subjectId)
+      || !Number.isInteger(value.position)
+      || (value.position as number) < 1
+      || (value.position as number) > 8
+    ) {
+      throw new MediaSecurityError('MEDIA_INVALID_REQUEST', 400, 'The photo request is invalid.');
+    }
+    return {
+      kind,
+      quarantinePath: value.quarantinePath as string,
+      subjectId: value.subjectId,
+      position: value.position as number,
+      destinationBucket: 'sweep_photos',
+      destinationPath: `${userId}/${value.subjectId}/${value.position}-${createId()}.jpg`,
     };
   }
 

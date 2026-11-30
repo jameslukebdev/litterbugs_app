@@ -180,6 +180,21 @@ export async function loadMyContributionAmounts(userId) {
   }
 }
 
+/** Tips this member received that went through and were not refunded. Tips are destination charges, so the money is
+ * already in their Stripe account; they count as earned straight away. */
+export async function loadReceivedTips(userId) {
+  const tips = [];
+  for (let start = 0; ; start += 100) {
+    const { data, error } = await supabase.from('cleaner_tips')
+      .select('id, tip_amount_cents, tipper_name, note, recipient_role, report_id, paid_at, created_at')
+      .eq('cleaner_id', userId).eq('status', 'succeeded').is('refunded_at', null)
+      .order('created_at', { ascending: false }).order('id').range(start, start + 99);
+    if (error) throw error;
+    tips.push(...(data ?? []));
+    if (!data || data.length < 100) return tips;
+  }
+}
+
 export async function loadReporterRewards(userId) {
   const rewards = [];
   for (let start = 0; ; start += 100) {

@@ -1,5 +1,9 @@
 'use client';
 
+import { SweepMapPins } from '@/components/sweep-map-pins';
+import { SWEEP_MAX_DRAWN_POINTS, drawnRouteMetres, sweepFormPath, sweepMiles, type MapSweep } from '@/lib/sweeps';
+
+const NO_SWEEPS: readonly MapSweep[] = [];
 import { trackParticipation, trackParticipationFailure, trackWebsiteOutcome, trackMapDiscovery, trackMapLoading, reportResultBucket, trackParticipationExit, consumeMapSearchSelection, type EntrySource, type MapSearchSurface } from '@/lib/website-analytics';
 import { createMapLoadTracker } from '@/lib/map-loading-metrics';
 
@@ -79,7 +83,7 @@ function keepUnchanged<T extends { favorites: Set<string>; hidden: Set<string> }
 }
 const sameIds = (current: ReadonlySet<string>, next: readonly string[]) => current.size === new Set(next).size && next.every(id => current.has(id));
 /** Same bugs as the pins: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned up. */
-const MAP_KEY_BUGS: Record<PinKind, string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png' };
+const MAP_KEY_BUGS: Record<PinKind | 'sweep', string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png', sweep: '/brand/bugs/centipede.svg' };
 let mapsConfigured = false;
 
 export function MapExperience({
@@ -90,8 +94,10 @@ export function MapExperience({
   initialError,
   initialPlace = null,
   initialView,
+  initialSweeps = NO_SWEEPS,
 }: {
   initialView?: 'map';
+  initialSweeps?: readonly MapSweep[];
   initialPlace?: SearchPlace | null;
   initialReports: Report[];
   initialUserId: string | null;
@@ -101,6 +107,12 @@ export function MapExperience({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Logging a street sweep: drag the map so the centipede pin sits on the street, then the form.
+  const [sweepPlacing, setSweepPlacing] = useState(() => searchParams.get('sweep') === '1');
+  // Tapping the map while placing a sweep draws its route, one point per tap.
+  const [sweepRoute, setSweepRoute] = useState<{ lat: number; lng: number }[]>([]);
+  const sweepPlacingRef = useRef(sweepPlacing);
+  useEffect(() => { sweepPlacingRef.current = sweepPlacing; }, [sweepPlacing]);
   const requestedView = searchParams.get('view') ?? initialView;
   const entryIntent = searchParams.get('intent');
   const mapFirstEntry = entryIntent === 'locate';
@@ -764,6 +776,8 @@ export function MapExperience({
         });
         marker.addEventListener('gmp-click', () => {
           setPreviewedReportId(null);
+          // While drawing a sweep route, a tap on a pin is just another point on the route.
+          if (sweepPlacingRef.current) { mapClickRef.current({ latitude: report.latitude, longitude: report.longitude }); return; }
           openMapReportRef.current(report.id);
         });
       }
@@ -818,12 +832,16 @@ export function MapExperience({
   const mapKey = useMemo(() => {
     const counts: Record<PinKind, number> = { open: 0, busy: 0, done: 0 };
     for (const report of visibleReports) counts[pinKind(report.cleanup_state)]++;
+    // Street sweeps in view count beside the reports (they're drawn as butterfly pins).
+    const sweeps = discoveryArea ? initialSweeps.filter(sweep => sweep.latitude <= discoveryArea.north && sweep.latitude >= discoveryArea.south
+      && sweep.longitude <= discoveryArea.east && sweep.longitude >= discoveryArea.west).length : 0;
     return ([
       ['open', counts.open, 'need a cleanup', 'needs a cleanup', 'Open'],
       ['busy', counts.busy, 'being cleaned', 'being cleaned', 'Cleaning'],
       ['done', counts.done, 'cleaned up', 'cleaned up', 'Done'],
+      ['sweep', sweeps, 'sweeps', 'sweep', 'Sweeps'],
     ] as const).filter(([, count]) => count > 0);
-  }, [visibleReports]);
+  }, [visibleReports, discoveryArea, initialSweeps]);
 
   const beginReport = useCallback((coordinates: Coordinates) => {
     if (!userId) {
@@ -841,8 +859,23 @@ export function MapExperience({
     mapClickRef.current = (coordinates) => {
       setClosestPreview(null);
       if (reportMode) { mapRef.current?.panTo({ lat: coordinates.latitude, lng: coordinates.longitude }); setPlacement(coordinates); }
+      else if (sweepPlacing) setSweepRoute(route => route.length >= SWEEP_MAX_DRAWN_POINTS ? route : [...route, { lat: coordinates.latitude, lng: coordinates.longitude }]);
     };
-  }, [reportMode]);
+  }, [reportMode, sweepPlacing]);
+
+  // The drawn sweep route: a teal line with a dot at each tap.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !sweepPlacing || !sweepRoute.length) return;
+    const line = new google.maps.Polyline({
+      map, path: sweepRoute, strokeColor: '#23866d', strokeOpacity: 1, strokeWeight: 5, clickable: false, zIndex: 2,
+    });
+    const dots = sweepRoute.map(point => new google.maps.Marker({
+      map, position: point, clickable: false, zIndex: 3,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#23866d', strokeWeight: 2.5 },
+    }));
+    return () => { line.setMap(null); dots.forEach(dot => dot.setMap(null)); };
+  }, [mapReady, sweepPlacing, sweepRoute]);
 
   const enterReportTask = useCallback(async (resume = true, signal?: AbortSignal) => {
     const entry = ++reportEntry.current;
@@ -1338,11 +1371,34 @@ export function MapExperience({
         <section id="report-map" aria-busy={!mapTilesReady && !mapError} data-map-key-scope className={`map-stage${reportMode ? ' map-stage-reporting' : ''}`} aria-label="Litterbugs report map">
           <div ref={mapElementRef} className="google-map" />
           <button type="button" className="map-report-button"
-            onClick={() => { setReportListOpen(false); void toggleReportMode(); }}
+            onClick={() => { setReportListOpen(false); setSweepPlacing(false); void toggleReportMode(); }}
             disabled={checkingDraft} aria-busy={checkingDraft}
             aria-label={selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel reporting' : 'Report Litter'}>
             {selectingDraftLocation ? <IoLocationOutline aria-hidden="true" /> : reportMode ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-report-bug" aria-hidden="true" />}<span>{selectingDraftLocation ? 'Keep location' : reportMode ? 'Cancel' : 'Report Litter'}</span>
           </button>
+          {!reportMode && !selectingDraftLocation && <button type="button" className="map-sweep-button" aria-pressed={sweepPlacing}
+            onClick={() => { setReportListOpen(false); setSweepRoute([]); setSweepPlacing(value => !value); }}>
+            {sweepPlacing ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-sweep-bug" aria-hidden="true" />}<span>{sweepPlacing ? 'Cancel' : 'Sweep'}</span>
+          </button>}
+          {sweepPlacing && !reportMode && <>
+            {!sweepRoute.length && <div className="sweep-placement-pin" aria-hidden="true"><span /></div>}
+            <section className="sweep-placement-confirm" aria-label="Choose where you swept">
+              <h1>{sweepRoute.length > 1 ? sweepMiles(drawnRouteMetres(sweepRoute)) : 'Tap your route'}</h1>
+              <div className="sweep-placement-actions">
+                {sweepRoute.length > 0 && <button type="button" className="sweep-placement-undo" onClick={() => setSweepRoute(route => route.slice(0, -1))}>Undo</button>}
+                <button type="button" className="sweep-placement-use" disabled={!mapReady} onClick={() => {
+                  if (sweepRoute.length > 1) {
+                    const middle = sweepRoute[Math.floor(sweepRoute.length / 2)];
+                    router.push(sweepFormPath(middle.lat, middle.lng, sweepRoute));
+                    return;
+                  }
+                  const center = mapRef.current?.getCenter();
+                  const spot = sweepRoute[0] ?? (center ? { lat: center.lat(), lng: center.lng() } : placement ? { lat: placement.latitude, lng: placement.longitude } : null);
+                  if (spot) router.push(sweepFormPath(spot.lat, spot.lng));
+                }}>{sweepRoute.length > 1 ? 'Use this route' : 'Use this spot'}</button>
+              </div>
+            </section>
+          </>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
           {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
@@ -1386,6 +1442,7 @@ export function MapExperience({
 
 
       {draftCoordinates && userId && <ResumableReportWizard submissionProgress={reportUploadProgress} key={userId} userId={userId} onCoordinatesChange={setDraftCoordinates} onRestorePublication={restorePublication} fundingEnabled={fundingEnabled} coordinates={draftCoordinates} selectingLocation={selectingDraftLocation} onChangeLocation={publicationUncertain ? undefined : changeDraftLocation} onClose={closeReportTask} onSubmit={saveReport} />}
+      <SweepMapPins ready={mapReady && !sweepPlacing} mapRef={mapRef} markerRef={advancedMarkerRef} sweeps={initialSweeps} />
       {clusterIds && <ClusterReports reports={visibleReports.filter(report => clusterIds.includes(report.id))} truncated={discoveryTruncated} onClose={() => setClusterIds(null)} onChoose={report => { setClusterIds(null); openReport(report, 'cluster'); }} />}
       {reportFunding && <FundingContributionAction key={reportFunding.report.id} report={reportFunding.report} userId={userId} initialAmountCents={reportFunding.amountCents} startOpen onDismiss={() => setReportFunding(null)} onChanged={refreshReports} onRefreshFunding={() => refreshFundingReview(reportFunding.report.id)} />}
       {editingReport && <ReportWizard submissionProgress={reportUploadProgress} initialDraft={editDraft} isEditing existingPhotoCount={editingReport.photo_paths?.length ?? 0} existingPhotoUrls={editPhotoUrls} onClose={() => { setEditingReport(null); setEditPhotoUrls([]); }} onSubmit={saveReport} />}

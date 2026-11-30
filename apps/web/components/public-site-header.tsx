@@ -52,6 +52,7 @@ const fundingLinks = [
 ] as const;
 const cleanupLinks = [
   [AVAILABLE_CLEANUPS_MAP_HREF, 'Find a cleanup on the map'],
+  ['/map?view=map&sweep=1', 'Log a street sweep'],
   ['/cleaner', 'Claiming & getting paid'],
   ['/cleanups', 'Completed cleanups'],
   ['/cleanup-safety', 'Safety guidelines'],

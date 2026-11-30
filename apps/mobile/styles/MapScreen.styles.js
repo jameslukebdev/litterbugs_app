@@ -39,6 +39,12 @@ export default StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
+  // Street sweep pins: mint with the centipede, smaller than report pins.
+  sweepPin: {
+    width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: colors.sweepEdge, backgroundColor: colors.sweepFill,
+  },
+  sweepPinBug: { width: 22, height: 22, resizeMode: 'contain' },
   reportLitterButtonDock: {
     position: 'absolute',
     left: 0,
