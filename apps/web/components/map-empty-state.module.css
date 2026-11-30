@@ -14,3 +14,6 @@
 .match span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .message { margin: 0; color: #625b70; font-size: 14px; line-height: 1.4; }
 @media (max-width: 760px) { .strip { bottom: 12px; width: calc(100% - 96px); left: 12px; translate: none; padding: 14px; } .title { gap: 8px; } .title h2 { font-size: 19px; } .title img { width: 32px; height: 32px; } }
+
+/* Quiet stand-in while the first closest-report search runs: same height as the result, no words. */
+.placeholder { height: 82px; border-radius: 12px; background: linear-gradient(90deg, #f4f3f7, #faf9fc, #f4f3f7); }

@@ -864,21 +864,42 @@ export function MapExperience({
   }, [reportMode, sweepPlacing]);
 
   // Quick taps while drawing a route add points instead of zooming in.
-  useEffect(() => { if (mapReady) mapRef.current?.setOptions({ disableDoubleClickZoom: sweepPlacing }); }, [mapReady, sweepPlacing]);
+  // While drawing: a crosshair says "tool on"; dragging still moves the map (grabbing hand).
+  useEffect(() => {
+    if (mapReady) mapRef.current?.setOptions?.({ disableDoubleClickZoom: sweepPlacing, draggableCursor: sweepPlacing ? 'crosshair' : null, draggingCursor: sweepPlacing ? 'grabbing' : null });
+  }, [mapReady, sweepPlacing]);
 
-  // The drawn sweep route: a teal line with a dot at each tap.
+  // The drawn sweep route: one teal line and a dot per tap, updated in place (Undo doesn't redraw, so no blink).
+  const sweepLineRef = useRef<google.maps.Polyline | null>(null);
+  const sweepDotsRef = useRef<google.maps.Marker[]>([]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || !sweepPlacing || !sweepRoute.length) return;
-    const line = new google.maps.Polyline({
-      map, path: sweepRoute, strokeColor: '#23866d', strokeOpacity: 1, strokeWeight: 5, clickable: false, zIndex: 2,
+    if (!mapReady || !map || !sweepPlacing || typeof google === 'undefined' || !google.maps?.Polyline) return;
+    if (!sweepLineRef.current) {
+      sweepLineRef.current = new google.maps.Polyline({ map, strokeColor: '#23866d', strokeOpacity: 1, strokeWeight: 5, clickable: false, zIndex: 2 });
+    }
+    sweepLineRef.current.setPath(sweepRoute);
+    const dots = sweepDotsRef.current;
+    while (dots.length > sweepRoute.length) dots.pop()?.setMap(null);
+    sweepRoute.forEach((point, index) => {
+      if (dots[index]) { dots[index].setPosition(point); return; }
+      dots.push(new google.maps.Marker({
+        map, position: point, clickable: false, zIndex: 3,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#23866d', strokeWeight: 2.5 },
+      }));
     });
-    const dots = sweepRoute.map(point => new google.maps.Marker({
-      map, position: point, clickable: false, zIndex: 3,
-      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#23866d', strokeWeight: 2.5 },
-    }));
-    return () => { line.setMap(null); dots.forEach(dot => dot.setMap(null)); };
   }, [mapReady, sweepPlacing, sweepRoute]);
+  // Leaving sweep mode (or the map) removes the drawing.
+  useEffect(() => {
+    if (sweepPlacing) return undefined;
+    sweepLineRef.current?.setMap(null); sweepLineRef.current = null;
+    sweepDotsRef.current.forEach(dot => dot.setMap(null)); sweepDotsRef.current = [];
+    return undefined;
+  }, [sweepPlacing]);
+  useEffect(() => () => {
+    sweepLineRef.current?.setMap(null);
+    sweepDotsRef.current.forEach(dot => dot.setMap(null));
+  }, []);
 
   const enterReportTask = useCallback(async (resume = true, signal?: AbortSignal) => {
     const entry = ++reportEntry.current;
@@ -1306,8 +1327,10 @@ export function MapExperience({
   const hasDesktopReportPane = desktopDetail && Boolean(selectedReport) && !detailsMinimized;
   const excludeReportId = hasDesktopReportPane ? selectedReport?.id : undefined;
   const mapEmptyResponse = hasDesktopReportPane ? currentResponse : displayResponse;
+  // The automatic card stays mounted as the map moves (searchKey re-runs it quietly); the tap-to-search one resets.
   const closestActionFor = (auto: boolean) => mapReady && !mapError && discoverySearch?.area ? <ClosestReportsAction auto={auto}
-    key={JSON.stringify([discoverySearch.area, discoverySearch.filters, [...searchFavorites], [...reportPreferences.hidden], excludeReportId])}
+    key={JSON.stringify([auto ? null : discoverySearch.area, discoverySearch.filters, [...searchFavorites], [...reportPreferences.hidden], excludeReportId])}
+    searchKey={JSON.stringify(discoverySearch.area)}
     radius={discoveryFilters.radius}
     find={signal => findClosestReport(createClient(), { center: discoverySearch.area!, filters: discoverySearch.filters,
       favorites: searchFavorites, hidden: reportPreferences.hidden, signal, excludeReportId })}
