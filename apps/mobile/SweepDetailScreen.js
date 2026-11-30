@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,10 +7,10 @@ import BrandBug from './components/BrandBug';
 import SweepRouteMap from './components/SweepRouteMap';
 import { LoadFailure } from './components/ui';
 import { loadTipEligible } from './lib/community';
-import { hapticSuccess, hapticTap } from './lib/haptics';
+import { hapticTap } from './lib/haptics';
 import { useSession } from './lib/session';
 import {
-  cheerSweep, firstName, loadSweep, milesLabel, sweepDateLabel, sweepDuration, sweepMinutes, sweepUrl, toLatLng,
+  cheerSweep, firstName, loadSweep, milesLabel, sweepDateLabel, sweepDuration, sweepMinutes, toLatLng,
 } from './lib/sweeps';
 import { colors, fonts } from './lib/theme';
 
@@ -54,8 +54,7 @@ export default function SweepDetailScreen({ route, navigation }) {
     setCheering(false);
   };
 
-  const share = () => Share.share({ message: `I swept ${sweep.street} with Litterbugs ${sweepUrl(sweep.id)}`, url: sweepUrl(sweep.id) })
-    .then((result) => { if (result.action === Share.sharedAction) hapticSuccess(); }).catch(() => undefined);
+  const share = () => { hapticTap(); navigation.navigate('SweepShare', { sweepId: sweep.id }); };
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
@@ -94,7 +93,7 @@ export default function SweepDetailScreen({ route, navigation }) {
           accessibilityLabel={sweep.is_owner ? `${cheers} cheers` : cheered ? 'Cheered' : 'Cheer'}>
           <Ionicons name={cheered ? 'heart' : 'heart-outline'} size={18} color={cheered ? colors.white : colors.sweepLine} />
           <Text style={[styles.cheerText, cheered && { color: colors.white }]}>{sweep.is_owner ? 'Cheers' : cheered ? 'Cheered' : 'Cheer'}</Text>
-          <Text style={styles.cheerCount}>{cheers}</Text>
+          <Text style={[styles.cheerCount, cheered && { color: colors.white }]}>{cheers}</Text>
         </TouchableOpacity>
       </View>
 
@@ -107,6 +106,12 @@ export default function SweepDetailScreen({ route, navigation }) {
           </View> : null}
         </View>
       ))}
+
+      {!sweep.is_owner ? (
+        <TouchableOpacity style={styles.ownSweep} onPress={() => { hapticTap(); navigation.navigate('Sweep'); }} accessibilityRole="button">
+          <BrandBug kind="centipede" size={24} /><Text style={styles.ownSweepText}>Sweep your own street</Text>
+        </TouchableOpacity>
+      ) : null}
     </ScrollView>
   );
 }
@@ -120,10 +125,10 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sweepPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30 },
   sweepPillText: { color: colors.sweepText, fontSize: 15, fontFamily: fonts.heading },
-  reviewPill: { justifyContent: 'center', minHeight: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.mist },
-  reviewPillText: { color: colors.muted, fontSize: 13, fontFamily: fonts.heading },
-  donePill: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: '#8ED7C5', backgroundColor: colors.doneBorder },
-  donePillText: { color: '#174A3D', fontSize: 13, fontFamily: fonts.heading },
+  reviewPill: { justifyContent: 'center', minHeight: 30 },
+  reviewPillText: { color: colors.muted, fontSize: 15, fontFamily: fonts.heading },
+  donePill: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30 },
+  donePillText: { color: colors.sweepText, fontSize: 15, fontFamily: fonts.heading },
   title: { color: colors.ink, fontSize: 32, lineHeight: 36, fontFamily: fonts.heading },
   when: { color: colors.muted, fontSize: 15 },
   place: { color: colors.muted, fontSize: 15, marginTop: -6 },
@@ -141,10 +146,12 @@ const styles = StyleSheet.create({
   cheer: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
   cheered: { borderColor: colors.sweepLine, borderBottomColor: colors.sweepDeep, backgroundColor: colors.sweepLine },
   cheerText: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
-  cheerCount: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.white, color: colors.sweepInk, fontSize: 13, fontWeight: '800' },
+  cheerCount: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
   photoCard: { overflow: 'hidden', borderRadius: 18, ...card },
   photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.mist },
   photoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 14, paddingVertical: 11 },
   photoLabel: { color: colors.ink, fontSize: 17, fontFamily: fonts.heading },
   photoTime: { color: colors.sweepLine, fontSize: 14, fontWeight: '700' },
+  ownSweep: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  ownSweepText: { color: colors.sweepText, fontSize: 16, fontFamily: fonts.heading },
 });

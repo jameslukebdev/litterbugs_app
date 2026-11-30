@@ -52,6 +52,7 @@ import PublicProfileScreen from './PublicProfileScreen';
 import TipScreen from './TipScreen';
 import SweepScreen from './SweepScreen';
 import SweepDetailScreen from './SweepDetailScreen';
+import SweepShareScreen from './SweepShareScreen';
 import RankCelebrationManager from './RankCelebrationManager';
 import { FlowDoneHost } from './components/FlowDone';
 import ReportUserScreen from './ReportUserScreen';
@@ -344,6 +345,7 @@ function AppNavigation({
         />
         <Stack.Screen name="Sweep" component={SweepScreen} options={{ ...headerOptions, title: '' }} />
         <Stack.Screen name="SweepDetail" component={SweepDetailScreen} options={{ ...headerOptions, title: '' }} />
+        <Stack.Screen name="SweepShare" component={SweepShareScreen} options={{ ...headerOptions, title: 'Share your sweep' }} />
         <Stack.Screen
           name="BlockedAccounts"
           component={BlockedAccountsScreen}
