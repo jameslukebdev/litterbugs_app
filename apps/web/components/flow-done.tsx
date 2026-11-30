@@ -8,10 +8,11 @@ const BUGS = {
   caterpillar: '/brand/ranks/caterpillar.svg',
   dragonfly: '/brand/ranks/dragonfly.svg',
   butterfly: '/brand/bugs/butterfly.png',
+  centipede: '/brand/bugs/centipede.svg',
 } as const;
 
 /**
- * The finish line of a workflow (funding paid, payouts ready, report renewed): the family's bug,
+ * The finish line of a workflow (funding paid, payouts ready, report renewed, sweep shared): the family's bug,
  * a short title and next step, and the one-time bug celebration.
  */
 export function FlowDone({ bug, title, children, celebrate = true, icon = true }: { bug: keyof typeof BUGS; title: string; children: ReactNode; celebrate?: boolean; icon?: boolean }) {

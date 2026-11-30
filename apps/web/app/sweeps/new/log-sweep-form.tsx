@@ -95,7 +95,7 @@ export function LogSweepForm({ userId, spot, initialStreet, placeLabel, route }:
         rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ error: { message: string } | null }>;
       }).rpc('submit_street_sweep', { p_sweep_id: sweepId, p_photo_paths: paths });
       if (submitError) throw new Error(submitError.message);
-      router.push(sweepPath(sweepId));
+      router.push(`${sweepPath(sweepId)}?shared=1`);
     } catch (caught) {
       setError(caught instanceof Error && caught.message ? caught.message : 'That didn’t go through. Give it another try.');
       setBusy(null);
