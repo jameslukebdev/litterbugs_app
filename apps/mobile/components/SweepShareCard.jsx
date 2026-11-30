@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   logoImage: { width: '100%', height: '100%' },
   panel: {
-    position: 'absolute', left: 18, right: 18, bottom: 22, minHeight: PANEL_HEIGHT - 40, padding: 18, gap: 12, borderRadius: 22,
+    position: 'absolute', left: 18, right: 18, bottom: 22, padding: 18, gap: 10, borderRadius: 22,
     backgroundColor: colors.white, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 5,
   },
   where: { color: colors.ink, fontSize: 18, lineHeight: 23, fontFamily: fonts.heading },
