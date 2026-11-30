@@ -1401,7 +1401,7 @@ export function MapExperience({
           </>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
-          {!reportListOpen && !reportMode && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
+          {!reportListOpen && !reportMode && !sweepPlacing && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState
             error={currentResponse?.error} filtered={hasDiscoveryFilters} closestAction={closestActionFor(true)}
             onRetry={() => void refreshReports()}
             onFilters={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}
