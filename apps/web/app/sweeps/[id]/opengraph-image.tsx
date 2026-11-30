@@ -29,6 +29,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const all = routePoints(sweep.route);
   const path = routeSvgPath(sweep.is_owner ? splitHiddenEnds(all).middle : all, MAP.width, MAP.height, 56);
   const ends = pathEnds(path);
+  const logo = await loadSocialCardLogo();
   const photo = sweep.photoUrls.at(-1);
   const first = sweep.name.trim().split(/\s+/)[0] || 'A Litterbug';
   const miles = sweepMiles(sweep.distance_m);
@@ -41,7 +42,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   return new ImageResponse(
     <div style={{ width: '100%', height: '100%', display: 'flex', padding: 48, gap: 44, background: '#ffffff', color: '#292932', fontFamily: 'Inter' }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <img src={await loadSocialCardLogo()} alt="Litterbugs" width={150} height={98} style={{ objectFit: 'contain', objectPosition: 'left' }} />
+        <img src={logo} alt="Litterbugs" width={150} height={98} style={{ objectFit: 'contain', objectPosition: 'left' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <span style={{ color: '#1f7a63', fontSize: 24, fontWeight: 700 }}>Street sweep{sweep.place_label ? ` · ${sweep.place_label}` : ''}</span>
           <span style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>{first} swept {sweep.street}</span>
