@@ -10,7 +10,7 @@ import { loadTipEligible } from './lib/community';
 import { hapticTap } from './lib/haptics';
 import { useSession } from './lib/session';
 import {
-  cheerSweep, firstName, loadSweep, milesLabel, sweepDateLabel, sweepDuration, sweepMinutes, toLatLng,
+  cheerSweep, firstName, loadSweep, milesLabel, parseSweepNodes, sweepDateLabel, sweepDuration, sweepMinutes, toLatLng,
 } from './lib/sweeps';
 import { colors, fonts } from './lib/theme';
 
@@ -43,6 +43,12 @@ export default function SweepDetailScreen({ route, navigation }) {
   const first = firstName(sweep.name);
   const minutes = sweepMinutes(sweep.started_at, sweep.ended_at);
   const points = toLatLng(sweep.route);
+  // Photos (with their picture), bags and reports cleaned, where they happened on the route.
+  const nodes = parseSweepNodes(sweep.nodes).map((node, index) => ({
+    key: `${node.kind}-${index}`, kind: node.kind, coordinate: { latitude: node.lat, longitude: node.lng },
+    ...(node.kind === 'photo' ? { uri: sweep.photoUrls[node.photo] ?? null, number: node.photo + 1 } : {}),
+  }));
+  const reportsCleaned = Array.isArray(sweep.reports_cleaned) ? sweep.reports_cleaned : [];
   const last = sweep.photoUrls.length - 1;
 
   const toggleCheer = async () => {
@@ -58,7 +64,7 @@ export default function SweepDetailScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <SweepRouteMap points={points} pin={{ latitude: sweep.latitude, longitude: sweep.longitude }} showHiddenEnds={sweep.is_owner} style={styles.map} />
+      <SweepRouteMap points={points} pin={{ latitude: sweep.latitude, longitude: sweep.longitude }} nodes={nodes} style={styles.map} />
       <View style={styles.content}>
       <Text style={styles.title} accessibilityRole="header">
         <Text onPress={() => (sweep.is_owner ? null : navigation.navigate('PublicProfile', { profileId: sweep.profile_id }))}>{sweep.is_owner ? 'You' : first}</Text> swept {sweep.street}
@@ -93,6 +99,20 @@ export default function SweepDetailScreen({ route, navigation }) {
           <Text style={styles.cheerCount}>{cheers}</Text>
         </TouchableOpacity>
       </View>
+
+      {reportsCleaned.length ? (
+        <View style={styles.cleanedAlong}>
+          <View style={styles.cleanedHead}><BrandBug kind="flower" size={22} /><Text style={styles.cleanedTitle}>Cleaned along the way</Text></View>
+          {reportsCleaned.map((report) => (
+            <TouchableOpacity key={report.id} style={styles.cleanedItem} accessibilityRole="button"
+              onPress={() => { hapticTap(); navigation.navigate('App', { screen: 'Map', params: { reportId: report.id } }); }}>
+              <BrandBug kind="flower" size={20} />
+              <Text style={styles.cleanedName} numberOfLines={1}>{report.title || 'Litter report'}</Text>
+              <Text style={styles.cleanedState}>{report.cleanup_state === 'completed' ? 'Cleaned up' : 'In review'}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
       {sweep.photoUrls.map((url, index) => (
         <View key={sweep.photo_paths[index]} style={styles.photoCard}>
@@ -144,6 +164,12 @@ const styles = StyleSheet.create({
   cheered: { borderColor: colors.fundEdge, backgroundColor: colors.fundFill },
   cheerText: { color: colors.yellow, fontSize: 16, fontFamily: fonts.heading },
   cheerCount: { color: colors.yellow, fontSize: 16, fontFamily: fonts.heading },
+  cleanedAlong: { gap: 8, marginTop: 4 },
+  cleanedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cleanedTitle: { color: colors.ink, fontSize: 20, fontFamily: fonts.heading },
+  cleanedItem: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 16, ...card },
+  cleanedName: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  cleanedState: { color: colors.sweepText, fontSize: 13, fontWeight: '800' },
   photoCard: { overflow: 'hidden', borderRadius: 18, ...card },
   photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.mist },
   photoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 14, paddingVertical: 11 },

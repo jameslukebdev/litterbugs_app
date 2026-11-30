@@ -30,6 +30,7 @@ import BrandedLoadingState, { LoadingButtonContent } from './BrandedLoadingState
 import LoadingBee from './components/LoadingBee';
 import { hapticSuccess } from './lib/haptics';
 import { showFlowDone } from './components/FlowDone';
+import { readActiveSweep, updateActiveSweep } from './lib/sweepTracking';
 import { EmptyState, ErrorText, SecondaryButton, TextLink } from './components/ui';
 
 import {
@@ -317,7 +318,19 @@ export default function CleanupSubmissionScreen({ navigation, route }) {
           title: 'Photos sent',
           text: context.attempt.is_paid ? paidMessage : 'Cleanup submitted. The reporter has 48 hours to review it.',
         });
-        navigation.navigate('App', { screen: 'Map', params: { reportId: context.attempt.report_id } });
+        // Cleaned along a street sweep: the report joins the sweep's route, and they carry on sweeping.
+        const sweep = await readActiveSweep().catch(() => null);
+        if (sweep && !sweep.finishedAt) {
+          await updateActiveSweep((current) => ({
+            reports: [...(current.reports ?? []).filter((item) => item.id !== context.attempt.report_id), {
+              id: context.attempt.report_id, title: context.report?.title ?? null, at: Date.now(),
+              latitude: Number(context.report?.latitude), longitude: Number(context.report?.longitude),
+            }],
+          })).catch(() => undefined);
+          navigation.navigate('Sweep');
+        } else {
+          navigation.navigate('App', { screen: 'Map', params: { reportId: context.attempt.report_id } });
+        }
       }
     } catch (error) {
       console.log('Cleanup submission error:', error);
