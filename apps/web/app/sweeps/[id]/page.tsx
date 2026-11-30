@@ -93,7 +93,7 @@ export default async function SweepPage({ params }: { params: Promise<{ id: stri
           </li>)}
         </ol>
 
-        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={CENTIPEDE} alt="" width={26} height={26} />Log your own sweep</Link>}
+        {!sweep.is_owner && <Link className={styles.ownSweep} href={SWEEP_LOG_PATH}><img src={CENTIPEDE} alt="" width={26} height={26} />Sweep your own street</Link>}
       </main>
     </Website>
   );

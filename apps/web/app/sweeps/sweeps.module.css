@@ -23,7 +23,7 @@
 .formPage :is(button, a):focus-visible,
 .sweepPage :is(button, a):focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
 
-/* ---------------------------------------------------------------- Log a sweep */
+/* ---------------------------------------------------------------- Sweep form */
 
 .formPage {
   width: min(100%, 560px);
@@ -116,8 +116,11 @@
 .suggestions span { color: var(--muted); font-size: 14px; }
 .placeChosen { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
 .placeChosen svg { color: var(--sweep-line); }
-.placeChosen a { margin-left: auto; color: var(--sweep-text, #1f7a63); font-weight: 800; text-decoration: none; }
-.placeChosen a:hover { text-decoration: underline; }
+.placeChosen span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.placeChosen svg { flex: none; }
+.formPage .placeChosen a { flex: none; margin-left: auto; padding: 4px 10px; border-radius: 999px; color: #1f7a63; background: transparent; font-weight: 800; text-decoration: none; transition: background-color .12s ease, color .12s ease; }
+.formPage .placeChosen a:hover,
+.formPage .placeChosen a:focus-visible { background: var(--sweep-soft); color: var(--sweep-ink); box-shadow: inset 0 0 0 1px var(--sweep-edge); }
 
 .whenRow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .whenRow input { padding: 0 8px !important; }

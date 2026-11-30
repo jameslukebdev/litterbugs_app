@@ -863,6 +863,9 @@ export function MapExperience({
     };
   }, [reportMode, sweepPlacing]);
 
+  // Quick taps while drawing a route add points instead of zooming in.
+  useEffect(() => { if (mapReady) mapRef.current?.setOptions({ disableDoubleClickZoom: sweepPlacing }); }, [mapReady, sweepPlacing]);
+
   // The drawn sweep route: a teal line with a dot at each tap.
   useEffect(() => {
     const map = mapRef.current;
@@ -1380,25 +1383,16 @@ export function MapExperience({
             onClick={() => { setReportListOpen(false); setSweepRoute([]); setSweepPlacing(value => !value); }}>
             {sweepPlacing ? <IoCloseCircleOutline aria-hidden="true" /> : <span className="map-sweep-bug" aria-hidden="true" />}<span>{sweepPlacing ? 'Cancel' : 'Sweep'}</span>
           </button>}
-          {sweepPlacing && !reportMode && <>
-            {!sweepRoute.length && <div className="sweep-placement-pin" aria-hidden="true"><span /></div>}
-            <section className="sweep-placement-confirm" aria-label="Choose where you swept">
-              <h1>{sweepRoute.length > 1 ? sweepMiles(drawnRouteMetres(sweepRoute)) : 'Tap your route'}</h1>
-              <div className="sweep-placement-actions">
-                {sweepRoute.length > 0 && <button type="button" className="sweep-placement-undo" onClick={() => setSweepRoute(route => route.slice(0, -1))}>Undo</button>}
-                <button type="button" className="sweep-placement-use" disabled={!mapReady} onClick={() => {
-                  if (sweepRoute.length > 1) {
-                    const middle = sweepRoute[Math.floor(sweepRoute.length / 2)];
-                    router.push(sweepFormPath(middle.lat, middle.lng, sweepRoute));
-                    return;
-                  }
-                  const center = mapRef.current?.getCenter();
-                  const spot = sweepRoute[0] ?? (center ? { lat: center.lat(), lng: center.lng() } : placement ? { lat: placement.latitude, lng: placement.longitude } : null);
-                  if (spot) router.push(sweepFormPath(spot.lat, spot.lng));
-                }}>{sweepRoute.length > 1 ? 'Use this route' : 'Use this spot'}</button>
-              </div>
-            </section>
-          </>}
+          {sweepPlacing && !reportMode && <section className="sweep-placement-confirm" aria-label="Your sweep route" aria-live="polite">
+            <h1>{sweepRoute.length > 1 ? sweepMiles(drawnRouteMetres(sweepRoute)) : sweepRoute.length ? 'Keep tapping along your route' : 'Tap where you started'}</h1>
+            {sweepRoute.length > 0 && <div className="sweep-placement-actions">
+              <button type="button" className="sweep-placement-undo" onClick={() => setSweepRoute(route => route.slice(0, -1))}>Undo</button>
+              {sweepRoute.length > 1 && <button type="button" className="sweep-placement-use" onClick={() => {
+                const middle = sweepRoute[Math.floor(sweepRoute.length / 2)];
+                router.push(sweepFormPath(middle.lat, middle.lng, sweepRoute));
+              }}>Done</button>}
+            </div>}
+          </section>}
           {!mapError && <div className={`map-loading map-loading-cover${mapTilesReady ? ' map-loading-complete' : ''}`} aria-hidden={mapTilesReady} role="status" aria-label="Loading map"><span className="sr-only">Loading map…</span></div>}
           {mapError && <MapLoadError message={mapError} onRetry={retryMap} onBrowse={() => switchDiscoveryView('reports')} />}
           {!reportListOpen && !reportMode && !sweepPlacing && (!selectedReport || hasDesktopReportPane) && !closestPreview && mapTilesReady && !mapError && mapEmptyResponse && (currentResponse?.error || !mapEmptyResponse.reports.length) && <MapEmptyState

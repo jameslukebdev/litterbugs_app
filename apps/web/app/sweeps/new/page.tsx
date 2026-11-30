@@ -8,7 +8,7 @@ import { LogSweepForm } from './log-sweep-form';
 import styles from '../sweeps.module.css';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Log a street sweep | Litterbugs', robots: { index: false, follow: false } };
+export const metadata = { title: 'Your street sweep | Litterbugs', robots: { index: false, follow: false } };
 
 const coordinate = (value: string | undefined, limit: number) => {
   const number = Number(value);
