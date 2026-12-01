@@ -36,7 +36,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { View, Text, Image, StyleSheet, TouchableOpacity, Platform, Alert, Animated, Easing, Keyboard, useWindowDimensions } from 'react-native';
 import { polygonParts } from './lib/searchGeography';
 import { Marker, Polygon, Polyline } from 'react-native-maps';
-import { loadRecentSweeps, toLatLng } from './lib/sweeps';
+import { loadRecentSweeps, parseSweepNodes, toLatLng } from './lib/sweeps';
 import { readActiveSweep, watchActiveSweep } from './lib/sweepTracking';
 import ClusteredMapView from 'react-native-map-clustering';
 import { calculateBBox, returnMapZoom } from 'react-native-map-clustering/lib/helpers';
@@ -1638,6 +1638,14 @@ const revealBottomReportField = () => {
             <View style={styles.sweepPin}><Image source={SWEEP_BUG} style={styles.sweepPinBug} /></View>
           </Marker>
         ))}
+        {/* Each sweep's photos and cleaned reports as small dots on its route; they open the sweep too. */}
+        {sweeps.flatMap((sweep) => parseSweepNodes(sweep.nodes).filter((node) => node.kind !== 'bag').map((node, index) => (
+          <Marker key={`sweep-node:${sweep.id}:${index}`} cluster={false} coordinate={{ latitude: node.lat, longitude: node.lng }}
+            tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }} zIndex={1}
+            onPress={(event) => { event?.stopPropagation?.(); navigation.getParent()?.navigate('SweepDetail', { sweepId: sweep.id }); }}>
+            <View style={node.kind === 'report' ? styles.sweepReportDot : styles.sweepPhotoDot} />
+          </Marker>
+        )))}
         {markers.map((marker) => {
           const tone = reportMarkerPresentation(marker.report);
           const fundingLabel = formatMapFundingLabel(marker.report?.funded_amount_cents);

@@ -122,8 +122,8 @@ export async function createRecordedSweep({ street, placeLabel, points, startedA
   return data;
 }
 
-export async function submitSweep(sweepId, photoPaths) {
-  const { error } = await supabase.rpc('submit_street_sweep', { p_sweep_id: sweepId, p_photo_paths: photoPaths });
+export async function submitSweep(sweepId, photoPaths, nodes = []) {
+  const { error } = await supabase.rpc('submit_street_sweep', { p_sweep_id: sweepId, p_photo_paths: photoPaths, p_nodes: nodes });
   if (error) throw rpcError(error, 'Your sweep couldn’t be posted. Please try again.');
 }
 
@@ -161,3 +161,56 @@ export async function cheerSweep(sweepId, cheer) {
   if (error || typeof data !== 'number') throw rpcError(error, 'Couldn’t cheer right now.');
   return data;
 }
+
+/** The recorded route point closest in time to `at` (route points carry their time as `t`). */
+export function nearestInTime(points, at) {
+  let best = null;
+  for (const point of points ?? []) {
+    if (!Number.isFinite(point?.t)) continue;
+    if (!best || Math.abs(point.t - at) < Math.abs(best.t - at)) best = point;
+  }
+  return best ? { latitude: best.latitude, longitude: best.longitude } : null;
+}
+
+/**
+ * The nodes a finished sweep sends with its photos: where each photo was taken (by its index in the
+ * uploaded photos), each bag was added and each report was cleaned, placed on the route by time.
+ */
+export function buildSweepNodes(sweep, photoCount = (sweep?.photos ?? []).length) {
+  const points = sweep?.points ?? [];
+  const nodes = [];
+  const add = (kind, at, spot, extra) => {
+    if (!spot || !Number.isFinite(at)) return;
+    nodes.push({ kind, at: new Date(at).toISOString(), lat: Math.round(spot.latitude * 1e6) / 1e6, lng: Math.round(spot.longitude * 1e6) / 1e6, ...extra });
+  };
+  (sweep?.photos ?? []).slice(0, photoCount).forEach((photo, index) => add('photo', photo.at, nearestInTime(points, photo.at), { photo: index }));
+  (sweep?.bagTimes ?? []).forEach((at) => add('bag', at, nearestInTime(points, at)));
+  (sweep?.reports ?? []).forEach((report) => add('report', report.at,
+    Number.isFinite(report.latitude) ? report : nearestInTime(points, report.at), { report_id: report.id }));
+  return nodes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 300);
+}
+
+/** A sweep's saved nodes from the server, well-formed ones only, in time order. */
+export function parseSweepNodes(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((node) => node && Number.isFinite(node.lat) && Number.isFinite(node.lng) && !Number.isNaN(Date.parse(node.at))
+    && (node.kind === 'bag' || (node.kind === 'photo' && Number.isInteger(node.photo) && node.photo >= 0)
+      || (node.kind === 'report' && typeof node.report_id === 'string')))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** Open litter reports near a spot (about 1 km around), for cleaning along the way during a sweep. */
+export async function loadNearbyOpenReports({ latitude, longitude }) {
+  const span = 0.01;
+  const lngSpan = span / Math.max(0.2, Math.cos(latitude * Math.PI / 180));
+  const { data, error } = await supabase.from('reports')
+    .select('id, title, latitude, longitude, funded_amount_cents, cleanup_state, expires_at')
+    .eq('is_sample', false).eq('is_published', true).is('cancelled_at', null).eq('cleanup_state', 'available')
+    .gt('expires_at', new Date().toISOString())
+    .gte('latitude', latitude - span).lte('latitude', latitude + span)
+    .gte('longitude', longitude - lngSpan).lte('longitude', longitude + lngSpan)
+    .limit(60);
+  return error || !Array.isArray(data) ? [] : data;
+}
+
+export const usd = (cents) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);

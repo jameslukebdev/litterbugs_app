@@ -45,6 +45,9 @@ export default StyleSheet.create({
     borderWidth: 2, borderColor: colors.sweepEdge, backgroundColor: colors.sweepFill,
   },
   sweepPinBug: { width: 22, height: 22, resizeMode: 'contain' },
+  // A sweep's photos (teal) and cleaned reports (mint ringed in teal) as small dots on its route.
+  sweepPhotoDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#23866D' },
+  sweepReportDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#23866D', backgroundColor: '#B9E9DD' },
   reportLitterButtonDock: {
     position: 'absolute',
     left: 0,

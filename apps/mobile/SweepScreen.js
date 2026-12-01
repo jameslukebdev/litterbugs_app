@@ -6,18 +6,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import MapView, { Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BrandBug from './components/BrandBug';
-import SweepRouteMap from './components/SweepRouteMap';
+import SweepRouteMap, { RouteNodes } from './components/SweepRouteMap';
 import { hapticSuccess, hapticTap } from './lib/haptics';
 import { reportCameraPickerOptions } from './lib/reportPhotoSelection';
 import { isPhotoOptimizationAvailable } from './lib/photoSafetyPreparation';
 import { useSession } from './lib/session';
 import {
-  SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, SWEEP_MIN_MINUTES, clock, createRecordedSweep, milesLabel,
-  routeMetres, submitSweep, sweepDuration,
+  SWEEP_MAX_BAGS, SWEEP_MAX_PHOTOS, SWEEP_MIN_MINUTES, buildSweepNodes, clock, createRecordedSweep, loadNearbyOpenReports,
+  metresBetween, milesLabel, nearestInTime, routeMetres, submitSweep, sweepDuration, usd,
 } from './lib/sweeps';
 import {
   discardSweep, ensureSweepRecording, finishSweep, readActiveSweep, resumeSweep, startSweep, updateActiveSweep,
@@ -26,7 +26,33 @@ import {
 import { uploadSweepPhotos } from './lib/uploadSweepPhotos';
 import { colors, fonts } from './lib/theme';
 
-const HOUR = 3600 * 1000;
+// A report this close to where you are gets the "Clean it" card.
+const CLEAN_NEAR_METRES = 60;
+
+/** Adds a photo, keeping the start photo and the latest ones when there are more than the sweep can post. */
+const withPhoto = (photos, photo) => {
+  const next = [...photos, photo];
+  return next.length <= SWEEP_MAX_PHOTOS ? next : [next[0], ...next.slice(-(SWEEP_MAX_PHOTOS - 1))];
+};
+
+/** The sweep's nodes for its maps: photos (with the picture), bags and reports cleaned, placed by time. */
+function routeNodes(sweep) {
+  const points = sweep.points ?? [];
+  const nodes = [];
+  (sweep.photos ?? []).forEach((photo, index) => {
+    const spot = nearestInTime(points, photo.at);
+    if (spot) nodes.push({ key: `photo-${photo.at}-${index}`, kind: 'photo', coordinate: spot, uri: photo.uri, number: index + 1 });
+  });
+  (sweep.bagTimes ?? []).forEach((at, index) => {
+    const spot = nearestInTime(points, at);
+    if (spot) nodes.push({ key: `bag-${at}-${index}`, kind: 'bag', coordinate: spot });
+  });
+  (sweep.reports ?? []).forEach((report) => {
+    const spot = Number.isFinite(report.latitude) ? { latitude: report.latitude, longitude: report.longitude } : nearestInTime(points, report.at);
+    if (spot) nodes.push({ key: `report-${report.id}`, kind: 'report', coordinate: spot });
+  });
+  return nodes;
+}
 
 async function takePhoto() {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -63,15 +89,6 @@ async function streetFor(points) {
   } catch {
     return { street: '', placeLabel: '' };
   }
-}
-
-function nearestInTime(points, at) {
-  let best = null;
-  for (const point of points) {
-    if (!Number.isFinite(point.t)) continue;
-    if (!best || Math.abs(point.t - at) < Math.abs(best.t - at)) best = point;
-  }
-  return best ? { latitude: best.latitude, longitude: best.longitude } : null;
 }
 
 function useNow(active) {
@@ -129,13 +146,13 @@ export default function SweepScreen({ navigation }) {
 
   const addPhoto = useCallback(async () => {
     const photo = await takePhoto();
-    if (photo) setSweep(await updateActiveSweep((current) => ({ photos: [...current.photos, { uri: photo, at: Date.now() }].slice(-SWEEP_MAX_PHOTOS) })));
+    if (photo) setSweep(await updateActiveSweep((current) => ({ photos: withPhoto(current.photos, { uri: photo, at: Date.now() }) })));
   }, []);
 
   const finish = useCallback(async () => {
     hapticTap();
     const photo = await takePhoto();
-    if (photo) await updateActiveSweep((current) => ({ photos: [...current.photos, { uri: photo, at: Date.now() }].slice(-SWEEP_MAX_PHOTOS) }));
+    if (photo) await updateActiveSweep((current) => ({ photos: withPhoto(current.photos, { uri: photo, at: Date.now() }) }));
     setSweep(await finishSweep());
   }, []);
 
@@ -161,8 +178,8 @@ export default function SweepScreen({ navigation }) {
           </View>
           <View style={styles.rows}>
             <View style={styles.row}><Ionicons name="navigate-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Your route</Text><Text style={styles.rowValue}>Saved as you walk</Text></View>
-            <View style={styles.row}><Ionicons name="eye-off-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Where you start and end</Text><Text style={styles.rowValue}>Kept private</Text></View>
-            <View style={[styles.row, styles.rowLast]}><Ionicons name="camera-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Photos</Text><Text style={styles.rowValue}>Start, every hour, finish</Text></View>
+            <View style={styles.row}><Ionicons name="images-outline" size={20} color={colors.sweepLine} /><Text style={styles.rowText}>Photos and bags</Text><Text style={styles.rowValue}>Pinned to your route</Text></View>
+            <View style={[styles.row, styles.rowLast]}><BrandBug kind="ladybug" size={20} /><Text style={styles.rowText}>Litter reports</Text><Text style={styles.rowValue}>Clean them on the way</Text></View>
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <TouchableOpacity style={styles.cleanButton} onPress={start} disabled={Boolean(busy)} accessibilityRole="button" accessibilityLabel="Take start photo and start the sweep">
@@ -175,8 +192,14 @@ export default function SweepScreen({ navigation }) {
   }
 
   if (recording) {
-    return <Sweeping sweep={sweep} now={now} insets={insets} onBag={(change) => updateActiveSweep((current) => ({ bags: Math.max(0, Math.min(SWEEP_MAX_BAGS, current.bags + change)) })).then(setSweep)}
-      onPhoto={addPhoto} onFinish={finish} />;
+    // Clean it: the sweep keeps recording while they claim and clean the report on the map, then come back here.
+    return <Sweeping sweep={sweep} now={now} insets={insets} onPhoto={addPhoto} onFinish={finish}
+      onBag={(change) => updateActiveSweep((current) => {
+        const bags = Math.max(0, Math.min(SWEEP_MAX_BAGS, current.bags + change));
+        const times = current.bagTimes ?? [];
+        return { bags, bagTimes: bags > current.bags ? [...times, Date.now()] : bags < current.bags ? times.slice(0, -1) : times };
+      }).then(setSweep)}
+      onCleanReport={(report) => { hapticTap(); navigation.navigate('App', { screen: 'Map', params: { reportId: report.id } }); }} />;
   }
 
   return <Finished sweep={sweep} user={user} signedIn={isPermanentUser} navigation={navigation} insets={insets}
@@ -187,16 +210,28 @@ export default function SweepScreen({ navigation }) {
     ])} />;
 }
 
-function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
+function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish, onCleanReport }) {
   const mapRef = useRef(null);
   const points = sweep.points ?? [];
   const metres = useMemo(() => routeMetres(points), [points]);
   const last = points[points.length - 1];
   const elapsed = Math.max(0, now - sweep.startedAt);
-  const nextHour = Math.ceil((elapsed + 1) / HOUR) * HOUR;
-  const dueIn = Math.max(1, Math.round((nextHour - elapsed) / 60000));
-  const lastPhotoAt = sweep.photos[sweep.photos.length - 1]?.at ?? sweep.startedAt;
-  const photoDue = now - lastPhotoAt >= HOUR;
+  const nodes = useMemo(() => routeNodes(sweep), [sweep]);
+
+  // Open reports around the sweeper, refreshed after every 300 m or so.
+  const [nearby, setNearby] = useState([]);
+  const loadedAt = useRef(null);
+  useEffect(() => {
+    if (!last || (loadedAt.current && metresBetween(loadedAt.current, last) < 300)) return;
+    loadedAt.current = last;
+    loadNearbyOpenReports(last).then(setNearby).catch(() => undefined);
+  }, [last]);
+  const cleaned = useMemo(() => new Set((sweep.reports ?? []).map((report) => report.id)), [sweep.reports]);
+  const open = nearby.filter((report) => !cleaned.has(report.id));
+  const closest = last ? open
+    .map((report) => ({ report, metres: metresBetween(last, report) }))
+    .filter((item) => item.metres <= CLEAN_NEAR_METRES)
+    .sort((a, b) => a.metres - b.metres)[0]?.report : null;
 
   useEffect(() => {
     if (last) mapRef.current?.animateCamera?.({ center: { latitude: last.latitude, longitude: last.longitude } }, { duration: 600 });
@@ -215,6 +250,13 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
         initialRegion={last ? { latitude: last.latitude, longitude: last.longitude, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined}
       >
         {points.length > 1 ? <Polyline coordinates={points} strokeColor={colors.sweepLine} strokeWidth={6} lineCap="round" lineJoin="round" /> : null}
+        <RouteNodes nodes={nodes} />
+        {open.map((report) => (
+          <Marker key={`open-${report.id}`} coordinate={{ latitude: report.latitude, longitude: report.longitude }} tracksViewChanges={false}
+            anchor={{ x: 0.5, y: 0.5 }} onPress={() => onCleanReport(report)} title={report.title || 'Litter report'}>
+            <View style={styles.reportPin}><BrandBug kind="ladybug" size={20} /></View>
+          </Marker>
+        ))}
       </MapView>
 
       <View style={[styles.stats, { top: 12 }]} accessibilityRole="summary">
@@ -226,10 +268,20 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
       </View>
 
       <View style={[styles.liveBottom, { paddingBottom: insets.bottom + 14 }]}>
-        <Text style={[styles.photoDue, photoDue && styles.photoDueNow]}>
-          <Ionicons name="camera-outline" size={15} color={photoDue ? colors.sweepInk : colors.muted} />{' '}
-          {photoDue ? `Hour ${Math.floor(elapsed / HOUR)} photo` : `Hour ${Math.ceil((elapsed + 1) / HOUR)} photo in ${dueIn} min`}
-        </Text>
+        {closest ? (
+          <View style={styles.nearCard}>
+            <BrandBug kind="ladybug" size={26} />
+            <View style={styles.nearText}>
+              <Text style={styles.nearTitle} numberOfLines={1}>{closest.title || 'Litter report here'}</Text>
+              <Text style={[styles.nearPay, !(closest.funded_amount_cents > 0) && { color: colors.muted }]}>
+                {closest.funded_amount_cents > 0 ? `Pays ${usd(closest.funded_amount_cents)}` : 'Volunteer cleanup'}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.nearButton} onPress={() => onCleanReport(closest)} accessibilityRole="button" accessibilityLabel={`Clean ${closest.title || 'this report'}`}>
+              <Text style={styles.nearButtonText}>Clean it</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
         <View style={styles.liveButtons}>
           {/* One joined bag counter: a small minus, then the main "+ Bag". */}
           <View style={styles.bagGroup}>
@@ -241,7 +293,7 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish }) {
               <Ionicons name="add" size={20} color={colors.sweepInk} /><Text style={styles.liveButtonText}>Bag</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={[styles.liveButton, photoDue && styles.liveButtonDue]} onPress={onPhoto} accessibilityRole="button" accessibilityLabel="Take a photo">
+          <TouchableOpacity style={styles.liveButton} onPress={onPhoto} accessibilityRole="button" accessibilityLabel="Take a photo">
             <Ionicons name="camera" size={19} color={colors.sweepInk} /><Text style={styles.liveButtonText}>Photo</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.finishButton} onPress={onFinish} accessibilityRole="button" accessibilityLabel="Finish the sweep">
@@ -271,16 +323,14 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
   }, []); // Only the first time the summary opens.
 
   const photos = sweep.photos ?? [];
-  // Each photo sits on the route where the person was when they took it.
-  const photoSpots = useMemo(() => photos.map((photo, index) => {
-    const spot = nearestInTime(points, photo.at);
-    return spot ? { key: `${photo.uri}-${index}`, uri: photo.uri, number: index + 1, coordinate: spot } : null;
-  }).filter(Boolean), [photos, points]);
+  // Photos, bags and reports cleaned sit on the route where they happened.
+  const nodes = useMemo(() => routeNodes(sweep), [sweep]);
+  const reportsCleaned = sweep.reports ?? [];
   const tooShort = minutes < SWEEP_MIN_MINUTES;
 
   const addPhotos = async () => {
     const uris = await pickPhotos(SWEEP_MAX_PHOTOS - photos.length);
-    if (uris.length) await updateActiveSweep((current) => ({ photos: [...current.photos, ...uris.map((uri) => ({ uri, at: Date.now() }))].slice(0, SWEEP_MAX_PHOTOS) }));
+    if (uris.length) await updateActiveSweep((current) => ({ photos: uris.reduce((list, uri) => withPhoto(list, { uri, at: current.finishedAt ?? Date.now() }), current.photos) }));
   };
   const removePhoto = (index) => updateActiveSweep((current) => ({ photos: current.photos.filter((_, i) => i !== index) }));
 
@@ -300,7 +350,7 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
       await updateActiveSweep({ postedId: sweepId });
       const paths = await uploadSweepPhotos(photos.map((photo) => photo.uri), sweepId, user.id, setProgress);
       setProgress('Almost done');
-      await submitSweep(sweepId, paths);
+      await submitSweep(sweepId, paths, buildSweepNodes(sweep, paths.length));
       await discardSweep();
       hapticSuccess();
       navigation.replace('SweepShare', { sweepId, justPosted: true });
@@ -322,15 +372,18 @@ function Finished({ sweep, user, signedIn, navigation, insets, onResume, onDisca
           <View style={styles.summaryStat}><Text style={styles.summaryLabel}>Distance</Text><Text style={styles.summaryValue}>{milesLabel(metres)}</Text></View>
           <View style={styles.summaryStat}><Text style={styles.summaryLabel}>Bags</Text><Text style={styles.summaryValue}>{sweep.bags}</Text></View>
         </View>
-        {points.length > 1 ? <>
-          <SweepRouteMap points={points} showHiddenEnds photos={photoSpots} style={styles.summaryMap} />
-          <View style={styles.legend}><View style={styles.legendLine} /><Text style={styles.legendText}>Only you see the grey ends</Text></View>
-        </> : null}
+        {points.length > 1 ? <SweepRouteMap points={points} nodes={nodes} style={styles.summaryMap} /> : null}
+        {reportsCleaned.length ? (
+          <View style={styles.cleanedRow}>
+            <BrandBug kind="flower" size={20} />
+            <Text style={styles.cleanedText}>{reportsCleaned.length === 1 ? '1 report cleaned on the way' : `${reportsCleaned.length} reports cleaned on the way`}</Text>
+          </View>
+        ) : null}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {photos.map((photo, index) => (
             <View key={`${photo.uri}-${index}`} style={styles.stripItem}>
-              {photoSpots.length ? <Text style={styles.stripNumber}>{index + 1}</Text> : null}
+              {points.length > 1 ? <Text style={styles.stripNumber}>{index + 1}</Text> : null}
               <Image source={{ uri: photo.uri }} style={styles.stripPhoto} />
               <Text style={styles.stripLabel}>{index === 0 ? 'Start' : index === photos.length - 1 ? 'Finish' : `Photo ${index + 1}`}</Text>
               <Text style={styles.stripTime}>{new Date(photo.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</Text>
@@ -387,8 +440,21 @@ const styles = StyleSheet.create({
   statValue: { color: colors.ink, fontSize: 21, fontFamily: fonts.heading, fontVariant: ['tabular-nums'] },
   statLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   liveBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-  photoDue: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  photoDueNow: { color: colors.sweepInk, fontWeight: '800' },
+  reportPin: {
+    width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: colors.white, backgroundColor: '#FFF0F1', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3,
+  },
+  nearCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingLeft: 12, borderRadius: 16,
+    borderWidth: 1.5, borderColor: '#F8D3D7', borderBottomWidth: 3, backgroundColor: colors.white,
+  },
+  nearText: { flex: 1, minWidth: 0 },
+  nearTitle: { color: colors.ink, fontSize: 15, fontFamily: fonts.heading },
+  nearPay: { color: colors.gold, fontSize: 13, fontWeight: '800' },
+  nearButton: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: '#FFF0F1', borderWidth: 1.5, borderColor: '#F8D3D7', borderBottomWidth: 3, borderBottomColor: '#F1AAB2' },
+  nearButtonText: { color: colors.needsCleanup, fontSize: 15, fontFamily: fonts.heading },
+  cleanedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
+  cleanedText: { color: colors.sweepText, fontSize: 15, fontFamily: fonts.heading },
   liveButtons: { flexDirection: 'row', gap: 8 },
   bagGroup: {
     flex: 1.35, minHeight: 52, flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden', borderRadius: 16,
@@ -398,7 +464,6 @@ const styles = StyleSheet.create({
   bagDivider: { width: 1.5, marginVertical: 10, backgroundColor: colors.sweepEdge },
   bagPlus: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   liveButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 2, borderColor: colors.sweepEdge, borderBottomWidth: 4, backgroundColor: colors.sweepFill },
-  liveButtonDue: { borderColor: colors.sweepLine },
   liveButtonText: { color: colors.sweepInk, fontSize: 16, fontFamily: fonts.heading },
   finishButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, backgroundColor: colors.sweepLine, borderBottomWidth: 4, borderBottomColor: colors.sweepDeep },
   finishText: { color: colors.white, fontSize: 16, fontFamily: fonts.heading },
@@ -412,9 +477,6 @@ const styles = StyleSheet.create({
   summaryLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   summaryValue: { color: colors.ink, fontSize: 19, fontFamily: fonts.heading },
   summaryMap: { height: 210 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6 },
-  legendLine: { width: 22, height: 5, borderRadius: 3, backgroundColor: '#B8B5C4' },
-  legendText: { color: colors.muted, fontSize: 13 },
   strip: { gap: 10, paddingVertical: 2 },
   stripItem: { width: 92 },
   stripNumber: { position: 'absolute', zIndex: 1, top: 5, left: 5, minWidth: 22, height: 22, borderRadius: 11, overflow: 'hidden', paddingHorizontal: 6, textAlign: 'center', lineHeight: 20, borderWidth: 1.5, borderColor: colors.white, backgroundColor: colors.sweepLine, color: colors.white, fontSize: 12, fontWeight: '800' },

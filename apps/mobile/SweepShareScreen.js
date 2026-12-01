@@ -14,7 +14,7 @@ import { loadTipEligible } from './lib/community';
 import { hapticSuccess, hapticTap } from './lib/haptics';
 import { LITTERBUGS_META_APP_ID, isInstagramStoriesAvailable } from './lib/reportSharing';
 import {
-  firstName, loadSweep, splitHiddenEnds, sweepMinutes, sweepUrl, toLatLng,
+  firstName, loadSweep, sweepMinutes, sweepUrl, toLatLng,
 } from './lib/sweeps';
 import { colors, fonts } from './lib/theme';
 
@@ -64,11 +64,8 @@ export default function SweepShareScreen({ route, navigation }) {
     });
   }, [navigation, sweepId]);
 
-  // Everyone else only ever sees the middle of the route, so the card does too.
-  const points = useMemo(() => {
-    const all = toLatLng(sweep?.route);
-    return sweep?.is_owner ? splitHiddenEnds(all).middle : all;
-  }, [sweep]);
+  // The whole route, start and end included.
+  const points = useMemo(() => toLatLng(sweep?.route), [sweep]);
 
   if (sweep === undefined) return <View style={styles.center}><ActivityIndicator color={colors.sweepLine} /></View>;
   if (sweep === false) return <LoadFailure title="Couldn’t load this sweep" onRetry={load} />;

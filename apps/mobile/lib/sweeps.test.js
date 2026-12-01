@@ -49,3 +49,42 @@ describe('street sweep routes', () => {
     expect(sweepDuration(45)).toBe('45m');
   });
 });
+
+describe('sweep nodes', async () => {
+  const { buildSweepNodes, nearestInTime, parseSweepNodes } = await import('./sweeps');
+  const points = [
+    { latitude: 36.1, longitude: -81.1, t: 1000 },
+    { latitude: 36.2, longitude: -81.2, t: 5000 },
+    { latitude: 36.3, longitude: -81.3, t: 9000 },
+  ];
+
+  it('places photos, bags and reports on the route by time', () => {
+    expect(nearestInTime(points, 5200)).toEqual({ latitude: 36.2, longitude: -81.2 });
+    const nodes = buildSweepNodes({
+      points,
+      photos: [{ uri: 'a', at: 900 }, { uri: 'b', at: 9100 }],
+      bagTimes: [4800],
+      reports: [{ id: 'r1', at: 6000, latitude: 36.25, longitude: -81.25 }],
+    });
+    expect(nodes.map((node) => node.kind)).toEqual(['photo', 'bag', 'report', 'photo']);
+    expect(nodes[0]).toMatchObject({ photo: 0, lat: 36.1, lng: -81.1 });
+    expect(nodes[2]).toMatchObject({ report_id: 'r1', lat: 36.25 });
+    expect(nodes[3]).toMatchObject({ photo: 1, lat: 36.3 });
+  });
+
+  it('leaves out photos that will not be uploaded and anything without a route', () => {
+    expect(buildSweepNodes({ points, photos: [{ at: 900 }, { at: 9100 }] }, 1)).toHaveLength(1);
+    expect(buildSweepNodes({ points: [], photos: [{ at: 900 }] })).toEqual([]);
+  });
+
+  it('keeps only well-formed saved nodes', () => {
+    const at = '2026-11-30T10:00:00Z';
+    expect(parseSweepNodes([
+      { kind: 'photo', at, lat: 1, lng: 1, photo: 0 },
+      { kind: 'photo', at, lat: 1, lng: 1, photo: 1.5 },
+      { kind: 'bag', at: 'nope', lat: 1, lng: 1 },
+      { kind: 'report', at, lat: 1, lng: 1, report_id: 'r' },
+    ]).map((node) => node.kind)).toEqual(['photo', 'report']);
+    expect(parseSweepNodes(null)).toEqual([]);
+  });
+});
