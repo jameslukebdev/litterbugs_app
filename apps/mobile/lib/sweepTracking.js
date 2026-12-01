@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
@@ -54,6 +55,7 @@ export async function startSweep({ startPhoto }) {
       ? 'Allow location for Litterbugs in Settings to record your route.'
       : 'Allow location for Litterbugs to record your route.');
   }
+  await allowSweepNotification();
   const now = Date.now();
   await writeActiveSweep({ startedAt: now, points: [], bags: 0, photos: startPhoto ? [{ uri: startPhoto, at: now }] : [] });
   try {
@@ -75,6 +77,18 @@ export async function startSweep({ startPhoto }) {
       killServiceOnDestroy: false,
     },
   });
+}
+
+/**
+ * Android 13+ hides the "Sweep in progress" notification unless notifications are allowed, so ask
+ * once when a sweep starts. Recording works either way; this only makes the notification visible.
+ */
+async function allowSweepNotification() {
+  if (Platform.OS !== 'android') return;
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (!current.granted && current.canAskAgain !== false) await Notifications.requestPermissionsAsync();
+  } catch { /* Not available: recording carries on without the visible notice. */ }
 }
 
 export async function updateActiveSweep(change) {
@@ -101,6 +115,7 @@ export async function finishSweep() {
 export async function resumeSweep() {
   const sweep = await updateActiveSweep({ finishedAt: null });
   if (sweep) {
+    await allowSweepNotification();
     await Location.startLocationUpdatesAsync(SWEEP_TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       activityType: Location.ActivityType.Fitness,

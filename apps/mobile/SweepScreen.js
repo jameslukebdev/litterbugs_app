@@ -234,7 +234,10 @@ function Sweeping({ sweep, now, insets, onBag, onPhoto, onFinish, onCleanReport 
     .sort((a, b) => a.metres - b.metres)[0]?.report : null;
 
   useEffect(() => {
-    if (last) mapRef.current?.animateCamera?.({ center: { latitude: last.latitude, longitude: last.longitude } }, { duration: 600 });
+    if (!last) return;
+    const center = { latitude: last.latitude, longitude: last.longitude };
+    // Android's map opens zoomed out when the sweep starts before the first fix, so zoom in to street level.
+    mapRef.current?.animateCamera?.(Platform.OS === 'android' ? { center, zoom: 17 } : { center }, { duration: 600 });
   }, [last]);
 
   return (
