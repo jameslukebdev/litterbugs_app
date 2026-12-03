@@ -1,3 +1,4 @@
+import { withSearchTowns } from '@litterbugs/report-contract';
 import { withCompletedRewards } from './completedRewards';
 import { supabase } from './supabase';
 import { collectReportMatches } from './collectReportMatches';
@@ -40,7 +41,8 @@ export async function loadDiscoveryReports({ area, filters, searchPlace, blocked
         const { data, error: reportsError } = await query.order('created_at', { ascending: false }).order('id').range(offset, offset + pageSize - 1).abortSignal(signal);
         if (signal?.aborted) throw new Error('Obsolete discovery request');
         if (reportsError) throw reportsError;
-        return withCompletedRewards(data || []);
+        const rows = await withCompletedRewards(data || []);
+        return filters.query.trim() ? withSearchTowns(supabase, rows, signal) : rows;
       };
       const accepts = within => report => !blocked.has(report.user_id) && matchesReportFilters(report, filters, area, favoriteIds, hiddenIds) && matchesGeography(report, within, searchPlace);
       const identity = !filters.favoritesOnly && filters.visibility !== 'hidden' ? report => report.cleanup_site_id || report.id : undefined;

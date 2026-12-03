@@ -230,7 +230,7 @@ it('combines status, reward, severity, text, and radius independently', async ()
     { ...report, id: 'low', title: 'Low bottles', severity: 'Low' },
     { ...report, id: 'unfunded', title: 'Unfunded bottles', funded_amount_cents: 0 },
     { ...report, id: 'far', title: 'Far bottles', latitude: 40 },
-    { ...report, id: 'other', title: 'Cans' },
+    { ...report, id: 'other', title: 'Cans', litter_types: ['Cans'] },
   ]} mapCenter={{ latitude: 36.21, longitude: -81.67 }} open onToggle={vi.fn()} onSelect={vi.fn()} onDiscoveryFiltersChange={onDiscoveryFiltersChange} />);
   fireEvent.click(screen.getByRole('button', { name: 'Search and filters' }));
   const group = (name: string) => within(screen.getByRole('group', { name }));

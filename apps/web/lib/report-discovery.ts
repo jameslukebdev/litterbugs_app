@@ -1,4 +1,4 @@
-import { getDistanceMiles, hasReportCoordinates, type Coordinates, type Database, type MappableReport, type Report } from '@litterbugs/report-contract';
+import { matchesCleanupSearch, parseCleanupSearch, withSearchTowns, getDistanceMiles, hasReportCoordinates, type SearchReport, type Coordinates, type Database, type MappableReport, type Report } from '@litterbugs/report-contract';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { inBoundary, type BoundaryGeometry } from '@/lib/place-geography';
 import { withCompletedRewards, reportRewardCents } from '@/lib/cleanup-reward';
@@ -12,6 +12,7 @@ export type DiscoveryFilters = {
   severity: 'all' | 'low' | 'medium' | 'high';
   radius: 0 | 5 | 25 | 50;
   query: string;
+  searchOrigin?: string;
   scope: 'all' | 'favorites' | 'hidden';
 };
 export const DEFAULT_DISCOVERY_FILTERS: DiscoveryFilters = { status: 'all', funding: 'all', severity: 'all', radius: 0, query: '', scope: 'all' };
@@ -19,7 +20,13 @@ export type DiscoveryArea = Coordinates & { north: number; south: number; west: 
 export const DISCOVERY_LIMIT = 1000;
 const EMPTY_IDS = new Set<string>();
 
-export function matchesDiscovery(report: MappableReport, filters: DiscoveryFilters, center?: Coordinates | null, favorites: ReadonlySet<string> = EMPTY_IDS, hidden: ReadonlySet<string> = EMPTY_IDS, geometry?: BoundaryGeometry) {
+export function readSearchOrigin(value?: string) {
+  if (!value || !/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(value)) return null;
+  const [latitude,longitude] = value.split(',').map(Number);
+  return Math.abs(latitude)<=90 && Math.abs(longitude)<=180 ? {latitude,longitude} : null;
+}
+
+export function matchesDiscovery(report: MappableReport | SearchReport, filters: DiscoveryFilters, center?: Coordinates | null, favorites: ReadonlySet<string> = EMPTY_IDS, hidden: ReadonlySet<string> = EMPTY_IDS, geometry?: BoundaryGeometry) {
   if (geometry && !inBoundary(report, geometry)) return false;
   if (filters.scope === 'hidden' ? !hidden.has(report.id) : hidden.has(report.id)) return false;
   if (filters.scope === 'favorites' && !favorites.has(report.id)) return false;
@@ -29,8 +36,7 @@ export function matchesDiscovery(report: MappableReport, filters: DiscoveryFilte
   if (filters.funding === 'funded' && !((reportRewardCents(report) ?? 0) > 0)) return false;
   if (filters.funding === 'volunteer' && (reportRewardCents(report) == null || (reportRewardCents(report) ?? 0) > 0)) return false;
   if (filters.severity !== 'all' && report.severity?.toLowerCase() !== filters.severity) return false;
-  const text = [report.title, report.notes_other, ...(report.notes_presets ?? [])].filter(Boolean).join(' ').toLowerCase();
-  if (filters.query.trim() && !text.includes(filters.query.trim().toLowerCase())) return false;
+  if (filters.query.trim() && !matchesCleanupSearch(report, parseCleanupSearch(filters.query),readSearchOrigin(filters.searchOrigin))) return false;
   if (filters.radius) {
     const distance = center ? getDistanceMiles(center, report) : NaN;
     if (!Number.isFinite(distance) || distance > filters.radius) return false;
@@ -76,7 +82,8 @@ export async function loadDiscoveryReports(client: SupabaseClient<Database>, { f
     const { data, error } = await (signal ? page.abortSignal(signal) : page);
     if (signal?.aborted) throw new Error('Obsolete report search');
     if (error) throw error;
-    return withCompletedRewards(client, data ?? []);
+    const rows = await withCompletedRewards(client, data ?? []);
+    return filters.query.trim() ? withSearchTowns(client, rows, signal) : rows;
   }, report => hasReportCoordinates(report) && matchesDiscovery(report, filters, area, favorites, hidden, geometry), limit, 500, filters.scope === 'all' ? row => row.cleanup_site_id ?? row.id : undefined);
   const reports = await withContributorCredits(result.reports.filter(hasReportCoordinates), loadContributorCredits);
   if (signal?.aborted) throw new Error('Obsolete report search');

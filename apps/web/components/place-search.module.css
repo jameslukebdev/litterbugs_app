@@ -1,1 +1,6 @@
 .attribution { display: block; width: 120px; height: 14px; margin: 8px 14px 12px auto; }
+
+@media (min-width: 701px) {
+  :global(.place-search) .mixed { width: max(100%, 360px); max-width: min(480px, 80vw); }
+}
+.mixed :global([role='option']) > img { flex: none; object-fit: contain; }
