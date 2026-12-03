@@ -1,3 +1,4 @@
+import { cleanupSize } from '@litterbugs/report-contract';
 import {
   ActivityIndicator,
   Image,
@@ -63,7 +64,7 @@ export default function ReportShareSheet({
   const title = report?.title?.trim() || 'Litter Report';
   const litterType = report?.litter_types?.[0] || report?.types || null;
   const details = [
-    report?.severity ? `${report.severity} severity` : null,
+    report?.severity ? `Size: ${cleanupSize(report.severity).label}` : null,
     litterType,
   ].filter(Boolean).join(' · ');
   const busy = Boolean(busyAction);

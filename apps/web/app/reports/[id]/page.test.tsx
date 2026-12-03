@@ -31,6 +31,12 @@ const report = {
   canonicalUrl: 'https://litterbugs.app/reports/report-id', severity: 'Low', notes: null,
 } satisfies PublicReportShareModel;
 describe('public shared report funding copy', () => {
+  it('shows a Crew estimate and Truck for a heavy report stored with lowercase size', async () => {
+    loadReport.mockResolvedValue({ ...report, severity: 'high', litterTypes: ['Tires'] });
+    render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
+    const panel = screen.getByRole('region', { name: 'What to expect' });
+    for (const fact of ['Crew', '2+ hrs', '3+', '6+', 'Truck']) expect(panel.textContent).toContain(fact);
+  });
   it('includes donor names and amounts in the initial report HTML', async () => {
     loadReport.mockResolvedValue({ ...report, contributorCredit: {
       report_id: report.id, names: ['Website Donor'], anonymous_count: 0,
@@ -166,6 +172,7 @@ it('keeps an expired report readable without advertising current cleanup, fundin
   loadReport.mockResolvedValue({ ...report, state: 'expired', expiredDate: '2026-10-01T12:00:00Z', fundingEligible: true, rewardCents: 1000, community: { slug: 'us-nc-boone', path: '/communities/us/nc/boone', name: 'Boone' }, place: { locality: 'Boone', region: 'North Carolina', countryCode: 'US' } });
   render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   expect(screen.getByText('Report expired')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'What to expect' })).toBeNull();
   expect(screen.getByText(/A cleanup has not been confirmed/)).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Find a current cleanup' }).getAttribute('href')).toBe('/reports');
   for (const name of ['Fund', 'Clean', 'Open in Litterbugs', 'Find a cleanup near here']) expect(screen.queryByRole('link', { name })).toBeNull();
@@ -180,7 +187,7 @@ it('renders the actual evidence and history of a photo-less expired report in se
   const html = renderToStaticMarkup(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   expect(html).toContain('The report identified Bottles, Cans, Paper products, and Plastic bags.');
   expect(html).toContain('Recorded details: Scattered; Broken glass.');
-  expect(html).toContain('The reported priority was medium.');
+  expect(html).toContain('Reported as a Pair cleanup: about 1 hour for 2 people.');
   expect(html).toContain('Its active reporting period ended on October 16, 2026.');
   expect(html).toContain('A cleanup has not been confirmed.');
   expect(html).toContain('Report expired');

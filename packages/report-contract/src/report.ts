@@ -3,7 +3,7 @@ import type { Report, ReportInsert, ReportUpdate } from './database.types';
 export const REPORT_STEPS = [
   'Photos',
   'Type of litter',
-  'Severity',
+  'Size',
   'Site conditions',
   'Review',
 ] as const;
@@ -52,6 +52,30 @@ export const NOTE_OPTIONS = [
 export const SEVERITY_LEVELS = ['Low', 'Medium', 'High'] as const;
 
 export type Severity = (typeof SEVERITY_LEVELS)[number];
+export const CLEANUP_SIZES = {
+  Low: { level: 'Low', name: 'Solo', icon: 'person-outline', time: '~20 min', spokenTime: 'about 20 minutes', range: 'under 30 min', people: '1', bags: '1–2' },
+  Medium: { level: 'Medium', name: 'Pair', icon: 'people-outline', time: '~1 hr', spokenTime: 'about 1 hour', range: '30 min–2 hrs', people: '2', bags: '3–5' },
+  High: { level: 'High', name: 'Crew', icon: 'people', time: '2+ hrs', spokenTime: '2 or more hours', range: '2 hrs or more', people: '3+', bags: '6+' },
+} as const;
+
+export function cleanupSize(severity?: string | null) {
+  const level = SEVERITY_LEVELS.find(value => value.toLowerCase() === severity?.trim().toLowerCase()) ?? 'Medium';
+  const size = CLEANUP_SIZES[level];
+  const peopleLabel = size.people + (size.people === '1' ? ' person' : ' people');
+  const label = size.name + ' · ' + size.time;
+  const accessibleLabel = size.name + ': ' + size.spokenTime + ', ' + peopleLabel.replace('+', ' or more')
+    + ', ' + size.bags.replace('–', ' to ').replace('+', ' or more') + ' bags';
+  return { ...size, peopleLabel, label, accessibleLabel };
+}
+
+export const HEAVY_LITTER = ['Furniture', 'Tires', 'Construction debris'] as const;
+export function heavyLitterTypes(types?: readonly string[] | null) {
+  return HEAVY_LITTER.filter(item => types?.some(type => type.trim().toLowerCase() === item.toLowerCase()));
+}
+export function needsTruck(report: { litter_types?: readonly string[] | null }) {
+  return heavyLitterTypes(report.litter_types).length > 0;
+}
+
 export type Coordinates = { latitude: number; longitude: number };
 export type MappableReport = Report & { latitude: number; longitude: number; completedRewardCents?: number | null };
 
@@ -88,7 +112,7 @@ export function validateReportDraft(draft: ReportDraft): ReportDraftErrors {
     errors.types = 'Select at least one litter type to continue.';
   }
   if (!draft.severity) {
-    errors.severity = 'Choose a severity level to continue.';
+    errors.severity = 'Choose a cleanup size to continue.';
   }
   if (draft.title.trim().length > MAX_REPORT_TITLE_LENGTH) {
     errors.title = `Use ${MAX_REPORT_TITLE_LENGTH} characters or fewer.`;

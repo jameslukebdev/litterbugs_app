@@ -106,7 +106,7 @@ export default function ReportWizardModal(props) {
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Image source={require('../assets/bugs/dragonfly.png')} style={{ width: 30, height: 30 }} resizeMode="contain" accessible={false} />
                 <Text style={styles.wizardHeaderTitle} accessibilityRole="header">
-                  {['Add photos', 'Type of litter', 'Severity', 'Site conditions', isEditing ? 'Review changes' : 'Review report'][reportStep] || 'Report litter'}
+                  {['Add photos', 'Type of litter', 'Size', 'Site conditions', isEditing ? 'Review changes' : 'Review report'][reportStep] || 'Report litter'}
                 </Text>
                 {reportStep === 3 ? <Text style={styles.optionalStepLabel}>Optional</Text> : null}
 

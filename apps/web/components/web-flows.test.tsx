@@ -84,8 +84,8 @@ describe('web product boundaries', () => {
     expect(screen.getByText('Step 3 of 5')).toBeTruthy();
     const severityNext = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
     expect(severityNext.disabled).toBe(true);
-    expect(screen.getByText('A noticeable buildup')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Medium/ }));
+    expect(screen.getByRole('button', { name: /Pair: about 1 hour, 2 people, 3 to 5 bags/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Pair:/ }));
     fireEvent.click(severityNext);
     expect(screen.getByText('Step 4 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
@@ -207,4 +207,18 @@ it('retains the review stage, photos, title and custom funding choice while chan
   expect((screen.getByLabelText('Starting contribution amount ($)') as HTMLInputElement).value).toBe('12.34');
   fireEvent.click(screen.getByRole('button', { name: 'Submit report' }));
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [photo], title: 'Country road' }), 1234);
+});
+
+it('suggests Crew for tires and preserves an explicit Pair choice on returning to Size', async () => {
+  render(<ReportWizard initialDraft={{ ...EMPTY_REPORT_DRAFT, selectedTypes: ['Tires'] }}
+    isEditing existingPhotoUrls={['https://example.test/photo.jpg']} onClose={vi.fn()} onSubmit={vi.fn()} />);
+  const next = () => fireEvent.click(screen.getByRole('button', { name: /next/i }));
+  next(); next();
+  const crew = await screen.findByRole('button', { name: /^Crew:/ });
+  expect(crew.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('Tires · Truck')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Pair:/ }));
+  next();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('button', { name: /^Pair:/ }).getAttribute('aria-pressed')).toBe('true');
 });

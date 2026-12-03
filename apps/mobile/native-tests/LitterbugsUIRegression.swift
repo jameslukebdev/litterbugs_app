@@ -308,7 +308,7 @@ final class LitterbugsUIRegression: XCTestCase {
         waitForHittable(next); next.tap()
         element("Cans litter type").tap()
         next.tap()
-        let severity = element("Low severity")
+        let severity = element("Solo: about 20 minutes, 1 person, 1 to 2 bags")
         for _ in 0..<5 {
             if severity.isHittable { break }
             app.scrollViews.firstMatch.swipeUp(velocity: .slow)

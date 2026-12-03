@@ -1,46 +1,41 @@
+import { cleanupSize } from '@litterbugs/report-contract';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyState } from './components/ui';
 import { colors } from './lib/theme';
 
 // Website member page rows: a title, then a severity dot with plain words. No thumbnail.
-const SEVERITY_DOT = { low: colors.severityLow, medium: colors.severityMedium, high: colors.severityHigh };
-const severityLabel = (severity) => {
-  const value = String(severity || '').toLowerCase();
-  return SEVERITY_DOT[value] ? value.charAt(0).toUpperCase() + value.slice(1) : null;
-};
-
+const SEVERITY_DOT = { Low: colors.severityLow, Medium: colors.severityMedium, High: colors.severityHigh };
 export default function ProfileReportList({ reports, onReportPress, emptyTitle = "No active reports", emptyText = "Active reports will appear here." }) {
   if (!reports?.length) {
     return <EmptyState bug="ladybug" title={emptyTitle} text={emptyText} />;
   }
 
-  return reports.map((report, index) => (
-    <TouchableOpacity
-      key={report.id}
-      style={[styles.row, index > 0 && styles.divider]}
-      onPress={() => onReportPress?.(report)}
-      activeOpacity={0.72}
-      accessibilityRole="button"
-      accessibilityLabel={`Open ${report.title || 'litter report'}`}
-    >
-      <View style={styles.copy}>
-        <Text style={styles.title} numberOfLines={2}>{report.title || 'Litter Report'}</Text>
-        <View style={styles.meta}>
-          {severityLabel(report.severity) ? (
-            <>
-              <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[String(report.severity).toLowerCase()] }]} />
-              <Text style={styles.severity}>{severityLabel(report.severity)}</Text>
-            </>
-          ) : null}
-          {report.created_at ? (
-            <Text style={styles.date}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
-          ) : null}
+  return reports.map((report, index) => {
+    const size = cleanupSize(report.severity);
+    return (
+      <TouchableOpacity
+        key={report.id}
+        style={[styles.row, index > 0 && styles.divider]}
+        onPress={() => onReportPress?.(report)}
+        activeOpacity={0.72}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${report.title || 'litter report'}, ${size.accessibleLabel}`}
+      >
+        <View style={styles.copy}>
+          <Text style={styles.title} numberOfLines={2}>{report.title || 'Litter Report'}</Text>
+          <View style={styles.meta}>
+            <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[size.level] }]} />
+            <Text style={styles.severity}>{size.label}</Text>
+            {report.created_at ? (
+              <Text style={styles.date}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
+            ) : null}
+          </View>
         </View>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
-    </TouchableOpacity>
-  ));
+        <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
+      </TouchableOpacity>
+    );
+  });
 }
 
 const styles = StyleSheet.create({

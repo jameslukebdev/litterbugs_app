@@ -184,7 +184,7 @@ export function ReportCards({
               reward={reward}
               funded={funded}
               summary={[showLocation ? report.localityLabel : null, (report.litterTypes.length > 2 ? `${report.litterTypes.slice(0, 2).join(' · ')} +${report.litterTypes.length - 2}` : report.litterTypes.join(' · ')) || 'General litter'].filter(Boolean).join(' · ')}
-              severity={report.severity ?? 'Medium'}
+              severity={report.severity ?? 'Medium'} litterTypes={report.litterTypes}
               timing={timing}
             />
           </Link>

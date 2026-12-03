@@ -1,3 +1,5 @@
+import { cleanupSize, needsTruck } from '@litterbugs/report-contract';
+import { TruckTag } from './CleanupSize';
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CompactRankBadge from '../CompactRankBadge';
@@ -48,8 +50,8 @@ function getLitterSummary(report) {
 
 
 export default function ReportCardDetails({ report, distance, onPress, selected = false, options, preview = false, actions = null }) {
-  const severity = { label: String(report?.severity || 'medium') };
-  const normalizedSeverity = severity.label.charAt(0).toUpperCase() + severity.label.slice(1).toLowerCase();
+  const size = cleanupSize(report?.severity);
+  const truck = needsTruck(report);
   const presentation = reportPresentation(report);
   const completed = report?.cleanup_state === 'completed';
   const reporter = report.reporter?.display_name?.trim() || (report.reporter?.username ? `@${report.reporter.username}` : 'Reporter unavailable');
@@ -67,7 +69,9 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
   ].filter(Boolean).join(' · ');
   const accessibilityLabel = [
     report?.title || 'Litter report',
-    completed ? 'Cleanup complete' : `${severity.label} severity`,
+    completed && funding !== 'Cleanup complete' ? 'Cleanup complete' : null,
+    size.accessibleLabel,
+    truck ? 'Truck' : null,
     funding,
     metadata,
     getLitterSummary(report),
@@ -102,8 +106,9 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
             {actions}
             <View style={[styles.websiteMeta, completed && styles.completedDivider]}>
               <View style={styles.websiteSeverity}>
-                <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[normalizedSeverity] || SEVERITY_DOT.Medium }]} />
-                <Text style={styles.websiteSeverityText}>{normalizedSeverity}</Text>
+                <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[size.level] }]} />
+                <Text style={styles.websiteSeverityText} numberOfLines={1}>{size.label}</Text>
+                {truck && <TruckTag />}
               </View>
               {completed ? <Text style={styles.websiteMetaText}>Cleanup complete</Text> : report?.created_at ? <Text style={styles.websiteMetaText}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text> : null}
             </View>
@@ -163,9 +168,9 @@ const styles = StyleSheet.create({
   websiteSummary: { marginTop: 4, color: colors.muted, fontSize: 13, lineHeight: 18 },
   completedDivider: { borderTopColor: colors.doneSoft },
   websiteMeta: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.mist, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  websiteSeverity: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  websiteSeverity: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   severityDot: { width: 8, height: 8, borderRadius: 4 },
-  websiteSeverityText: { color: colors.body, fontSize: 12, fontWeight: '700' },
+  websiteSeverityText: { flexShrink: 1, color: colors.body, fontSize: 12, fontWeight: '700' },
   websiteMetaText: { color: colors.muted, fontSize: 12 },
   websiteReporter: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.mist, flexDirection: 'row', alignItems: 'center', gap: 9 },
   reporterMenuSlot: { width: 44, height: 44 },

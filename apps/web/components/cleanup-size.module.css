@@ -1,0 +1,16 @@
+.panel { --edge: #f2a93b; --fill: #fffaf0; --ink: #7a4a00; box-sizing: border-box; width: 100%; min-width: 0; margin-block: 12px; padding: 12px; border: 1px solid var(--edge); border-radius: 14px; color: var(--ink); background: var(--fill); }
+.panel[data-size="Low"] { --edge: #9fd17a; --fill: #f4faef; --ink: #2f6b3a; }
+.panel[data-size="High"] { --edge: #ed3f48; --fill: #fff8f8; --ink: #a8323b; }
+.top, .top strong, .truck, .inlineFacts, .inlineFacts > span, .tiles > span { display: flex; align-items: center; }
+.top { justify-content: space-between; gap: 8px; }
+.top strong { gap: 7px; font-size: 16px; }
+.top strong svg { width: 21px; height: 21px; }
+.truck { display: inline-flex; align-self: center; width: fit-content; gap: 4px; padding: 2px 7px; border-radius: 999px; color: #94313a; background: #ffe6e7; font-size: 12px; font-weight: 700; }
+.truck svg, .inlineFacts svg, .tiles svg { flex: none; width: 15px; height: 15px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
+.tiles > span { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 8px 3px; border-radius: 8px; background: #ffffffcf; color: #383540; font-size: 13px; font-weight: 650; }
+.inlineFacts { flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 13px; font-weight: 500; }
+.inlineFacts > span { gap: 4px; }
+
+.tiles b { font-size: 15px; }
+.tiles small { font-size: 11px; font-weight: 600; color: #686477; }

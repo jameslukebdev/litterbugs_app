@@ -1,3 +1,4 @@
+import { cleanupSize, SEVERITY_LEVELS } from '@litterbugs/report-contract';
 import { loadDiscoveryReports } from '../lib/discoveryReports';
 import { useProfile } from '../lib/profile';
 import { mapLimitMessage } from '../lib/mapWorkBudget';
@@ -30,7 +31,7 @@ import { colors, fonts } from '../lib/theme';
 const groups = [
   ['status', 'Cleanup status', [['all', 'All'], ['available', 'Needs a cleanup', 'ladybug'], ['progress', 'Being cleaned', 'cocoon'], ['completed', 'Cleaned up', 'flower']]],
   ['funding', 'Cleanup fund', [['all', 'Any'], ['funded', 'Has a fund', 'bee'], ['volunteer', 'Volunteer']]],
-  ['severity', 'Priority', [['all', 'All'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]],
+  ['severity', 'Size', [['all', 'All'], ...SEVERITY_LEVELS.map(level => [level.toLowerCase(), cleanupSize(level).name])]],
   ['radius', 'Distance from map center', [[0, 'Any'], [5, '5 mi'], [25, '25 mi'], [50, '50 mi']]],
   ['visibility', 'Hidden reports', [['visible', 'Visible'], ['hidden', 'Hidden']]],
   ['favoritesOnly', 'Favorites', [[false, 'All reports'], [true, 'Favorites only']]],
@@ -85,7 +86,7 @@ export default function ReportFilters({ map = false }) {
     .filter(([key]) => filters[key] !== DEFAULT_REPORT_FILTERS[key])
     .map(([key, , options]) => {
       const valueLabel = options.find(([value]) => value === filters[key])?.[1];
-      return { key, label: key === 'severity' ? `${valueLabel} priority` : key === 'radius' ? `Within ${valueLabel}` : valueLabel };
+      return { key, label: key === 'radius' ? `Within ${valueLabel}` : valueLabel };
     });
   if (filters.query.trim()) activeFilters.push({ key: 'query', label: `“${filters.query.trim()}”` });
   const count = activeFilters.length;
@@ -97,7 +98,7 @@ export default function ReportFilters({ map = false }) {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={count ? `Filters, ${count} active` : 'Filters'}
-          accessibilityHint="Choose cleanup status, reward, distance, severity, and report keywords"
+          accessibilityHint="Choose cleanup status, reward, distance, size, and report keywords"
           onPress={() => { setDraft({ ...filters }); lastShown.current = null; setOpen(true); }}
           style={[styles.filterButton, count > 0 && styles.selected]}
         >
@@ -181,6 +182,7 @@ export default function ReportFilters({ map = false }) {
                           accessibilityState={{ checked: selected }}
                           style={[styles.choice, selected && styles.choiceSelected]}
                           onPress={() => setDraft(current => ({ ...current, [key]: value }))}>
+                          {key === 'severity' && value !== 'all' && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors['severity' + cleanupSize(value).level] }} />}
                           {bug ? <BrandBug kind={bug} size={17} active={selected} /> : null}
                           <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{text}</Text>
                         </TouchableOpacity>

@@ -35,7 +35,7 @@ it('presents a photo-less expired report as factual history while keeping its ou
     reportDate: '2026-09-16T01:24:37Z', expiredDate: '2026-10-16T01:24:37Z', beforePhotoUrl: null };
   expect(publicReportSearchTitle(archived)).toBe('Sand trash – past report');
   expect(publicReportSummary(archived)).toBe('Litter report recorded on September 16, 2026.');
-  expect(publicReportOriginalSummary(archived)).toBe('The report identified Cans and Bottles. Recorded details: Scattered. The reported priority was medium.');
+  expect(publicReportOriginalSummary(archived)).toBe('The report identified Cans and Bottles. Recorded details: Scattered. Reported as a Pair cleanup: about 1 hour for 2 people.');
   expect(publicReportHistorySummary(archived)).toBe('The original report was submitted on September 16, 2026. Its active reporting period ended on October 16, 2026. A cleanup has not been confirmed.');
   expect(publicReportSearchDescription(archived)).toContain('cans and bottles');
   expect(publicReportSearchDescription(archived)).toContain('A cleanup has not been confirmed.');

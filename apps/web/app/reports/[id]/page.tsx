@@ -1,3 +1,4 @@
+import { CleanupSizePanel } from '@/components/cleanup-size';
 import { ReportDetailFields } from '@/components/report-detail-fields';
 import { reportMapHref } from '@/lib/report-links';
 import type { Metadata } from 'next';
@@ -175,11 +176,11 @@ export default async function SharedReportPage({ params }: Props) {
               {report.address ? null : localCommunityHref ? <Link href={localCommunityHref}>{report.generalLocation}</Link> : report.place ? <span>{report.generalLocation}</span> : null}
               {completed && report.cleanerName ? <span>Cleaned by {report.cleanerId ? <Link href={`/members/${report.cleanerId}`}>{report.cleanerName}</Link> : report.cleanerName}</span> : null}
               {completed && report.completionDate ? <span>Cleaned <time dateTime={report.completionDate}>{formatDate(report.completionDate)}</time></span> : null}
-              {!completed && !expired && report.severity ? <span>{report.severity} priority</span> : null}
               {!completed ? reportedOn : null}
               {expired && report.expiredDate && formatDate(report.expiredDate) ? <span>Expired <time dateTime={report.expiredDate}>{formatDate(report.expiredDate)}</time></span> : null}
             </p>
             {report.address && <p className={styles.heroAddress}><FiMapPin aria-hidden="true" />Near {report.address.line}</p>}
+            {!completed && !expired && <CleanupSizePanel severity={report.severity} litterTypes={report.litterTypes} />}
             <ReportFacts report={report} />
             {!completed && !inProgress && !expired && (funded
               ? <p className={styles.fund}><img src="/brand/bugs/bee.png" alt="" aria-hidden="true" width={18} height={18} />${(report.rewardCents! / 100).toFixed(2)} in its cleanup fund</p>

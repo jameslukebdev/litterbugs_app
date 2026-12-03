@@ -1,4 +1,5 @@
 'use client';
+import { cleanupSize } from '@litterbugs/report-contract';
 import { useEffect, useState } from 'react';
 import { FiChevronRight } from 'react-icons/fi';
 import type { Report } from '@litterbugs/report-contract';
@@ -60,7 +61,7 @@ export function MemberReports({ profileId }: { profileId: string }) {
     <div className={styles.stage}>
       <div className={styles.results} data-switching={switching || undefined} inert={switching} aria-hidden={switching || undefined} aria-busy={loading}>
         {displayed?.rows.map(report => <a key={report.id} className={styles.report} href={`/map?report=${encodeURIComponent(report.id)}`}>
-          <span><strong>{report.title || 'Litter report'}</strong><small>{report.severity} severity</small></span>
+          <span><strong>{report.title || 'Litter report'}</strong><small aria-label={cleanupSize(report.severity).accessibleLabel}>{cleanupSize(report.severity).label}</small></span>
           <FiChevronRight aria-hidden="true" />
         </a>)}
         {displayed && !displayed.rows.length && <p className="member-empty">No {displayed.view} reports</p>}

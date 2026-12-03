@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cleanupSize, needsTruck,
   EMPTY_REPORT_DRAFT,
   getDistanceMiles,
   hasReportCoordinates,
@@ -14,7 +15,7 @@ describe('report contract', () => {
   it('requires a litter type and severity just like mobile', () => {
     expect(validateReportDraft(EMPTY_REPORT_DRAFT)).toEqual({
       types: 'Select at least one litter type to continue.',
-      severity: 'Choose a severity level to continue.',
+      severity: 'Choose a cleanup size to continue.',
     });
   });
 
@@ -65,4 +66,17 @@ describe('report contract', () => {
     expect(hasReportCoordinates({ ...report, latitude: null })).toBe(false);
     expect(hasReportCoordinates({ ...report, longitude: null })).toBe(false);
   });
+});
+
+it('maps stored sizes case-insensitively and defaults unknown reports to Pair', () => {
+  expect(cleanupSize('Low').label).toBe('Solo · ~20 min');
+  expect(cleanupSize('high').label).toBe('Crew · 2+ hrs');
+  expect(cleanupSize(null).accessibleLabel).toBe('Pair: about 1 hour, 2 people, 3 to 5 bags');
+  expect(cleanupSize('unknown').level).toBe('Medium');
+});
+
+it('identifies a truck from the litter types independently of cleanup size', () => {
+  for (const item of ['Furniture', 'Tires', 'Construction debris']) expect(needsTruck({ litter_types: ['Bottles', item] })).toBe(true);
+  expect(needsTruck({ litter_types: ['Vehicular debris'] })).toBe(false);
+  expect(needsTruck({})).toBe(false);
 });

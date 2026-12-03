@@ -1,5 +1,6 @@
 'use client';
 
+import { cleanupSize } from '@litterbugs/report-contract';
 import { SweepMapPins } from '@/components/sweep-map-pins';
 import { SWEEP_MAX_DRAWN_POINTS, drawnRouteMetres, sweepFormPath, sweepMiles, type MapSweep } from '@/lib/sweeps';
 
@@ -1319,7 +1320,7 @@ export function MapExperience({
     title: editingReport.title ?? '',
     selectedTypes: editingReport.litter_types ?? [],
     types: editingReport.types ?? '',
-    severity: editingReport.severity === 'Low' || editingReport.severity === 'Medium' || editingReport.severity === 'High' ? editingReport.severity : '',
+    severity: editingReport.severity ? cleanupSize(editingReport.severity).level : '',
     selectedNotes: editingReport.notes_presets ?? [],
     notes: editingReport.notes_other ?? '',
   } : EMPTY_REPORT_DRAFT;

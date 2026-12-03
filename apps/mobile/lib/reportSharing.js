@@ -1,3 +1,4 @@
+import { cleanupSize } from '@litterbugs/report-contract';
 const PUBLIC_REPORT_BASE_URL = 'https://litterbugs.app/reports';
 export const LITTERBUGS_META_APP_ID = '1477683410862512';
 const REPORT_SHARE_IMAGE_MIME_TYPE = 'image/png';
@@ -234,7 +235,7 @@ export function formatReportShareMessage(model, { includeUrl = true } = {}) {
         ? `“${model.title}” has a $${(model.rewardCents / 100).toFixed(2)} cleanup reward. See the report for details.`
         : `“${model.title}” needs a volunteer cleanup.`,
       `Location: ${model.generalLocation}`,
-      model.severity ? `Severity: ${model.severity}` : null,
+      model.severity ? `Size: ${cleanupSize(model.severity).label}` : null,
       model.reportNotes ? `Details: ${model.reportNotes}` : null,
     ];
 
