@@ -1,8 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { IoCloseOutline, IoSearchOutline } from 'react-icons/io5';
+import { createClient } from '@/lib/supabase/client';
+import { realUserId } from '@/lib/report-access';
+import { reportPreferenceSync } from '@/lib/synced-report-preferences';
 import { PlaceSearch } from './place-search';
 import type { SearchPlace } from '@/lib/place-geography';
 import styles from './header-area-search.module.css';
@@ -18,6 +21,19 @@ export function HeaderAreaSearch({ open, onOpenChange, label }: { label?: string
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const [preferences,setPreferences] = useState<{owner:string; hidden:Set<string>} | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    const client = createClient();
+    const { data } = client.auth.onAuthStateChange((_event,session) => {
+      const owner = realUserId(session?.user) ?? 'guest';
+      void reportPreferenceSync.load(owner).then(value => {
+        if (live) setPreferences({owner, hidden:new Set(value.preferences.hidden)});
+      }).catch(() => {});
+    });
+    return () => { live = false; data.subscription.unsubscribe(); };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     root.current?.querySelector('input')?.focus();
@@ -36,10 +52,17 @@ export function HeaderAreaSearch({ open, onOpenChange, label }: { label?: string
     onKeyDown={event => {
       if (event.key === 'Escape' && (event.target as HTMLElement).getAttribute('aria-expanded') !== 'true') { event.preventDefault(); close(); }
     }}>
-    <button ref={trigger} type="button" className={label ? styles.inlineTrigger : styles.trigger} aria-label={label || "Search your area"} title={label || "Search your area"} aria-expanded={open} aria-controls={id}
+    <button ref={trigger} type="button" className={label ? styles.inlineTrigger : styles.trigger} aria-label={label || "Search reports or places"} title={label || "Search reports or places"} aria-expanded={open} aria-controls={id}
       onClick={() => onOpenChange(!open)}><IoSearchOutline aria-hidden="true" />{label}</button>
-    {open && <div id={id} className={styles.panel} role="region" aria-label="Search your area">
-      <PlaceSearch selected={null} onSelect={place => { onOpenChange(false); router.push(mapDestination(place)); }} onClear={() => {}} />
+    {open && <div id={id} className={styles.panel} role="region" aria-label="Map search">
+      <PlaceSearch selected={null} hidden={preferences?.hidden} owner={preferences?.owner}
+        onReport={id => { onOpenChange(false); router.push('/map?report='+encodeURIComponent(id)); }}
+        onQuery={(query, matches) => {
+          const params = new URLSearchParams({view:'map', browse:'1', q:query});
+          const first = matches[0];
+          if (first) { params.set('lat', String(first.latitude)); params.set('lng', String(first.longitude)); params.set('zoom', '12'); }
+          onOpenChange(false); router.push('/map?'+params);
+        }} onSelect={place => { onOpenChange(false); router.push(mapDestination(place)); }} onClear={() => {}} />
       <button type="button" className={styles.close} aria-label="Close area search" onClick={close}><IoCloseOutline aria-hidden="true" /></button>
     </div>}
   </div>;

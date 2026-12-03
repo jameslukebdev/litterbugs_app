@@ -10,6 +10,12 @@ const places = vi.hoisted(() => ({ search: vi.fn(), resolve: vi.fn(), push: vi.f
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: places.push }) }));
 vi.mock('next/image', () => ({ default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} /> }));
 vi.mock('@/components/public-account-action', () => ({ PublicAccountAction: () => <button>Sign in</button> }));
+vi.mock('@/lib/supabase/client', () => ({createClient: () => ({auth:{onAuthStateChange: () => ({data:{subscription:{unsubscribe:vi.fn()}}})}})}));
+vi.mock('@litterbugs/report-contract/use-search-reports', () => {
+  const reports = [{id:'sample-report', title:'Creek behind Circle K', latitude:36.2, longitude:-81.6,
+    searchTown:'Boone, NC', cleanup_plan:{hours:'1.5', haul:true}}];
+  return {useSearchReports: () => ({failed:false, reports, ready:async () => reports})};
+});
 vi.mock('@/lib/env', () => ({ getGoogleMapsKey: () => '' }));
 vi.mock('@/lib/location-suggestions', () => ({ createLocationSearch: () => ({ search: places.search, reset: () => {} }) }));
 beforeEach(() => {
@@ -50,7 +56,7 @@ describe('PublicSiteHeader', () => {
     expect(screen.getByRole('button', { name: 'Keep location' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Report litter' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Your profile' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Search your area' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Search reports or places' })).toBeNull();
   });
 
   it('opens the grouped mobile menu and closes it after choosing a destination', () => {
@@ -115,34 +121,34 @@ describe('PublicSiteHeader', () => {
     fireEvent.pointerDown(document.body);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(trigger);
-    fireEvent.blur(trigger, { relatedTarget: screen.getByRole('button', { name: 'Search your area' }) });
+    fireEvent.blur(trigger, { relatedTarget: screen.getByRole('button', { name: 'Search reports or places' }) });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('expands search in the header without a modal or scroll lock and suggests locations while typing', async () => {
     render(<PublicSiteHeader activePath="/" />);
-    const trigger = screen.getByRole('button', { name: 'Search your area' });
+    const trigger = screen.getByRole('button', { name: 'Search reports or places' });
     fireEvent.click(trigger);
-    const region = screen.getByRole('region', { name: 'Search your area' });
+    const region = screen.getByRole('region', { name: 'Map search' });
     const input = within(region).getByRole('combobox');
     expect(document.activeElement).toBe(input);
     expect(region.closest('header')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.body.style.overflow).toBe('');
     fireEvent.change(input, { target: { value: 'Boo' } });
-    expect(await screen.findByRole('option', { name: /Boone, NC/ })).toBeTruthy();
+    expect(await screen.findByText('City / town', {}, {timeout:3000})).toBeTruthy();
     expect(places.search).toHaveBeenCalledWith('Boo', undefined);
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByRole('option')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Search your area' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Map search' })).toBeTruthy();
     fireEvent.keyDown(input, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Search your area' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Map search' })).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
 
   it('closes search when opening navigation and closes navigation when opening search', () => {
     render(<PublicSiteHeader activePath="/" />);
-    const search = screen.getByRole('button', { name: 'Search your area' });
+    const search = screen.getByRole('button', { name: 'Search reports or places' });
     const help = screen.getByRole('button', { name: 'Support' });
     fireEvent.click(help);
     fireEvent.click(search);
@@ -250,11 +256,11 @@ it('keeps a hover-open menu open on the first click and allows an explicit secon
 it('opens a selected search location through client navigation with its coordinates intact', async () => {
   places.resolve.mockResolvedValue({ id: 'boone', label: 'Boone, NC', latitude: 36.2, longitude: -81.6 });
   render(<PublicSiteHeader activePath="/" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Search your area' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Search reports or places' }));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Boo' } });
-  fireEvent.click(await screen.findByRole('option', { name: /Boone, NC/ }));
+  fireEvent.click(await screen.findByText('City / town', {}, {timeout:3000}));
   await waitFor(() => expect(places.push).toHaveBeenCalledWith('/map?view=map&browse=1&area=boone&lat=36.2&lng=-81.6&zoom=12'));
-  expect(screen.queryByRole('region', { name: 'Search your area' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Map search' })).toBeNull();
 });
 
 it('offers a direct login destination in the homepage mobile menu', () => {
@@ -322,4 +328,21 @@ it('resets the already-open map without intercepting modified clicks', () => {
     window.removeEventListener(MAP_HOME_EVENT, reset);
     window.history.replaceState({}, '', '/');
   }
+});
+
+it('opens a report by name and lets Enter run a compound cleanup search', async () => {
+  render(<PublicSiteHeader activePath="/" />);
+  const trigger = screen.getByRole('button', {name:'Search reports or places'});
+  fireEvent.click(trigger);
+  fireEvent.change(screen.getByRole('combobox'), {target:{value:'Circle K'}});
+  fireEvent.click(await screen.findByRole('option',{name:/Creek behind Circle K/}));
+  expect(places.push).toHaveBeenCalledWith('/map?report=sample-report');
+  fireEvent.click(trigger);
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, {target:{value:'solo up to 2 hours truck'}});
+  fireEvent.submit(input.closest('form')!);
+  await waitFor(() => expect(places.push.mock.calls.at(-1)?.[0]).toContain('browse=1'));
+  const url = new URL(places.push.mock.calls.at(-1)![0], 'https://litterbugs.app');
+  expect(url.searchParams.get('q')).toBe('solo up to 2 hours truck');
+  expect(url.searchParams.get('lat')).toBe('36.2');
 });

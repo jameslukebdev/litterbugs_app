@@ -15,6 +15,7 @@ import {
   reportInsertFromDraft,
   reportUpdateFromDraft,
   type Coordinates,
+  type SearchReport,
   type MappableReport,
   type Report,
   type ReportDraft,
@@ -396,6 +397,20 @@ export function MapExperience({
     const url = new URL(window.location.href);
     url.searchParams.delete('area');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  function runReportSearch(query: string, matches: SearchReport[]) {
+    setSelectedReport(null); setClosestPreview(null);
+    const first = matches[0];
+    if (first && !mapRef.current?.getBounds()?.contains({lat:first.latitude, lng:first.longitude})) {
+      clearSearchPlace();
+      mapRef.current?.setZoom(12); mapRef.current?.panTo({lat:first.latitude, lng:first.longitude});
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('report'); url.searchParams.delete('intent');
+    const next = browserUrl(url, {filters:{...discoveryFilters, query}, sort:readBrowserUrl(url.search)?.sort ?? 'newest', scroll:0});
+    window.history.replaceState(window.history.state, '', next);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
   function showClosestReport({ report }: ClosestReport) {
@@ -1064,15 +1079,15 @@ export function MapExperience({
     };
   });
 
-  async function openReportById(reportId: string) {
+  async function openReportById(reportId: string, source: EntrySource = 'account') {
     const report = reports.find(({ id }) => id === reportId);
-    if (report) { openReport(report, 'account'); return; }
+    if (report) { openReport(report, source); return; }
     setToast('Loading report…');
     try {
       const { data, error } = await createClient().from('reports').select('*').eq('id', reportId).eq('is_published', true).eq('is_sample', false).maybeSingle();
       if (error || !data || !hasReportCoordinates(data)) throw new Error();
       const [completeReport] = await withContributorCredits([data], loadContributorCredits);
-      setToast(''); openReport(completeReport, 'account');
+      setToast(''); openReport(completeReport, source);
     } catch { setToast('This report could not be opened. Try again from your activity.'); }
   }
 
@@ -1362,7 +1377,7 @@ export function MapExperience({
           onResumeDraft={() => { void toggleReportMode(); }} />
       )} />
       <div className="discovery-toolbar">
-        <PlaceSearch selected={searchPlace} onSelect={selectSearchPlace} onClear={clearSearchPlace} bias={discoveryArea} />
+        <PlaceSearch onReport={id => void openReportById(id, 'map_action')} onQuery={runReportSearch} appliedQuery={discoveryFilters.query} hidden={reportPreferences.hidden} owner={userId} selected={searchPlace} onSelect={selectSearchPlace} onClear={clearSearchPlace} bias={discoveryArea} />
         <div className="discovery-quick-filters" ref={setFilterToolbar} />
         <div className="discovery-toolbar-actions">
           <button className="secondary-button discovery-filters" onClick={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}><IoOptionsOutline aria-hidden />Filters<span className="discovery-filter-count" data-empty={Object.entries(discoveryFilters).every(([key, value]) => value === DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]) || undefined}>{Object.entries(discoveryFilters).filter(([key, value]) => value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]).length || ''}</span></button>

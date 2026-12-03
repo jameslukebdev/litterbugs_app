@@ -1,6 +1,10 @@
 'use client';
 
+import { cleanupSuggestions, searchRows, reportTownPlaces, parseCleanupSearch, searchReportSubtitle, type SearchReport } from '@litterbugs/report-contract';
+import { useSearchReports } from '@litterbugs/report-contract/use-search-reports';
+import { createClient } from '@/lib/supabase/client';
 import { trackMapDiscovery, reportResultBucket, rememberMapSearchSelection } from '@/lib/website-analytics';
+import Image from 'next/image';
 import { IoCloseOutline, IoLocationOutline, IoSearchOutline } from 'react-icons/io5';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createLocationSearch, type LocationSuggestion } from '@/lib/location-suggestions';
@@ -10,7 +14,7 @@ import styles from './place-search.module.css';
 
 type Suggestion = LocationSuggestion;
 
-export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = false, label, trackingSurface = 'toolbar_search' }: { selected: SearchPlace | null; onSelect: (place: SearchPlace) => void; onClear: () => void; bias?: Coordinates | null; disabled?: boolean; label?: string; trackingSurface?: 'toolbar_search' | 'empty_search' }) {
+export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = false, label, trackingSurface = 'toolbar_search', onReport, onQuery, hidden, owner, appliedQuery }: { selected: SearchPlace | null; onSelect: (place: SearchPlace) => void; onClear: () => void; bias?: Coordinates | null; disabled?: boolean; label?: string; trackingSurface?: 'toolbar_search' | 'empty_search'; onReport?: (id: string) => void; onQuery?: (query: string, matches: SearchReport[]) => void; hidden?: ReadonlySet<string>; owner?: string | null; appliedQuery?: string }) {
   const [provider] = useState(createLocationSearch);
   const inputId = useId();
   const listId = `${inputId}-suggestions`;
@@ -21,6 +25,16 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const mixed = Boolean(onQuery && onReport);
+  const hasQuery = text.trim().length >= 2;
+  const { reports, failed, ready } = useSearchReports(mixed && open && hasQuery, createClient, owner);
+  const visible = reports.filter(r => !hidden?.has(r.id));
+  const matches = mixed ? cleanupSuggestions(visible, text, bias) : [];
+  const localPlaces = reportTownPlaces(visible, text).filter(local =>
+    !results.some(place => place.label.toLowerCase().startsWith(local.label.toLowerCase())));
+  const places = [...results, ...localPlaces.map(p => ({...p, resolve:async () => p}))];
+  const rows = mixed && hasQuery ? searchRows(text, matches, places) : results.map(place => ({kind:'place' as const, place}));
+  const prompt = mixed ? 'Search reports or places' : 'City or address';
   const request = useRef<AbortController | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sequence = useRef(0);
@@ -67,6 +81,10 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     setMessage('');
     setResults([]);
     setOpen(true);
+    const intent = parseCleanupSearch(query);
+    if (mixed && (intent.people !== undefined || intent.minutes !== undefined)) {
+      window.clearTimeout(timer); setBusy(false); return;
+    }
     trackMapDiscovery('location_search_started', { surface: trackingSurface });
     try {
       const timeout = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('Search timed out')), { once: true }));
@@ -75,7 +93,7 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
       setResults(places);
       if (places.length) trackMapDiscovery('location_suggestions_shown', { surface: trackingSurface, result_bucket: reportResultBucket(places.length) });
       if (!places.length) trackMapDiscovery('location_search_empty', { surface: trackingSurface });
-      if (!places.length) setMessage('No location found. Try a city and state or a full address.');
+      if (!mixed && !places.length) setMessage('No location found. Try a city and state or a full address.');
     } catch {
       if (seq === sequence.current) { trackMapDiscovery('location_search_failed', { surface: trackingSurface }); setMessage('Location search could not load. Please try again.'); }
     } finally {
@@ -111,23 +129,38 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     }
   }
 
-  const showSuggestions = open && (busy || !!message || results.length > 0);
-  return <section ref={container} className="place-search" aria-label={label ?? 'Find a city or address'} onBlur={event => {
+  async function submitQuery() {
+    invalidate();
+    const seq = sequence.current;
+    const catalog = await ready();
+    if (sequence.current !== seq) return;
+    provider.reset(); setOpen(false); setMessage(''); setText(''); setResults([]);
+    onQuery?.(text.trim(), cleanupSuggestions(catalog.filter(r => !hidden?.has(r.id)), text, bias));
+  }
+  function chooseRow(row: typeof rows[number]) {
+    if (row.kind === 'place') { void choose(row.place); return; }
+    if (row.kind === 'query') { submitQuery(); return; }
+    invalidate(); provider.reset(); setOpen(false); setText(''); setResults([]); setMessage('');
+    onReport?.(row.report.id);
+  }
+  const showSuggestions = open && (busy || !!message || rows.length > 0);
+  return <section ref={container} className="place-search" aria-label={label ?? prompt} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { invalidate(); provider.reset(); setOpen(false); }
   }}>
     <form onSubmit={event => {
       event.preventDefault();
       if (text.trim().length >= 2) trackMapDiscovery('search_submitted', { surface: trackingSurface });
-      if (showSuggestions && active >= 0 && results[active]) void choose(results[active]);
+      if (showSuggestions && active >= 0 && rows[active]) chooseRow(rows[active]);
+      else if (mixed && hasQuery) submitQuery();
       else if (showSuggestions && results.length) { setActive(0); setMessage('Choose a location below.'); }
       else void search(text);
     }}>
-      <label htmlFor={inputId}>{label ?? 'City or address'}</label>
+      <label htmlFor={inputId}>{label ?? prompt}</label>
       <div className="place-search-input-row">
         <div className={`place-search-field${selected ? ' has-selected-place' : ''}`}><input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={listId}
           aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
-          autoComplete="off" enterKeyHint="search" maxLength={120} placeholder={selected?.label ?? 'City or address'} value={text} disabled={disabled}
-          onFocus={() => setOpen(true)}
+          autoComplete="off" enterKeyHint="search" maxLength={120} placeholder={selected?.label ?? prompt} value={text} disabled={disabled}
+          onFocus={() => { setOpen(true); if (!text && appliedQuery) setText(appliedQuery); }}
           onChange={event => {
             invalidate();
             const value = event.target.value;
@@ -136,27 +169,32 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
           }}
           onKeyDown={event => {
             if (event.key === 'Escape') { event.preventDefault(); invalidate(); provider.reset(); setOpen(false); }
-            if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.length) {
+            if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && rows.length) {
               event.preventDefault(); setOpen(true);
-              setActive(index => event.key === 'ArrowDown' ? (index + 1) % results.length : (index <= 0 ? results.length - 1 : index - 1));
+              setActive(index => event.key === 'ArrowDown' ? (index + 1) % rows.length : (index <= 0 ? rows.length - 1 : index - 1));
             }
           }} />
-          {selected && <button type="button" className="place-search-clear" aria-label="Clear area" title="Clear area" onClick={() => { invalidate(); setResults([]); setMessage(''); setText(''); setOpen(false); onClear(); }}><IoCloseOutline aria-hidden /></button>}
+          {(selected || appliedQuery) && <button type="button" className="place-search-clear" aria-label={appliedQuery ? "Clear report search" : "Clear area"} title={appliedQuery ? "Clear report search" : "Clear area"} onClick={() => { invalidate(); setResults([]); setMessage(''); setText(''); setOpen(false); if (appliedQuery) onQuery?.('', []); else onClear(); }}><IoCloseOutline aria-hidden /></button>}
         </div>
         <button className="primary-button place-search-submit" aria-label="Search" disabled={disabled || text.trim().length < 2}><IoSearchOutline aria-hidden /><span>Search</span></button>
       </div>
     </form>
-    {showSuggestions && <div className="place-search-dropdown">
-      <ul id={listId} role="listbox" aria-label="Location suggestions" className="place-search-results">
-        {results.map((place, index) => <li id={`${listId}-${index}`} role="option" aria-selected={active === index} key={place.id}
-          onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => void choose(place)}>
-          <IoLocationOutline aria-hidden /><div><strong>{place.label}</strong><span>{place.subtitle}</span></div>
+    {showSuggestions && <div className={'place-search-dropdown' + (mixed ? ' '+styles.mixed : '')}>
+      <ul id={listId} role="listbox" aria-label={mixed ? 'Search suggestions' : 'Location suggestions'} className="place-search-results">
+        {rows.map((row, index) => <li id={`${listId}-${index}`} role="option" aria-selected={active === index}
+          key={row.kind === 'report' ? 'report-'+row.report.id : row.kind === 'place' ? 'place-'+row.place.id : 'query'}
+          onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => chooseRow(row)}>
+          {row.kind === 'place' ? <IoLocationOutline aria-hidden /> : row.kind === 'query' ? <IoSearchOutline aria-hidden /> :
+            <Image unoptimized src={row.report.cleanup_state === 'completed' ? '/brand/bugs/flower.png' : row.report.cleanup_state === 'available' ? '/brand/bugs/ladybug.png' : '/brand/ranks/cocoon.svg'} width="19" height="19" alt="" />}
+          <div><strong>{row.kind === 'place' ? row.place.label : row.kind === 'report' ? row.report.title || 'Litter report' : `Find cleanups matching “${text.trim()}”`}</strong>
+          <span>{row.kind === 'place' ? row.place.subtitle : row.kind === 'report' ? searchReportSubtitle(row.report) : 'Show matching reports on the map'}</span></div>
         </li>)}
       </ul>
       {/* Google's required attribution also covers pickers outside the map. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {!!results.length && <img className={styles.attribution} src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3.png" width="120" height="14" alt="Powered by Google" />}
-      {(message || (busy && !results.length)) && <p className="place-search-status" role="status">{message || 'Finding locations…'}</p>}
+      {mixed && failed && <p className="place-search-status" role="status">Report suggestions could not load.</p>}
+      {((message && !(mixed && rows.length > 1 && message.startsWith('Location search could not load'))) || (busy && !rows.length)) && <p className="place-search-status" role="status">{message || 'Finding locations…'}</p>}
     </div>}
   </section>;
 }

@@ -1,4 +1,4 @@
-import { getDistanceMiles, hasReportCoordinates, type Coordinates, type Database, type MappableReport, type Report } from '@litterbugs/report-contract';
+import { matchesCleanupSearch, parseCleanupSearch, withSearchTowns, getDistanceMiles, hasReportCoordinates, type Coordinates, type Database, type MappableReport, type Report } from '@litterbugs/report-contract';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { inBoundary, type BoundaryGeometry } from '@/lib/place-geography';
 import { withCompletedRewards, reportRewardCents } from '@/lib/cleanup-reward';
@@ -29,8 +29,7 @@ export function matchesDiscovery(report: MappableReport, filters: DiscoveryFilte
   if (filters.funding === 'funded' && !((reportRewardCents(report) ?? 0) > 0)) return false;
   if (filters.funding === 'volunteer' && (reportRewardCents(report) == null || (reportRewardCents(report) ?? 0) > 0)) return false;
   if (filters.severity !== 'all' && report.severity?.toLowerCase() !== filters.severity) return false;
-  const text = [report.title, report.notes_other, ...(report.notes_presets ?? [])].filter(Boolean).join(' ').toLowerCase();
-  if (filters.query.trim() && !text.includes(filters.query.trim().toLowerCase())) return false;
+  if (filters.query.trim() && !matchesCleanupSearch(report, parseCleanupSearch(filters.query))) return false;
   if (filters.radius) {
     const distance = center ? getDistanceMiles(center, report) : NaN;
     if (!Number.isFinite(distance) || distance > filters.radius) return false;
@@ -76,7 +75,8 @@ export async function loadDiscoveryReports(client: SupabaseClient<Database>, { f
     const { data, error } = await (signal ? page.abortSignal(signal) : page);
     if (signal?.aborted) throw new Error('Obsolete report search');
     if (error) throw error;
-    return withCompletedRewards(client, data ?? []);
+    const rows = await withCompletedRewards(client, data ?? []);
+    return filters.query.trim() ? withSearchTowns(client, rows, signal) : rows;
   }, report => hasReportCoordinates(report) && matchesDiscovery(report, filters, area, favorites, hidden, geometry), limit, 500, filters.scope === 'all' ? row => row.cleanup_site_id ?? row.id : undefined);
   const reports = await withContributorCredits(result.reports.filter(hasReportCoordinates), loadContributorCredits);
   if (signal?.aborted) throw new Error('Obsolete report search');
