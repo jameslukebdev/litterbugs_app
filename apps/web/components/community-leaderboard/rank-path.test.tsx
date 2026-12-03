@@ -30,6 +30,7 @@ describe('RankPathView', () => {
     expect(panel.parentElement).toBe(stop);
     expect(panel.nextElementSibling).toBeNull();
     expect(stop?.nextElementSibling?.textContent).toContain('Ladybug');
+    expect(within(panel).getByText('+1 point per cleanup you fund')).toBeTruthy();
     expect(within(panel).getAllByRole('link')).toHaveLength(3);
     fireEvent.click(stone);
     expect(stone.getAttribute('aria-expanded')).toBe('false');
@@ -39,11 +40,12 @@ describe('RankPathView', () => {
   it('shows each earned point with the bug of the route that earned it', () => {
     const html = renderToStaticMarkup(<RankPathView events={[
       { kind: 'report', points: 1, earnedAt: '2026-09-02T15:00:00Z' },
-      { kind: 'report', points: 1, earnedAt: '2026-10-14T15:00:00Z' },
+      { kind: 'fund', points: 1, earnedAt: '2026-10-14T15:00:00Z' },
       { kind: 'clean', points: 3, earnedAt: '2026-11-04T15:00:00Z' },
     ]} />);
     expect(html).toContain('5 points · 7 points to Honeybee');
-    expect(html).toContain('Report accepted');
+    expect(html).toContain('Cleanup funded');
+    expect(html).toContain('data-state="fund"');
     expect(html).toContain('Cleanup confirmed');
     expect(html.match(/data-state="clean"/g)).toHaveLength(3);
     expect(html).toContain('Next point');

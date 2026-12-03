@@ -45,6 +45,7 @@ describe('leaderboard defaults', () => {
     expect(html.match(/data-medal="/g)).toHaveLength(3);
     expect(html).toContain('href="/members/00000000-0000-4000-8000-000000000001"');
     expect(html).toContain('6</b> cleanups funded');
+    expect(html).toContain('1 point toward your bug rank');
     const quiet = render(empty());
     expect(quiet).toContain('No cleanups in Boone yet.');
   });
