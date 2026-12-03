@@ -57,7 +57,7 @@ export default function LocationSearch({ map }) {
     setResults([]); setError(null); setBusy(false); selecting.current = false;
     if (!open || text.trim().length < 2) return;
     const intent = parseCleanupSearch(text);
-    if (intent.distance || intent.people !== undefined || intent.minutes !== undefined) return;
+    if (intent.tag || intent.distance || intent.people !== undefined || intent.minutes !== undefined) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setBusy(true);

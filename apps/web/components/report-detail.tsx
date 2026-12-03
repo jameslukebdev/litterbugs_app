@@ -471,6 +471,7 @@ export function ReportDetail({
               {report.latitude !== null && report.longitude !== null && <a className="report-directions secondary-button" href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer"><Icon name="location" />Get directions</a>}
               <div className="report-detail-body">
                 <ReportDetailFields
+                  location={report.latitude != null && report.longitude != null ? { latitude: report.latitude, longitude: report.longitude } : null}
                   litter={[...(report.litter_types ?? []), report.types]}
                   notes={report.notes_presets}
                   description={report.notes_other}

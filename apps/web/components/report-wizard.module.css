@@ -148,3 +148,8 @@
 .wizard :global(.field-label input), .wizard :global(.field-label textarea) { border: 2px solid #e3dff0; border-radius: 14px; background: #fff; }
 .wizard :global(.field-label input:focus), .wizard :global(.field-label textarea:focus) { border-color: #9bbbf3; outline: none; box-shadow: 0 0 0 3px #e5efff; }
 .wizard :global(.starting-fund-card .step-optional) { margin-left: 4px; color: #7a5d00; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+.tagInputRow { display: flex; align-items: stretch; gap: 8px; }
+.tagInputRow input { flex: 1; min-width: 0; border: 1px solid #cbc6dd; border-radius: 9px; padding: 10px 12px; font: inherit; }
+.customTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.customTags button { max-width: 100%; overflow-wrap: anywhere; padding: 6px 10px; border: 0; border-radius: 7px; background: #b9e9dd; color: #174a3d; font: inherit; cursor: pointer; }

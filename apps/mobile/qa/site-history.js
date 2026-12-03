@@ -24,7 +24,7 @@ function NativeCheck() {
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const scroll = useRef(null);
-  const wizard = useReportWizardNavigation({ form, isEditing: false, selectedReport: null, photoPreparationStatus: null });
+  const wizard = useReportWizardNavigation({ form, setForm, isEditing: false, selectedReport: null, photoPreparationStatus: null });
   const pickImage = async kind => {
     const result = kind === 'camera' ? await ImagePicker.launchCameraAsync({ quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (!result.canceled) setForm(value => ({ ...value, photos: [...value.photos, ...result.assets.map(asset => asset.uri)].slice(0, 5) }));

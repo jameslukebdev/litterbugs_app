@@ -1,4 +1,4 @@
-import { readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
+import { litterTagQuery, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
 import { userMessage } from './lib/userMessage';
 import { finishAppOpen, pendingAppOpenSource, setMapCoveredForReplay, startTiming, trackLaunchToMap, trackParticipation, trackParticipationFailure } from './lib/analytics';
 import { requireReportLocation, reportLocationFailureReason } from './lib/reportLocationCheck';
@@ -6,6 +6,7 @@ import ReportLocationRecovery from './components/ReportLocationRecovery';
 import { publishReportDraft, clearReportSubmission } from './lib/reportSubmissionStore';
 import { publishSiteReport, clearSiteReportSubmission } from './lib/siteReportSubmission';
 import { saveSiteReportDraft, loadSiteReportDraft, clearSiteReportDraft } from './lib/siteReportDraft';
+import { DEFAULT_REPORT_FILTERS } from './lib/reportFilters';
 import ReportDetailsSheet from './components/ReportDetailsSheet';
 import styles from './styles/MapScreen.styles';
 import { cloudDrafts } from './lib/cloudDrafts';
@@ -199,7 +200,7 @@ export default function MapScreen({ route, navigation, onLaunchReady }) {
     goToPreviousReportStep,
     jumpToReportStep,
     reportStepPanResponder,
-  } = useReportWizardNavigation({ form, isEditing, selectedReport, photoPreparationStatus });
+  } = useReportWizardNavigation({ form, setForm, isEditing, selectedReport, photoPreparationStatus });
   const { showPhotoPreparation, isPreparingPhotos } = usePhotoPreparationNotice(photoPreparationStatus);
   const [isCentering, setIsCentering] = useState(false);
   const [isLocatingReportLocation, setIsLocatingReportLocation] = useState(false);
@@ -250,7 +251,7 @@ export default function MapScreen({ route, navigation, onLaunchReady }) {
     refreshProfile,
   } = useProfile();
   const {
-    favoriteIds, toggleFavorite, favoritesReady,
+    favoriteIds, toggleFavorite, favoritesReady, setFilters,
     markers,
     restoredMap, loadedRegion, searchPlace, clearSearchPlace, selectedMapReportId: previewId, setSelectedMapReportId: setPreviewId,
     mapRegion: region,
@@ -1240,6 +1241,17 @@ const editReportPhotos = (report) => {
   return true;
 };
 
+const openLitterTag = tag => {
+  clearSearchPlace();
+  if (selectedReport && Number.isFinite(selectedReport.latitude) && Number.isFinite(selectedReport.longitude)) {
+    commitMapRegion({ latitude: selectedReport.latitude, longitude: selectedReport.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 });
+  }
+  setFilters({ ...DEFAULT_REPORT_FILTERS, query: litterTagQuery(tag) });
+  reopenReportOnFocus.current = true;
+  setDetailsOpen(false);
+  navigation.navigate('Reports');
+};
+
 const closeReportDetails = () => {
   detailsTiming.current?.timer.finish('closed');
   detailsTiming.current = null;
@@ -1892,7 +1904,7 @@ const revealBottomReportField = () => {
 {/* ============================= */}
 
 <ReportDetailsSheet state={{ detailsOpen, reportShareSheetOpen, reportShareBusyAction, selectedReport, insets, region, reportDetailsPreparing, selectedReportHasUtilityActions, completedCleanupImpact, completedCleanupImpactLoading, completedCleanupImpactError, reportHeroWidth, currentUserId, reportPhotoUrls, photosLoading, geminiReviewEnabled, userOwnsSelectedReport, reportFundingFeedback, cleanupDiscoverable, cleanupStatus, currentUserIsCleaner, selectedCleanupAttempt, cleanupAttemptLoading, cleanupActionBusy, canEditOrDeleteSelectedReport, selectedReportCanOpenFunding, payoutGateBusy, selectedReportIsShareable, isFavorite: favoriteIds.includes(selectedReport?.id), favoritesReady, blockedIds }}
-  actions={{ setReportShareSheetOpen, closeReportDetails, setDetailsOpen, setSelectedReport, setPreviewId, navigation, commitMapRegion, setCompletedCleanupImpact, setCompletedCleanupImpactError, setCompletedCleanupImpactLoading, setCompletedCleanupImpactReloadKey, openCleanupNavigation, openCleanupSubmission, confirmCleanupRelease, openCleanupFeedback, openCleanupReview, beginCleanupClaim, openFundingContribution, removeReport, setForm, setEditingReportId, setIsEditing, setDraftCoord, resetReportWizard, setFormOpen, shareSelectedReport, shareSelectedReportLink, shareSelectedReportToInstagram, editReportPhotos, toggleFavorite, beginSiteReport, openSiteReport }} />
+  actions={{ openLitterTag, setReportShareSheetOpen, closeReportDetails, setDetailsOpen, setSelectedReport, setPreviewId, navigation, commitMapRegion, setCompletedCleanupImpact, setCompletedCleanupImpactError, setCompletedCleanupImpactLoading, setCompletedCleanupImpactReloadKey, openCleanupNavigation, openCleanupSubmission, confirmCleanupRelease, openCleanupFeedback, openCleanupReview, beginCleanupClaim, openFundingContribution, removeReport, setForm, setEditingReportId, setIsEditing, setDraftCoord, resetReportWizard, setFormOpen, shareSelectedReport, shareSelectedReportLink, shareSelectedReportToInstagram, editReportPhotos, toggleFavorite, beginSiteReport, openSiteReport }} />
 
 <CleanupWaiverModal
   visible={cleanupWaiverOpen}

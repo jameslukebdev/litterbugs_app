@@ -8,3 +8,4 @@ export { accountDraftPayload, accountDraftJson, type AccountDraftPayload } from 
 export * from './weekly-email';
 export * from './map-search';
 export { withSearchRewards } from './search-rewards';
+export * from './litter-tags';

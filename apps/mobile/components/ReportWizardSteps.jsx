@@ -1,3 +1,4 @@
+import OtherLitterField from './OtherLitterField';
 import { cleanupEstimate, readPlan, planError } from '@litterbugs/report-contract';
 import { useEffect } from 'react';
 import CleanupPlanQuestions from './CleanupPlanQuestions';
@@ -253,28 +254,7 @@ export default function ReportWizardSteps({ form, coordinate, onChangeLocation, 
             </View>
           </View>
 
-          <Text style={styles.wizardFieldLabel}>
-            Other type of litter
-          </Text>
-
-          <TextInput
-            style={[styles.wizardTitleInput, styles.wizardSingleLineDetailsInput]}
-            editable={!isSaving}
-            accessibilityLabel="Other type of litter"
-            placeholder="Add another type"
-            placeholderTextColor={colors.subtle}
-            value={form.types}
-            onFocus={revealBottomReportField}
-            returnKeyType="done"
-            blurOnSubmit
-            onSubmitEditing={Keyboard.dismiss}
-            onChangeText={(text) =>
-              setForm((prev) => ({
-                ...prev,
-                types: text,
-              }))
-            }
-          />
+          <OtherLitterField form={form} setForm={setForm} disabled={isSaving} onFocus={revealBottomReportField} />
 
 
         </View>);

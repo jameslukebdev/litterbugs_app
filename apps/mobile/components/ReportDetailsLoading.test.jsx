@@ -45,6 +45,9 @@ describe('completed report loading layout', () => {
     for (const text of ['Litter', 'Cans', 'Fishing line', 'Notes', 'Scattered', 'Details', selectedReport.notes_other]) {
       expect(html).toContain('>' + text + '<');
     }
+    expect(html).toContain('Find reports tagged Fishing line');
+    expect(html).toContain('Find reports tagged Cans');
+    expect(html).not.toContain('Find reports tagged Scattered');
     expect(html).not.toContain('Additional information');
   });
   it('reveals the cleanup story before the original photos when ready', () => {

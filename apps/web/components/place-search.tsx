@@ -91,7 +91,7 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     setResults([]);
     setOpen(true);
     const intent = parseCleanupSearch(query);
-    if (mixed && (intent.distance || intent.people !== undefined || intent.minutes !== undefined)) {
+    if (mixed && (intent.tag || intent.distance || intent.people !== undefined || intent.minutes !== undefined)) {
       window.clearTimeout(timer); setBusy(false); return;
     }
     trackMapDiscovery('location_search_started', { surface: trackingSurface });
@@ -174,7 +174,7 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
       <div className="place-search-input-row">
         <div className={`place-search-field${selected ? ' has-selected-place' : ''}`}><input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={listId}
           aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
-          autoComplete="off" enterKeyHint="search" maxLength={120} placeholder={selected?.label ?? prompt} value={text} disabled={disabled}
+          autoComplete="off" enterKeyHint="search" maxLength={120} placeholder={appliedQuery || selected?.label || prompt} value={text} disabled={disabled}
           onFocus={() => { setOpen(true); if (!text && appliedQuery) setText(appliedQuery); }}
           onChange={event => {
             invalidate();

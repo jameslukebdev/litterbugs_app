@@ -217,3 +217,21 @@ it('records Save for later only after the explicit save succeeds', async () => {
   await waitFor(() => expect(props.onClose).toHaveBeenCalledOnce());
   expect(decisions).toHaveBeenCalledWith('report', 'review', 'saved_for_later');
 });
+
+it('restores separate litter tags, removes one, and keeps an unadded item on Next', async () => {
+  storage.load.mockResolvedValue({ ...saved(), step: 1 });
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Resume draft' }));
+  const field = screen.getByRole('textbox', { name: 'Other type of litter' });
+  const enter = (value: string) => fireEvent.change(field, { target: { value } });
+  enter('bottle');
+  fireEvent.click(screen.getByRole('button', { name: 'Use Bottles' }));
+  enter('Fishing line');
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Fishing line' }));
+  enter('Rope');
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(storage.save).toHaveBeenCalledWith('owner', expect.objectContaining({
+    step: 2, draft: expect.objectContaining({ selectedTypes: ['Bottles', 'Rope'], types: '' }),
+  })));
+});

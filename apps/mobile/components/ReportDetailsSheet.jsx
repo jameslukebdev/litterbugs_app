@@ -1,3 +1,4 @@
+import LitterTagLink from './LitterTagLink';
 import { CleanupSizePanel } from './CleanupSize';
 import { useEffect, useState } from 'react';
 import PrivateView from './PrivateView';
@@ -501,7 +502,9 @@ export default function ReportDetailsSheet({ state, actions }) {
                     <View key={label} style={[styles.websiteFact, panel]}>
                       <Text accessibilityRole="header" style={styles.websiteFactLabel}>{label}</Text>
                       <View style={styles.factTags}>
-                        {labels.map(value => (
+                        {labels.map(value => label === 'Litter' ? (
+                          <LitterTagLink key={value} label={value} onPress={actions.openLitterTag} />
+                        ) : (
                           <View key={value} style={[styles.factTag, tag]}>
                             <Text style={[styles.factTagText, ink]}>{value}</Text>
                           </View>

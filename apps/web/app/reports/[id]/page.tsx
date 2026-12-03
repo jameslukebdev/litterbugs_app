@@ -129,6 +129,7 @@ export default async function SharedReportPage({ params }: Props) {
 
   const detailFields = (
     <ReportDetailFields
+      location={report.location}
       litter={expired ? [] : report.litterTypes}
       notes={expired ? [] : report.siteConditions}
       description={expired ? null : report.description ?? (report.siteConditions ? null : report.notes)}

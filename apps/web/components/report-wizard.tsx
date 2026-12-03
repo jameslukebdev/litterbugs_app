@@ -1,5 +1,6 @@
 'use client';
 
+import { OtherLitterField } from './other-litter-field';
 import { CleanupPlanQuestions } from './cleanup-plan-questions';
 import { trackParticipation, trackParticipationFailure } from '@/lib/website-analytics';
 import { ReportStartPhotoImport } from './report-start-photo-import';
@@ -15,7 +16,7 @@ import styles from './report-wizard.module.css';
 
 const STEP_TITLES = ['Add photos', 'Type of litter', 'Time & lifting', 'Equipment & bags', 'Review report'] as const;
 import {
-  LITTER_OPTIONS,
+  LITTER_OPTIONS, addPendingLitterTag,
   MAX_REPORT_DISTANCE_MILES,
   MAX_REPORT_NOTES_LENGTH,
   MAX_REPORT_PHOTOS,
@@ -170,7 +171,7 @@ export function ReportWizard({
   }
 
   function goToStep(target: number) {
-    setDraft(current => draftForStep(current, target));
+    setDraft(current => draftForStep(step === 1 && target > 1 ? addPendingLitterTag(current) : current, target));
     setStep(target);
   }
 
@@ -271,7 +272,7 @@ export function ReportWizard({
 
         {step === 1 && <section className="wizard-step">
           <div className={styles.optionGrid}>{LITTER_OPTIONS.map(option => <button type="button" className={styles.optionTile} aria-pressed={draft.selectedTypes.includes(option)} onClick={() => toggleArray('selectedTypes', option)} key={option}>{draft.selectedTypes.includes(option) ? <IoCheckmarkCircle aria-hidden="true" /> : <ReportOptionIcon label={option} />}<span>{option}</span></button>)}</div>
-          <label className="field-label">Other type of litter<input value={draft.types} placeholder="Add another type" onChange={(event) => setDraft({ ...draft, types: event.target.value })} /></label>
+          <OtherLitterField draft={draft} setDraft={setDraft} />
           {errors.types && <p className="required-hint" role="alert">{errors.types}</p>}
         </section>}
 
