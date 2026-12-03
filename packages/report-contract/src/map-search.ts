@@ -1,3 +1,4 @@
+import { sameLitterTag } from './litter-tags';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 import { cleanupEstimate } from './cleanup-plan';
@@ -53,6 +54,7 @@ const ignore = new Set([
 const distancePhrase =
   /\b(?:within|less than|under) (\d+(?:\.\d+)?)\s*(miles?|mi|kilometers?|kilometres?|km)\b(?: (?:of|from|around|near) (.+))?$/i;
 export function distanceSearch(input: string) {
+  if (/^litter:/i.test(input.trim())) return null;
   const match = input.trim().match(distancePhrase);
   if (!match) return null;
   const place = (match[3] || 'map center').trim();
@@ -75,6 +77,8 @@ export function distanceRegion(point: Point, miles: number) {
   };
 }
 export function parseCleanupSearch(input: string) {
+  const tag = /^litter:\s*(.+)$/i.exec(input.trim())?.[1]?.trim();
+  if (tag) return { tag, words: [] as string[], people: undefined, minutes: undefined, strict: false, crew: false, detail: true, distance: null };
   const distance = distanceSearch(input);
   let text = normalize(distance ? input.trim().slice(0, -distance.phrase.length) : input)
     .replace(/\bhalf an hour\b/g, '30 minutes')
@@ -132,6 +136,10 @@ export function matchesCleanupSearch(
   query: ReturnType<typeof parseCleanupSearch>,
   origin?: Point | null,
 ) {
+  if (query.tag) {
+    const labels = [...(report.litter_types ?? []), report.types];
+    return labels.some(label => label && sameLitterTag(label, query.tag));
+  }
   if (
     query.distance &&
     (!origin ||
@@ -375,7 +383,7 @@ export function searchRefinements(
   origin?: Point | null,
 ): Refinement[] {
   const query = parseCleanupSearch(input);
-  if (!reports.length || (query.distance && !origin)) return [];
+  if (query.tag || !reports.length || (query.distance && !origin)) return [];
   const suggestions: Refinement[] = [];
   function offer(text: string, label: string) {
     text = text.trim().replace(/\s+/g, ' ');

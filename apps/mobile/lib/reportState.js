@@ -21,5 +21,5 @@ export function reportStatePresentation(report) {
   if (report?.cancelled_at || report?.expired_at) {
     return { label: reportPresentation(report).status, bug: null, ink: colors.expired, tone: 'closed' };
   }
-  return { label: 'Needs a cleanup', bug: 'ladybug', ink: colors.needsCleanup, tone: 'open' };
+  return { label: 'Needs a cleanup', bug: 'ladybug', ink: colors.ink, tone: 'open' };
 }

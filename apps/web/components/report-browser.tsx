@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Signed Supabase URLs are short-lived runtime images. */
 
-import { SEVERITY_LEVELS, cleanupSize } from '@litterbugs/report-contract';
+import { SEVERITY_LEVELS, cleanupSize, parseCleanupSearch } from '@litterbugs/report-contract';
 import { createPortal } from 'react-dom';
 import { EmptyBug } from '@/components/bug-motion';
 import { ReportSortMenu } from './report-sort';
@@ -321,13 +321,14 @@ export function ReportBrowser({
   if (applied.scope !== 'all') inlineFilterKeys.add('scope');
   const onlyInlineFilters = activeFilters.every(key => inlineFilterKeys.has(key));
   const hasFilters = activeFilters.length > 0;
+  const selectedTag = parseCleanupSearch(applied.query).tag;
   const filterLabels: Record<keyof DiscoveryFilters, string> = {
     status: { all: 'All reports', available: 'Needs a cleanup', progress: 'Being cleaned', completed: 'Cleaned up' }[applied.status],
     funding: applied.funding === 'funded' ? 'Has a fund' : 'Volunteer',
     severity: `Size: ${cleanupSize(applied.severity).name}`,
     radius: `Within ${applied.radius} mi of map center`,
     searchOrigin: '',
-    query: `Search: ${applied.query}`,
+    query: selectedTag ? applied.query : `Search: ${applied.query}`,
     scope: applied.scope === 'favorites' ? 'Favorites' : 'Hidden reports',
   };
   const rewardedOnly = applied.funding === 'funded';
@@ -445,7 +446,9 @@ export function ReportBrowser({
         <header className="report-browser-header">
           <div className="report-browser-heading-row">
             <div>
-              <h1 className="reports-screen-title">Litter reports</h1>
+              <h1 className="reports-screen-title">{selectedTag && !resultsLoading && !discoveryError
+                ? `${visibleReports.length}${truncated ? '+' : ''} matching ${visibleReports.length === 1 ? 'report' : 'reports'}`
+                : 'Litter reports'}</h1>
             </div>
             <ReportSortMenu value={sort} options={[{ value: 'newest', label: 'Newest' }, { value: 'closest', label: 'Nearest' }, { value: 'reward-high', label: 'Top reward' }, { value: 'severity', label: 'Size' }]} onChange={value => {
                 const next = value as ReportSort; writeBrowseUrl(applied, next); setSort(next); setDisplayLimit(50);

@@ -24,6 +24,11 @@ They cannot talk to each other directly. This file is how they share context.
 
 ## Log
 
+### 2026-12-03 — Custom litter tags ready for local review
+
+Local feature commit `389afaf4` on `codex/litter-type-tags` adds custom litter tags through Other, preset reuse, and exact tag browsing on web, iOS and Android. Legacy Other descriptions remain searchable. The local website at http://localhost:8787/try-tags and native preview hosts on the iPhone simulator and Android emulator use isolated sample reports. Tapping Fishing line returned two tagged reports and excluded the notes-only example. Both native entry points bundled. Pending owner review before deployment.
+
+
 ### 2026-11-27 — Claude (store 2.2.0: Community tab, leaderboards, in-app tips — iOS in review)
 
 - **Source:** branch `claude/mobile-2.2.0-community` in `/private/tmp/litterbugs-mobile-2.2.0-20261127`

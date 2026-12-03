@@ -1,3 +1,4 @@
+import { addPendingLitterTag } from '@litterbugs/report-contract';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Keyboard, PanResponder } from 'react-native';
 
@@ -8,7 +9,7 @@ import { canAdvanceReportStep, nextReportStep } from './reportWizard';
 // Which step of the report form is showing and how it moves between steps:
 // next/back, jumping from the review screen, swiping, and the slide animation.
 // Moved out of MapScreen unchanged.
-export default function useReportWizardNavigation({ form, isEditing, selectedReport, photoPreparationStatus }) {
+export default function useReportWizardNavigation({ form, setForm, isEditing, selectedReport, photoPreparationStatus }) {
   const [reportStep, setReportStep] = useState(0);
   const [returnToReview, setReturnToReview] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -96,6 +97,7 @@ export default function useReportWizardNavigation({ form, isEditing, selectedRep
       form, isEditing, existingPhotoPaths: selectedReport?.photo_paths,
     }, returnToReview);
     if (nextStep === REPORT_STEPS.length - 1) setReturnToReview(false);
+    if (reportStep === 1 && nextStep > 1) setForm(addPendingLitterTag);
     transitionToReportStep(nextStep, nextStep > reportStep ? 1 : -1);
   };
 
