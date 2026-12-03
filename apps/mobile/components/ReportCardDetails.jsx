@@ -1,5 +1,5 @@
-import { cleanupSize, needsTruck } from '@litterbugs/report-contract';
-import { TruckTag } from './CleanupSize';
+import { cleanupEstimate } from '@litterbugs/report-contract';
+import { CleanupPlanLine } from './CleanupSize';
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CompactRankBadge from '../CompactRankBadge';
@@ -50,8 +50,7 @@ function getLitterSummary(report) {
 
 
 export default function ReportCardDetails({ report, distance, onPress, selected = false, options, preview = false, actions = null }) {
-  const size = cleanupSize(report?.severity);
-  const truck = needsTruck(report);
+  const plan = report?.cleanup_state === 'completed' ? null : cleanupEstimate(report?.cleanup_plan);
   const presentation = reportPresentation(report);
   const completed = report?.cleanup_state === 'completed';
   const reporter = report.reporter?.display_name?.trim() || (report.reporter?.username ? `@${report.reporter.username}` : 'Reporter unavailable');
@@ -70,8 +69,7 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
   const accessibilityLabel = [
     report?.title || 'Litter report',
     completed && funding !== 'Cleanup complete' ? 'Cleanup complete' : null,
-    size.accessibleLabel,
-    truck ? 'Truck' : null,
+    plan?.full || report?.severity,
     funding,
     metadata,
     getLitterSummary(report),
@@ -105,11 +103,10 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
             <Text style={styles.websiteSummary} numberOfLines={1}>{websiteSummary(report, distance == null ? null : `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} mi`)}</Text>
             {actions}
             <View style={[styles.websiteMeta, completed && styles.completedDivider]}>
-              <View style={styles.websiteSeverity}>
-                <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[size.level] }]} />
-                <Text style={styles.websiteSeverityText} numberOfLines={1}>{size.label}</Text>
-                {truck && <TruckTag />}
-              </View>
+              {plan ? <CleanupPlanLine plan={plan}/> : <View style={styles.websiteSeverity}>
+                <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[report.severity] }]} />
+                <Text style={styles.websiteSeverityText} numberOfLines={1}>{report.severity}</Text>
+              </View>}
               {completed ? <Text style={styles.websiteMetaText}>Cleanup complete</Text> : report?.created_at ? <Text style={styles.websiteMetaText}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text> : null}
             </View>
             <View style={[styles.websiteReporter, completed && styles.completedDivider]}>
@@ -132,6 +129,7 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
               </View>
               {metadata ? <Text style={styles.inlineMetadata}>{metadata}</Text> : null}
             </View>
+            {plan && <CleanupPlanLine plan={plan}/>}
             <View style={styles.detailRow}>
               <Ionicons name="trash-outline" size={15} color={colors.muted} />
               <Text style={styles.types} numberOfLines={2} ellipsizeMode="tail">{getLitterSummary(report)}</Text>

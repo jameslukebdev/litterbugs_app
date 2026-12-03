@@ -1228,6 +1228,7 @@ export type Database = {
           photo_paths: string[] | null
           renewal_decision_due_at: string | null
           renewal_status: string
+          cleanup_plan?: Json | null
           severity: string | null
           status: string | null
           title: string | null
@@ -1257,6 +1258,7 @@ export type Database = {
           photo_paths?: string[] | null
           renewal_decision_due_at?: string | null
           renewal_status?: string
+          cleanup_plan?: Json | null
           severity?: string | null
           status?: string | null
           title?: string | null
@@ -1286,6 +1288,7 @@ export type Database = {
           photo_paths?: string[] | null
           renewal_decision_due_at?: string | null
           renewal_status?: string
+          cleanup_plan?: Json | null
           severity?: string | null
           status?: string | null
           title?: string | null

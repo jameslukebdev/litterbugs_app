@@ -180,7 +180,7 @@ export default async function SharedReportPage({ params }: Props) {
               {expired && report.expiredDate && formatDate(report.expiredDate) ? <span>Expired <time dateTime={report.expiredDate}>{formatDate(report.expiredDate)}</time></span> : null}
             </p>
             {report.address && <p className={styles.heroAddress}><FiMapPin aria-hidden="true" />Near {report.address.line}</p>}
-            {!completed && !expired && <CleanupSizePanel severity={report.severity} litterTypes={report.litterTypes} />}
+            {!completed && !expired && <CleanupSizePanel answers={report.cleanupPlan} />}
             <ReportFacts report={report} />
             {!completed && !inProgress && !expired && (funded
               ? <p className={styles.fund}><img src="/brand/bugs/bee.png" alt="" aria-hidden="true" width={18} height={18} />${(report.rewardCents! / 100).toFixed(2)} in its cleanup fund</p>

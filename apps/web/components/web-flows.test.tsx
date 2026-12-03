@@ -63,7 +63,7 @@ describe('web product boundaries', () => {
     expect(screen.getAllByRole('button', { name: /Add report photo [1-3]/ })).toHaveLength(3);
     expect(document.querySelector('.photo-picker')).toBeNull();
     expect(screen.getByLabelText('Report title (optional)')).toBeTruthy();
-    const photoNext = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
+    const photoNext = screen.getByRole('button', { name: /next|continue|preview report/i }) as HTMLButtonElement;
     expect(photoNext.disabled).toBe(true);
     const picker = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(picker).toBeTruthy();
@@ -74,7 +74,7 @@ describe('web product boundaries', () => {
     fireEvent.click(photoNext);
     expect(screen.getByText('Step 2 of 5')).toBeTruthy();
 
-    const litterNext = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
+    const litterNext = screen.getByRole('button', { name: /next|continue|preview report/i }) as HTMLButtonElement;
     expect(litterNext.disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Bottles' }).querySelector('svg')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Bottles' }));
@@ -82,13 +82,12 @@ describe('web product boundaries', () => {
     fireEvent.click(litterNext);
 
     expect(screen.getByText('Step 3 of 5')).toBeTruthy();
-    const severityNext = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
-    expect(severityNext.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: /Pair: about 1 hour, 2 people, 3 to 5 bags/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Pair:/ }));
+    const severityNext = screen.getByRole('button', { name: /next|continue|preview report/i }) as HTMLButtonElement;
+    expect(severityNext.disabled).toBe(false);
+    fireEvent.change(screen.getByRole('textbox', {name:/ordinary pickup for one person/i}), {target:{value:'6'}});
     fireEvent.click(severityNext);
     expect(screen.getByText('Step 4 of 5')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next|continue|preview report/i }));
     expect(screen.getByText('Step 5 of 5')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Review report' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit report' })).toBeTruthy();
@@ -109,7 +108,7 @@ describe('report creation funding choice', () => {
   const photo = new File(['report'], 'report.jpg', { type: 'image/jpeg' });
   function review(onSubmit = vi.fn(async () => null), fundingEnabled = true) {
     render(<ReportWizard initialDraft={{ ...EMPTY_REPORT_DRAFT, photos: [photo], selectedTypes: ['Bottles'], severity: 'Low' }} isEditing={false} fundingEnabled={fundingEnabled} onClose={vi.fn()} onSubmit={onSubmit} />);
-    for (let step = 0; step < 4; step++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
     return onSubmit;
   }
 
@@ -167,7 +166,7 @@ describe('editing report photos', () => {
     expect(screen.getByAltText('Existing report photo 1')).toBeTruthy();
     fireEvent.change(picker, { target: { files: [photo] } });
     await screen.findByAltText('Selected report photo 1');
-    for (let step = 0; step < 4; step++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByText('These photos replace the current set when saved.')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Starting contribution' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -188,7 +187,7 @@ it('retains the review stage, photos, title and custom funding choice while chan
   const onChangeLocation = vi.fn();
   const base = { initialDraft, isEditing: false, fundingEnabled: true, onClose: vi.fn(), onSubmit, onChangeLocation };
   const { rerender } = render(<ReportWizard {...base} coordinates={{ latitude: 36, longitude: -81 }} />);
-  for (let step = 0; step < 4; step++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
   fireEvent.click(screen.getByRole('button', { name: 'Other' }));
   fireEvent.change(screen.getByLabelText('Starting contribution amount ($)'), { target: { value: '12.34' } });
   fireEvent.click(screen.getByRole('button', { name: 'Change report location' }));
@@ -209,16 +208,15 @@ it('retains the review stage, photos, title and custom funding choice while chan
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [photo], title: 'Country road' }), 1234);
 });
 
-it('suggests Crew for tires and preserves an explicit Pair choice on returning to Size', async () => {
+it('asks about shared lifting and equipment independently of litter type', async () => {
   render(<ReportWizard initialDraft={{ ...EMPTY_REPORT_DRAFT, selectedTypes: ['Tires'] }}
     isEditing existingPhotoUrls={['https://example.test/photo.jpg']} onClose={vi.fn()} onSubmit={vi.fn()} />);
-  const next = () => fireEvent.click(screen.getByRole('button', { name: /next/i }));
+  const next = () => fireEvent.click(screen.getByRole('button', { name: /next|continue|preview report/i }));
   next(); next();
-  const crew = await screen.findByRole('button', { name: /^Crew:/ });
-  expect(crew.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByText('Tires · Truck')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /^Pair:/ }));
+  expect(screen.getByRole('button', {name:'No'}).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByRole('button', {name:'2 to lift'}));
   next();
+  expect(screen.getByRole('button', {name:'Truck or trailer'}).getAttribute('aria-pressed')).toBe('false');
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByRole('button', { name: /^Pair:/ }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', {name:'2 to lift'}).getAttribute('aria-pressed')).toBe('true');
 });

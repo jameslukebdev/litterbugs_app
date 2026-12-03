@@ -31,11 +31,10 @@ const report = {
   canonicalUrl: 'https://litterbugs.app/reports/report-id', severity: 'Low', notes: null,
 } satisfies PublicReportShareModel;
 describe('public shared report funding copy', () => {
-  it('shows a Crew estimate and Truck for a heavy report stored with lowercase size', async () => {
-    loadReport.mockResolvedValue({ ...report, severity: 'high', litterTypes: ['Tires'] });
+  it('shows the saved estimate for a report requesting a truck', async () => {
+    loadReport.mockResolvedValue({ ...report, severity: 'Low', litterTypes: ['Tires'], cleanupPlan:{hours:'4',haul:true} });
     render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
-    const panel = screen.getByRole('region', { name: 'What to expect' });
-    for (const fact of ['Crew', '2+ hrs', '3+', '6+', 'Truck']) expect(panel.textContent).toContain(fact);
+    expect(screen.getByText('1 person · 4 hr · Truck')).toBeTruthy();
   });
   it('includes donor names and amounts in the initial report HTML', async () => {
     loadReport.mockResolvedValue({ ...report, contributorCredit: {
@@ -187,7 +186,7 @@ it('renders the actual evidence and history of a photo-less expired report in se
   const html = renderToStaticMarkup(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   expect(html).toContain('The report identified Bottles, Cans, Paper products, and Plastic bags.');
   expect(html).toContain('Recorded details: Scattered; Broken glass.');
-  expect(html).toContain('Reported as a Pair cleanup: about 1 hour for 2 people.');
+  expect(html).toContain('The reported priority was medium.');
   expect(html).toContain('Its active reporting period ended on October 16, 2026.');
   expect(html).toContain('A cleanup has not been confirmed.');
   expect(html).toContain('Report expired');

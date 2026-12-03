@@ -1,10 +1,11 @@
+import { cleanupEstimate, planError, reportPlanAnswers, type PlanAnswers } from './cleanup-plan';
 import type { Report, ReportInsert, ReportUpdate } from './database.types';
 
 export const REPORT_STEPS = [
   'Photos',
   'Type of litter',
-  'Size',
-  'Site conditions',
+  'Time & lifting',
+  'Equipment & bags',
   'Review',
 ] as const;
 
@@ -53,27 +54,15 @@ export const SEVERITY_LEVELS = ['Low', 'Medium', 'High'] as const;
 
 export type Severity = (typeof SEVERITY_LEVELS)[number];
 export const CLEANUP_SIZES = {
-  Low: { level: 'Low', name: 'Solo', icon: 'person-outline', time: '~20 min', spokenTime: 'about 20 minutes', range: 'under 30 min', people: '1', bags: '1–2' },
-  Medium: { level: 'Medium', name: 'Pair', icon: 'people-outline', time: '~1 hr', spokenTime: 'about 1 hour', range: '30 min–2 hrs', people: '2', bags: '3–5' },
-  High: { level: 'High', name: 'Crew', icon: 'people', time: '2+ hrs', spokenTime: '2 or more hours', range: '2 hrs or more', people: '3+', bags: '6+' },
+  Low: { level: 'Low', name: 'Solo', people: '1', icon: 'person-outline' },
+  Medium: { level: 'Medium', name: 'Pair', people: '2', icon: 'people-outline' },
+  High: { level: 'High', name: 'Crew', people: '3+', icon: 'people' },
 } as const;
-
 export function cleanupSize(severity?: string | null) {
-  const level = SEVERITY_LEVELS.find(value => value.toLowerCase() === severity?.trim().toLowerCase()) ?? 'Medium';
+  const level = SEVERITY_LEVELS.find(value => value.toLowerCase() === severity?.trim().toLowerCase()) ?? 'Low';
   const size = CLEANUP_SIZES[level];
-  const peopleLabel = size.people + (size.people === '1' ? ' person' : ' people');
-  const label = size.name + ' · ' + size.time;
-  const accessibleLabel = size.name + ': ' + size.spokenTime + ', ' + peopleLabel.replace('+', ' or more')
-    + ', ' + size.bags.replace('–', ' to ').replace('+', ' or more') + ' bags';
-  return { ...size, peopleLabel, label, accessibleLabel };
-}
-
-export const HEAVY_LITTER = ['Furniture', 'Tires', 'Construction debris'] as const;
-export function heavyLitterTypes(types?: readonly string[] | null) {
-  return HEAVY_LITTER.filter(item => types?.some(type => type.trim().toLowerCase() === item.toLowerCase()));
-}
-export function needsTruck(report: { litter_types?: readonly string[] | null }) {
-  return heavyLitterTypes(report.litter_types).length > 0;
+  const label = size.people + (level === 'Low' ? ' person' : ' people');
+  return { ...size, label, accessibleLabel: label };
 }
 
 export type Coordinates = { latitude: number; longitude: number };
@@ -88,6 +77,7 @@ export type ReportDraft = {
   selectedTypes: string[];
   types: string;
   photos: File[];
+  cleanupPlan?: PlanAnswers;
   severity: Severity | '';
   selectedNotes: string[];
   notes: string;
@@ -111,7 +101,9 @@ export function validateReportDraft(draft: ReportDraft): ReportDraftErrors {
   if (!draft.selectedTypes.length && !draft.types.trim()) {
     errors.types = 'Select at least one litter type to continue.';
   }
-  if (!draft.severity) {
+  if (draft.cleanupPlan && planError(draft.cleanupPlan)) {
+    errors.severity = planError(draft.cleanupPlan);
+  } else if (!draft.severity) {
     errors.severity = 'Choose a cleanup size to continue.';
   }
   if (draft.title.trim().length > MAX_REPORT_TITLE_LENGTH) {
@@ -135,7 +127,8 @@ export function reportInsertFromDraft(
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    severity: draft.severity || null,
+    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
+    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
     latitude: coordinates.latitude,
     longitude: coordinates.longitude,
     user_id: userId,
@@ -149,7 +142,8 @@ export function reportUpdateFromDraft(draft: ReportDraft): ReportUpdate {
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    severity: draft.severity || null,
+    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
+    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
   };
 }
 

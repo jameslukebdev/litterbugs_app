@@ -1,6 +1,6 @@
 'use client';
 
-import { cleanupSize } from '@litterbugs/report-contract';
+import { cleanupSize, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
 import { SweepMapPins } from '@/components/sweep-map-pins';
 import { SWEEP_MAX_DRAWN_POINTS, drawnRouteMetres, sweepFormPath, sweepMiles, type MapSweep } from '@/lib/sweeps';
 
@@ -13,6 +13,7 @@ import {
   EMPTY_REPORT_DRAFT,
   hasReportCoordinates,
   reportInsertFromDraft,
+  reportUpdateFromDraft,
   type Coordinates,
   type MappableReport,
   type Report,
@@ -1244,6 +1245,12 @@ export function MapExperience({
     const { data: reserved, error: reserveError } = await supabase.from('reports').select('*').eq('id', reportId).eq('user_id', authenticatedUserId).single();
     if (reserveError) return 'Your report reservation could not be checked. Retry to recover it.';
     if (reserved.is_published) { await finishPublication(reserved, startingContributionCents); return null; }
+    if (draft.cleanupPlan && JSON.stringify(readPlan(reserved.cleanup_plan)) !== JSON.stringify(reportPlanAnswers(draft.cleanupPlan))) {
+      const { error: refreshError, count } = await supabase.from('reports')
+        .update(reportUpdateFromDraft(draft), { count: 'exact' }).eq('id', reportId)
+        .eq('user_id', authenticatedUserId).eq('is_published', false);
+      if (refreshError || count === 0) return 'Your report reservation changed. Retry to refresh it.';
+    }
     const uploaded = await uploadReportPhotos(reportId);
     if (uploaded.error) {
       return uploaded.error;
@@ -1320,6 +1327,7 @@ export function MapExperience({
     title: editingReport.title ?? '',
     selectedTypes: editingReport.litter_types ?? [],
     types: editingReport.types ?? '',
+    cleanupPlan: readPlan(editingReport.cleanup_plan),
     severity: editingReport.severity ? cleanupSize(editingReport.severity).level : '',
     selectedNotes: editingReport.notes_presets ?? [],
     notes: editingReport.notes_other ?? '',

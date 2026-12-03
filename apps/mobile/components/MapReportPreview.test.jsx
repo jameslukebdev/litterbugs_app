@@ -48,7 +48,7 @@ describe('map preview states', () => {
   it('shows compact creator identity, severity, and available actions', () => {
     const html = render({ report: { ...report, reporter: { display_name: 'Luke Barber' }, photo_paths: ['one.jpg', 'two.jpg'] }, canFund: true, canShare: true });
     expect(html).toContain('Reported by Luke Barber');
-    expect(html).toContain('>Pair · ~1 hr<'); // website card: severity dot + word
+    expect(html).toContain('>1 person<');
     expect(html).toContain('Ladybug');
     expect(html).not.toContain('Photo 1 of 2');
     expect(html).toContain('Report options');

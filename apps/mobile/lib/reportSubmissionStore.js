@@ -33,7 +33,7 @@ async function publishReportDraftRequest({ userId, payload, form, coordinate, up
       const { data, error: readError } = await supabase.from('reports').select('*').eq('id', id).eq('user_id', userId).single();
       if (readError) throw readError;
       if (data.is_published) return data;
-      const { error: updateError } = await supabase.from('reports').update({ title: fields.title, litter_types: fields.litter_types, types: fields.types, notes_presets: fields.notes_presets, notes_other: fields.notes_other, severity: fields.severity, latitude: fields.latitude, longitude: fields.longitude }).eq('id', id).eq('user_id', userId).eq('is_published', false);
+      const { error: updateError } = await supabase.from('reports').update({ title: fields.title, litter_types: fields.litter_types, types: fields.types, notes_presets: fields.notes_presets, notes_other: fields.notes_other, severity: fields.severity, cleanup_plan: fields.cleanup_plan, latitude: fields.latitude, longitude: fields.longitude }).eq('id', id).eq('user_id', userId).eq('is_published', false);
       if (updateError) throw updateError;
       return data;
     },

@@ -1,4 +1,4 @@
-import { cleanupSize } from '@litterbugs/report-contract';
+import { cleanupEstimate } from '@litterbugs/report-contract';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyState } from './components/ui';
@@ -12,7 +12,8 @@ export default function ProfileReportList({ reports, onReportPress, emptyTitle =
   }
 
   return reports.map((report, index) => {
-    const size = cleanupSize(report.severity);
+    const size = cleanupEstimate(report.cleanup_plan);
+    const label = report.cleanup_state === 'completed' && !report.cleanup_plan ? report.severity : size.label;
     return (
       <TouchableOpacity
         key={report.id}
@@ -20,13 +21,13 @@ export default function ProfileReportList({ reports, onReportPress, emptyTitle =
         onPress={() => onReportPress?.(report)}
         activeOpacity={0.72}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${report.title || 'litter report'}, ${size.accessibleLabel}`}
+        accessibilityLabel={`Open ${report.title || 'litter report'}, ${label}`}
       >
         <View style={styles.copy}>
           <Text style={styles.title} numberOfLines={2}>{report.title || 'Litter Report'}</Text>
           <View style={styles.meta}>
-            <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[size.level] }]} />
-            <Text style={styles.severity}>{size.label}</Text>
+            <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[size.severity] }]} />
+            <Text numberOfLines={1} style={styles.severity}>{label}</Text>
             {report.created_at ? (
               <Text style={styles.date}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
             ) : null}

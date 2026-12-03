@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  cleanupSize, needsTruck,
+  cleanupSize,
   EMPTY_REPORT_DRAFT,
   getDistanceMiles,
   hasReportCoordinates,
@@ -68,15 +68,8 @@ describe('report contract', () => {
   });
 });
 
-it('maps stored sizes case-insensitively and defaults unknown reports to Pair', () => {
-  expect(cleanupSize('Low').label).toBe('Solo · ~20 min');
-  expect(cleanupSize('high').label).toBe('Crew · 2+ hrs');
-  expect(cleanupSize(null).accessibleLabel).toBe('Pair: about 1 hour, 2 people, 3 to 5 bags');
-  expect(cleanupSize('unknown').level).toBe('Medium');
-});
-
-it('identifies a truck from the litter types independently of cleanup size', () => {
-  for (const item of ['Furniture', 'Tires', 'Construction debris']) expect(needsTruck({ litter_types: ['Bottles', item] })).toBe(true);
-  expect(needsTruck({ litter_types: ['Vehicular debris'] })).toBe(false);
-  expect(needsTruck({})).toBe(false);
+it('keeps the three filter labels for legacy storage values', () => {
+  expect(cleanupSize('Low').name).toBe('Solo');
+  expect(cleanupSize('medium').name).toBe('Pair');
+  expect(cleanupSize('high').name).toBe('Crew');
 });

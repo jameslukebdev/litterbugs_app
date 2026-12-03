@@ -460,7 +460,7 @@ export function ReportDetail({
                   {report.created_at && <span>Reported {formatDate(report.created_at)}</span>}
                   {!closed && report.cleanup_state === 'available' && report.expires_at && <span>Open until {formatDate(report.expires_at)}</span>}
                 </p>
-                {!closed && report.cleanup_state !== 'completed' && <CleanupSizePanel severity={report.severity} litterTypes={report.litter_types} />}
+                {!closed && report.cleanup_state !== 'completed' && <CleanupSizePanel answers={report.cleanup_plan} />}
                 <div className={`${styles.byline} ${styles.headerByline}`}><ReportAuthor profileId={report.user_id} sourceReportId={report.id} onBlocked={() => { onClose(); void onReportChanged?.(); }} /></div>
                 <div className={styles.siteActions}><ReportSiteActivity key={`${report.id}-actions`} reportId={report.id} mode="actions" /></div>
               </header>

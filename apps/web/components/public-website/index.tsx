@@ -169,6 +169,7 @@ export function ReportCards({
         return <article className="report-card-container" key={report.id}>
           <Link prefetch={false} className="report-result" href={publicReportCardHref(report)}>
             <ReportCardContent
+              answers={report.cleanupPlan} reportId={report.state === 'available' || report.state === 'in_progress' ? report.id : undefined}
               photo={<span className={`report-result-photo${photos.length ? '' : ' report-result-photo-empty'}`}>
                 {photos.length ? photos.map((item, slide) => <span className="card-slide" data-active={slide === 0 || undefined} key={item.src}>
                   <PublicPhoto src={item.src} alt="" width={600} height={400} eager={slide === 0 && showLocation && index < 3} />
@@ -184,7 +185,7 @@ export function ReportCards({
               reward={reward}
               funded={funded}
               summary={[showLocation ? report.localityLabel : null, (report.litterTypes.length > 2 ? `${report.litterTypes.slice(0, 2).join(' · ')} +${report.litterTypes.length - 2}` : report.litterTypes.join(' · ')) || 'General litter'].filter(Boolean).join(' · ')}
-              severity={report.severity ?? 'Medium'} litterTypes={report.litterTypes}
+              severity={report.severity ?? undefined}
               timing={timing}
             />
           </Link>
