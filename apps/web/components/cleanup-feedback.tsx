@@ -32,7 +32,7 @@ export function CleanupFeedback({ cleanupId }: { cleanupId: string }) {
     return () => { cancelled = true; };
   }, [cleanupId, refresh, retry]);
   return <section className="cleanup-feedback" aria-label="Cleanup correction feedback">
-    <h3><img src="/brand/ranks/caterpillar.svg" alt="" aria-hidden="true" width={20} height={20} />What needs changing</h3>
+    <h3><img src="/brand/ranks/cocoon.svg" alt="" aria-hidden="true" width={20} height={20} />What needs changing</h3>
     {error ? <><p role="alert">Feedback could not be loaded.</p><button className="secondary-button" onClick={() => setRetry(value => value + 1)}>Retry feedback</button></> : !feedback ? <p role="status">Loading feedback…</p> : <>
       <ul className="cleanup-feedback-reasons">{feedback.reasons.map(reason => <li key={reason}>{cleanupChangeReasonLabel(reason)}</li>)}</ul>
       {feedback.note && <p className="cleanup-legal-copy">{feedback.note}</p>}

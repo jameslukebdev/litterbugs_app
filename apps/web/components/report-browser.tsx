@@ -460,7 +460,7 @@ export function ReportBrowser({
               <FilterChoices legend="Cleanup status" name="filter-status" value={draftFilters.status} onChange={value => updateFilter('status', value)} choices={[
                 { value: 'all', label: 'All' },
                 { value: 'available', label: 'Needs a cleanup', bug: '/brand/bugs/ladybug.png' },
-                { value: 'progress', label: 'Being cleaned', bug: '/brand/ranks/caterpillar.svg' },
+                { value: 'progress', label: 'Being cleaned', bug: '/brand/ranks/cocoon.svg' },
                 { value: 'completed', label: 'Cleaned up', bug: '/brand/bugs/flower.png' },
               ]} />
               <FilterChoices legend="Cleanup fund" name="filter-funding" value={draftFilters.funding} onChange={value => updateFilter('funding', value)} choices={[

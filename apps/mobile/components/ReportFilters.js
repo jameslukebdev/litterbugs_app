@@ -28,7 +28,7 @@ import { colors, fonts } from '../lib/theme';
 // Website "Search and filters" (apps/web report-browser): same wording and order,
 // with each status labelled by its map bug and "Has a fund" by the bee.
 const groups = [
-  ['status', 'Cleanup status', [['all', 'All'], ['available', 'Needs a cleanup', 'ladybug'], ['progress', 'Being cleaned', 'caterpillar'], ['completed', 'Cleaned up', 'flower']]],
+  ['status', 'Cleanup status', [['all', 'All'], ['available', 'Needs a cleanup', 'ladybug'], ['progress', 'Being cleaned', 'cocoon'], ['completed', 'Cleaned up', 'flower']]],
   ['funding', 'Cleanup fund', [['all', 'Any'], ['funded', 'Has a fund', 'bee'], ['volunteer', 'Volunteer']]],
   ['severity', 'Priority', [['all', 'All'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]],
   ['radius', 'Distance from map center', [[0, 'Any'], [5, '5 mi'], [25, '25 mi'], [50, '50 mi']]],

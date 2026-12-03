@@ -106,7 +106,7 @@ export default function useCleanupFlow(screen) {
       if (reopenDetailsOnSuccess) setDetailsOpen(true);
 
       hapticSuccess();
-      if (!announce) showFlowDone({ bug: 'caterpillar', title: 'Cleanup claimed', text: `Send your after photos by ${new Date(claimedAttempt.claim_expires_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` });
+      if (!announce) showFlowDone({ bug: 'cocoon', title: 'Cleanup claimed', text: `Send your after photos by ${new Date(claimedAttempt.claim_expires_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` });
       if (announce) {
         Alert.alert(
           'Cleanup claimed',

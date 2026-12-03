@@ -82,8 +82,8 @@ function keepUnchanged<T extends { favorites: Set<string>; hidden: Set<string> }
   return favorites === current.favorites && hidden === current.hidden ? current : { ...current, favorites, hidden };
 }
 const sameIds = (current: ReadonlySet<string>, next: readonly string[]) => current.size === new Set(next).size && next.every(id => current.has(id));
-/** Same bugs as the pins: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned up. */
-const MAP_KEY_BUGS: Record<PinKind | 'sweep', string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png', sweep: '/brand/bugs/centipede.svg' };
+/** Same bugs as the pins: ladybug = needs a cleanup, cocoon = being cleaned, flower = cleaned up. */
+const MAP_KEY_BUGS: Record<PinKind | 'sweep', string> = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/cocoon.svg', done: '/brand/bugs/flower.png', sweep: '/brand/bugs/centipede.svg' };
 let mapsConfigured = false;
 
 export function MapExperience({

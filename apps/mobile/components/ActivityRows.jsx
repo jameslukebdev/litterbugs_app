@@ -24,7 +24,7 @@ function reportStatus(report, closed) {
   if (report.cleanup_state === 'completed') return { label: 'Cleaned up', bug: 'flower', color: colors.done };
   if (closed) return { label: 'Closed', bug: null, color: colors.muted };
   if (report.cleanup_state === 'available') return { label: 'Needs a cleanup', bug: 'ladybug', color: colors.needsCleanup };
-  return { label: 'Being cleaned', bug: 'caterpillar', color: colors.beingCleaned };
+  return { label: 'Being cleaned', bug: 'cocoon', color: colors.beingCleaned };
 }
 
 const cleanupRewardStatus = (attempt) => (attempt.dispute_status === 'open'

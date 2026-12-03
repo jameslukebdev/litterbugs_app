@@ -24,7 +24,7 @@ export const colors = Object.freeze({
   mist: '#F4F3F7',
   soft: '#F8F7FC',
 
-  // Report states: ladybug = needs a cleanup, caterpillar = being cleaned,
+  // Report states: ladybug = needs a cleanup, cocoon = being cleaned,
   // flower = cleaned up. Shown as the bug + coloured text on white.
   needsCleanup: '#A8323B',
   beingCleaned: '#2F6B3A',
