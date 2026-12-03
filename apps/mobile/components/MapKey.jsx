@@ -7,7 +7,7 @@ import { colors } from '../lib/theme';
 // view, each line labelled by its pin's bug. States with no reports are left out.
 const ROWS = [
   ['open', 'ladybug', 'need a cleanup', 'needs a cleanup'],
-  ['busy', 'caterpillar', 'being cleaned', 'being cleaned'],
+  ['busy', 'cocoon', 'being cleaned', 'being cleaned'],
   ['done', 'flower', 'cleaned up', 'cleaned up'],
   ['sweep', 'centipede', 'sweeps', 'sweep'],
 ];

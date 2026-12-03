@@ -26,7 +26,7 @@ export default function PointsExplanation({ ranking, appearance }) {
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close points explanation" onPress={() => setVisible(false)} style={styles.close}><Ionicons name="close" size={24} color={colors.ink} /></TouchableOpacity>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
-            <Text style={styles.copy}>Community points recognize your reporting and cleanup activity over time. Contributions do not earn points.</Text>
+            <Text style={styles.copy}>You earn community points by reporting litter, cleaning it up, and funding cleanups.</Text>
             {POINTS_RULES.map(rule => <View key={rule.title} style={styles.rule}>
               <Text style={styles.ruleTitle}>{rule.title} · {rule.award}</Text>
               <Text style={styles.copy}>{rule.detail}</Text>

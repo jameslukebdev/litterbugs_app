@@ -84,6 +84,7 @@ export function CommunityRank({ userId, compact = false, hold = false, onReady, 
       <div className={styles.guide}>
         <dl className={styles.earnings}>
           <div><dt>+1 point</dt><dd>When your report is accepted after review</dd></div>
+          <div><dt>+1 point</dt><dd>For each distinct cleanup you fund</dd></div>
           <div><dt>+3 points</dt><dd>When your cleanup is confirmed complete</dd></div>
         </dl>
         <ul className={styles.limits}>

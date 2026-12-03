@@ -5,7 +5,7 @@ import { colors, fonts } from '../lib/theme';
 
 // Map pins and groups in the website's bug style (apps/web/app/globals.css,
 // `.report-map-marker` / `.report-map-cluster`): a white pill or circle with the
-// state's bug (ladybug = needs a cleanup, caterpillar = being cleaned, flower =
+// state's bug (ladybug = needs a cleanup, cocoon = being cleaned, flower =
 // cleaned up), visible text only for money or a group count, and a pointed tail
 // whose tip is the exact spot. Anchor the marker at { x: 0.5, y: 1 }.
 
@@ -15,7 +15,7 @@ export const PIN_TAIL = 9;
 // Same artwork sizes as the website's BUGS table in lib/map-marker-glyph.ts.
 const BUG_SIZE = {
   open: { kind: 'ladybug', width: 18, height: 20 },
-  busy: { kind: 'caterpillar', width: 22, height: 22 },
+  busy: { kind: 'cocoon', width: 22, height: 22 },
   done: { kind: 'flower', width: 17, height: 16 },
 };
 

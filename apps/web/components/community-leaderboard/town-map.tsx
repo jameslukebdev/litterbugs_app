@@ -4,7 +4,7 @@ import { ResponsiveLink as Link } from '@/components/responsive-link';
 import { loadBooneMapPreview } from '@/lib/map-preview';
 import styles from './leaderboard.module.css';
 
-const PIN_BUG = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png' } as const;
+const PIN_BUG = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/cocoon.svg', done: '/brand/bugs/flower.png' } as const;
 
 /**
  * The town's map beside its board, using the homepage's self-hosted snapshot and live pins.

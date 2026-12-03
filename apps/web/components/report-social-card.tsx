@@ -11,11 +11,11 @@ function cardExcerpt(value: string, limit: number) {
   return `${wordEnd > limit * 0.7 ? prefix.slice(0, wordEnd) : prefix}…`;
 }
 
-/** Status chip in the site's bug families: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned. */
+/** Status chip in the site's bug families: ladybug = needs a cleanup, cocoon = being cleaned, flower = cleaned. */
 /** Colour comes from the bug and the text only; no tinted backgrounds. */
 const STATUS = {
   available: { text: 'Needs a cleanup', bug: 'ladybug', ink: '#A8323B' },
-  in_progress: { text: 'Being cleaned', bug: 'caterpillar', ink: '#2F6B3A' },
+  in_progress: { text: 'Being cleaned', bug: 'cocoon', ink: '#2F6B3A' },
   completed: { text: 'Cleaned up', bug: 'flower', ink: '#176350' },
   expired: { text: 'Report expired', bug: null, ink: '#5C5966' },
 } as const;

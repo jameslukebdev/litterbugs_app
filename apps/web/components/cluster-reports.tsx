@@ -9,7 +9,7 @@ import styles from './cluster-reports.module.css';
 /** Same bugs and colours as the map pins and the report sheet. */
 function clusterStatus(state: MappableReport['cleanup_state']) {
   if (state === 'completed') return { label: 'Cleanup completed', bug: '/brand/bugs/flower.png', tone: 'done' };
-  if (['claimed', 'completion_submitted', 'changes_requested'].includes(state ?? '')) return { label: 'Cleanup in progress', bug: '/brand/ranks/caterpillar.svg', tone: 'busy' };
+  if (['claimed', 'completion_submitted', 'changes_requested'].includes(state ?? '')) return { label: 'Cleanup in progress', bug: '/brand/ranks/cocoon.svg', tone: 'busy' };
   return { label: 'Available to clean', bug: '/brand/bugs/ladybug.png', tone: 'open' };
 }
 

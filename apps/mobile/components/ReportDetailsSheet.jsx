@@ -114,7 +114,7 @@ export default function ReportDetailsSheet({ state, actions }) {
                     cleanupStatus.tone === 'completed' && styles.cleanupCompleteStatusIcon,
                   ]}
                 >
-                  {selectedReport?.cleanup_state === 'claimed' ? <BrandBug kind="caterpillar" size={34} /> : (
+                  {selectedReport?.cleanup_state === 'claimed' ? <BrandBug kind="cocoon" size={34} /> : (
                     <Ionicons
                       name={cleanupStatus.icon}
                       size={24}

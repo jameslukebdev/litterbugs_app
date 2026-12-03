@@ -143,6 +143,7 @@ export function LeaderboardBoards({ boards, scope, monthName, monthEnds, daysLef
             </div>
           </div>
 
+          {board === 'fund' && <p>Each cleanup you fund earns 1 point toward your bug rank.</p>}
           <ol className={styles.lanes} key={`${board}-${period}`} id="board-panel" role="tabpanel" aria-labelledby={`tab-${board}`}>
             {visible.map(row => {
               // Cleaners and reporters can be tipped; funders give money, so their board has no Tip.

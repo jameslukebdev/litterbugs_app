@@ -13,7 +13,7 @@ export function reportStatePresentation(report) {
   if (['claimed', 'completion_submitted', 'changes_requested'].includes(state)) {
     return {
       label: state === 'completion_submitted' ? 'Awaiting review' : 'Being cleaned',
-      bug: 'caterpillar',
+      bug: 'cocoon',
       ink: colors.beingCleaned,
       tone: 'busy',
     };

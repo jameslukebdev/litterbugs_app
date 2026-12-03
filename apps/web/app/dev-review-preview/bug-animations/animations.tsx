@@ -114,7 +114,7 @@ function AntLoading() {
 
 /* 6 — Pins land on the map a few at a time. */
 function PinsLand() {
-  const pins: [number, number, string][] = [[60, 70, BUG.ladybug], [150, 50, BUG.ladybug], [230, 95, BUG.flower], [110, 125, BUG.caterpillar], [255, 40, BUG.ladybug]];
+  const pins: [number, number, string][] = [[60, 70, BUG.ladybug], [150, 50, BUG.ladybug], [230, 95, BUG.flower], [110, 125, BUG.cocoon], [255, 40, BUG.ladybug]];
   return <MapBg>{pins.map(([x, y, bug], i) => <Pin key={i} className={s.landPin} style={{ left: x, top: y, animationDelay: `${150 + i * 110}ms` }}><img src={bug} alt="" /></Pin>)}</MapBg>;
 }
 

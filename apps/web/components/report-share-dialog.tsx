@@ -29,11 +29,11 @@ type ShareFeedback = {
   quiet?: boolean;
 };
 
-/** Same bugs and words as the map pins: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned up. */
+/** Same bugs and words as the map pins: ladybug = needs a cleanup, cocoon = being cleaned, flower = cleaned up. */
 function shareStatus(state: ShareableReport['cleanup_state']) {
   if (state === 'completed') return { label: 'Cleaned up', bug: '/brand/bugs/flower.png', tone: 'done' as const };
   if (state === 'available') return { label: 'Needs a cleanup', bug: '/brand/bugs/ladybug.png', tone: 'open' as const };
-  return { label: 'Being cleaned', bug: '/brand/ranks/caterpillar.svg', tone: 'busy' as const };
+  return { label: 'Being cleaned', bug: '/brand/ranks/cocoon.svg', tone: 'busy' as const };
 }
 
 const formatUsd = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);

@@ -155,6 +155,7 @@ export default function CommunityScreen({ navigation }) {
                 <View style={[styles.daysLeft, { backgroundColor: tint.soft }]}><Text style={[styles.daysLeftText, { color: tint.ink }]}>{daysLeftLabel(month.daysLeft)}</Text></View>
               ) : null}
             </View>
+            {board === 'fund' && <Text style={styles.standingText}>Each cleanup you fund earns 1 point toward your bug rank.</Text>}
             <View style={styles.periods} accessibilityRole="tablist">
               {[['month', 'This month'], ['all', 'All time']].map(([value, label]) => (
                 <TouchableOpacity key={value} onPress={() => { if (value !== period) { hapticSelect(); setPeriod(value); setShowAll(false); } }}

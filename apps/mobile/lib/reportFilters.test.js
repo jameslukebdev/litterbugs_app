@@ -85,7 +85,7 @@ describe('shared map and list filtering', () => {
   it('matches the website filter sheet: bug-labelled states, outline choices, no tinted fills', () => {
     expect(filterSource).toContain('Search and filters');
     expect(filterSource).toContain("['available', 'Needs a cleanup', 'ladybug']");
-    expect(filterSource).toContain("['progress', 'Being cleaned', 'caterpillar']");
+    expect(filterSource).toContain("['progress', 'Being cleaned', 'cocoon']");
     expect(filterSource).toContain("['completed', 'Cleaned up', 'flower']");
     expect(filterSource).toContain("['funded', 'Has a fund', 'bee']");
     expect(filterSource).toContain("['volunteer', 'Volunteer']");

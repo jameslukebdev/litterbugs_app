@@ -83,6 +83,7 @@ it('shows Tip only for cleaners and reporters who can be paid, never for yoursel
   expect(button('Tip Sam T.')).toBeFalsy();
   await act(async () => { button('Funders').click(); });
   expect(host.textContent).toContain('Lee P.');
+  expect(host.textContent).toContain('1 point toward your bug rank');
   expect(button('Tip Lee P.')).toBeFalsy();
 });
 

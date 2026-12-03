@@ -10,8 +10,9 @@ import ReportMapMarkers from './ReportMapMarkers';
 const render = (cleanup_state, label, labelled=true, selectedId=null) => renderToStaticMarkup(<ReportMapMarkers markers={[{id:'a',label,labelled,width:80,height:32,coordinate:{latitude:36,longitude:-81},report:{cleanup_state}}]} selectedId={selectedId} />);
 afterEach(() => { platform.OS = 'ios'; });
 describe('report marker meaning', () => {
-  it('labels each state with its website bug', () => {
-    for (const [state, bug] of [['available','ladybug'],['claimed','caterpillar'],['completion_submitted','caterpillar'],['completed','flower']]) {
+  it.each(['ios', 'android'])('uses the status bug for each cleanup state on %s', os => {
+    platform.OS = os;
+    for (const [state, bug] of [['available','ladybug'],['claimed','cocoon'],['completion_submitted','cocoon'],['changes_requested','cocoon'],['completed','flower']]) {
       expect(render(state,'$25')).toContain(`/${bug}.png`);
     }
   });

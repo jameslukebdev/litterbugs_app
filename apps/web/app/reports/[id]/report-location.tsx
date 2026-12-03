@@ -6,7 +6,7 @@ import { FiCopy, FiNavigation } from 'react-icons/fi';
 import { getGoogleMapsKey, getGoogleMapsMapId } from '@/lib/env';
 import styles from './report-share.module.css';
 
-const BUGS = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/caterpillar.svg', done: '/brand/bugs/flower.png', muted: '/brand/bugs/ladybug.png' } as const;
+const BUGS = { open: '/brand/bugs/ladybug.png', busy: '/brand/ranks/cocoon.svg', done: '/brand/bugs/flower.png', muted: '/brand/bugs/ladybug.png' } as const;
 
 /**
  * Where the report is: its nearest address, its exact coordinates, directions,

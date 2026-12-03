@@ -1,11 +1,11 @@
 import { RANKS } from '@/components/community-leaderboard/ranks';
 
 /** One rank point event, as public.my_rank_point_events returns it (oldest first). */
-export type RankPointEvent = { kind: 'report' | 'clean'; points: number; earnedAt: string };
+export type RankPointEvent = { kind: 'report' | 'clean' | 'fund'; points: number; earnedAt: string };
 
 /** One stone on the path: a point earned (with the event that earned it), or an empty one still to earn. */
 export type PathStone =
-  | { point: number; state: 'earned'; kind: 'report' | 'clean'; earnedAt: string; first: boolean; points: number }
+  | { point: number; state: 'earned'; kind: RankPointEvent['kind']; earnedAt: string; first: boolean; points: number }
   | { point: number; state: 'next' | 'empty' };
 
 export type RankPath = {

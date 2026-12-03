@@ -414,9 +414,9 @@ export default function CleanupSubmissionScreen({ navigation, route }) {
           <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.muted, fontSize: 12 }}>{draftStatus}</Text>
           <TouchableOpacity accessibilityRole="button" disabled={submitting} onPress={saveAndExit} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.primary, fontWeight: '700' }}>Save and exit</Text></TouchableOpacity>
         </View> : null}
-        {/* Website cleanup flow header: the caterpillar beside the step's question and the report. */}
+        {/* Website cleanup flow header: the cocoon beside the step's question and the report. */}
         <View style={styles.flowHead}>
-          <Image source={require('./assets/bugs/caterpillar.png')} style={styles.flowBug} resizeMode="contain" accessible={false} />
+          <Image source={require('./assets/bugs/cocoon.png')} style={styles.flowBug} resizeMode="contain" accessible={false} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title} accessibilityRole="header">
               {step === 'form'
