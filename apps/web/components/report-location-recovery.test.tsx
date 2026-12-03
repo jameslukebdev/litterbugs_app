@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EMPTY_REPORT_DRAFT } from '@litterbugs/report-contract';
+import { EMPTY_REPORT_DRAFT, readPlan } from '@litterbugs/report-contract';
 import { ReportLocationError } from '@/lib/report-location-error';
 vi.mock('@/lib/use-photo-previews', () => ({ usePhotoPreviews: () => [] }));
 vi.mock('./report-start-photo-import', () => ({ ReportStartPhotoImport: () => null }));
@@ -11,7 +11,7 @@ import { ReportWizard } from './report-wizard';
 afterEach(cleanup);
 describe('report location recovery', () => {
   it('keeps the report inputs through settings help, dismissal and retry', async () => {
-    const draft = { ...EMPTY_REPORT_DRAFT, title: 'Bottles by the trail', selectedTypes: ['Bottles'], severity: 'Low' as const, photos: [new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })] };
+    const draft = { ...EMPTY_REPORT_DRAFT, cleanupPlan: readPlan({hours:'0.5', grabber:true}), title: 'Bottles by the trail', selectedTypes: ['Bottles'], severity: 'Low' as const, photos: [new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })] };
     const onSubmit = vi.fn().mockResolvedValueOnce(new ReportLocationError('Denied', 'location_denied')).mockResolvedValueOnce(new ReportLocationError('Unavailable', 'location_timeout')).mockResolvedValue(null);
     const onClose = vi.fn();
     const changeLocation = vi.fn();

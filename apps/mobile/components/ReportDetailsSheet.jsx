@@ -1,3 +1,4 @@
+import { CleanupSizePanel } from './CleanupSize';
 import { useEffect, useState } from 'react';
 import PrivateView from './PrivateView';
 import ContributionSupporters from './ContributionSupporters';
@@ -25,8 +26,6 @@ import { withdrawOwnReport, reportWithdrawalErrorMessage } from '../lib/reportWi
 import styles from '../styles/MapScreen.styles';
 import { hapticTap } from '../lib/haptics';
 import { colors } from '../lib/theme';
-// Website severity words: green, orange, red.
-const SEVERITY_INK = { Low: colors.green, Medium: colors.yellow, High: colors.red };
 const formatShortDate = value => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // The map owns report operations; this component owns the detail presentation.
@@ -316,7 +315,7 @@ export default function ReportDetailsSheet({ state, actions }) {
         {/* ============================= */}
 
         {/* Website report sheet header (apps/web components/report-detail.tsx): title, then the
-            state's bug and words, the bee's fund line, and a quiet line with a priority dot. */}
+            state's bug and words, the bee's fund line, and the report dates and cleanup size. */}
         {(() => {
           const state = reportStatePresentation(selectedReport);
           const closed = Boolean(selectedReport?.cancelled_at || selectedReport?.expired_at);
@@ -328,7 +327,6 @@ export default function ReportDetailsSheet({ state, actions }) {
             : cleanupState === 'changes_requested' ? 'Cleaner is updating photos'
             : cleanupState === 'completed' ? 'Cleanup complete'
             : 'Available to clean';
-          const severityWord = selectedReport?.severity ? `${String(selectedReport.severity).charAt(0).toUpperCase()}${String(selectedReport.severity).slice(1).toLowerCase()}` : 'Medium';
           const funded = Number(selectedReport?.funded_amount_cents) > 0;
           return (
             <View style={[styles.reportPostHeader, styles.websiteReportHeader, cleanupState === 'completed' && { borderBottomWidth: 0, paddingBottom: 10 }]}>
@@ -344,13 +342,10 @@ export default function ReportDetailsSheet({ state, actions }) {
                 <Text style={styles.cleanerDeadline}>You’re cleaning this one. Send your after photos by {new Date(selectedCleanupAttempt.claim_expires_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.</Text>
               ) : null}
               <View style={styles.websiteReportMeta}>
-                <View style={styles.websiteReportSeverity}>
-                  <View style={[styles.websiteReportSeverityDot, { backgroundColor: SEVERITY_INK[severityWord] || SEVERITY_INK.Medium }]} />
-                  <Text style={[styles.websiteReportSeverityText, { color: SEVERITY_INK[severityWord] || SEVERITY_INK.Medium }]}>{severityWord} priority</Text>
-                </View>
                 {selectedReport?.created_at ? <Text style={styles.websiteReportFacts}>Reported {formatShortDate(selectedReport.created_at)}</Text> : null}
                 {!closed && cleanupState === 'available' && selectedReport?.expires_at ? <Text style={styles.websiteReportFacts}>Open until {formatShortDate(selectedReport.expires_at)}</Text> : null}
               </View>
+              {!closed && cleanupState !== 'completed' && !(cleanupState === 'available' && Date.parse(selectedReport.expires_at) <= Date.now()) && <CleanupSizePanel report={selectedReport} />}
             </View>
           );
         })()}

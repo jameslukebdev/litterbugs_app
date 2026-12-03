@@ -33,3 +33,8 @@
 .actions.actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 6px; }
 .actions.actions > button { min-height: 48px; border-radius: 14px; font-weight: 800; }
 .actions.actions > :global(.secondary-button) { border: 2px solid #e3dff0; color: #292932; background: #fff; }
+
+.choice input[name="filter-severity"]:is([value="low"], [value="medium"], [value="high"]) + span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--size-dot); }
+.choice input[value="low"] + span { --size-dot: #77b847; }
+.choice input[value="medium"] + span { --size-dot: #f2a93b; }
+.choice input[value="high"] + span { --size-dot: #ed3f48; }

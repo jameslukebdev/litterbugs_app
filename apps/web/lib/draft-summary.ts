@@ -1,4 +1,4 @@
-import { accountDraftPayload, type CloudDraft } from '@litterbugs/report-contract';
+import { accountDraftPayload, cleanupSize, type CloudDraft } from '@litterbugs/report-contract';
 import { prepareBrowserPhoto } from './prepare-browser-photo';
 import { createClient } from './supabase/client';
 import { loadLocalReportDraft, type SavedReportDraft } from './saved-report-draft';
@@ -10,7 +10,7 @@ const reportFields = (draft: Omit<ReportDetails, 'photos'>, step: number, fundin
   `Step ${step + 1} of 5`,
   `Starting contribution: ${fundingChoice === 'none' ? 'None' : fundingChoice === 'other' ? customAmount ? `$${customAmount}` : 'Amount not entered' : `$${fundingChoice}`}`,
   `Litter: ${[...draft.selectedTypes, draft.types].filter(Boolean).join(', ') || 'Not entered'}`,
-  `Severity: ${draft.severity || 'Not entered'}`,
+  `Size: ${draft.severity ? cleanupSize(draft.severity).name : 'Not entered'}`,
   `Notes: ${[...draft.selectedNotes, draft.notes].filter(Boolean).join('; ') || 'Not entered'}`,
 ];
 const cleanupFields = (draft: Pick<CleanupDraft, 'bagsOrItems' | 'weightPounds' | 'hoursSpent'>) => [

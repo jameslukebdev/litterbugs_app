@@ -163,6 +163,7 @@ const loadPublicReportData = cache(async (reportId: string) => {
     ...(community?.isPublic ? { community: { slug: community.slug, path: community.path, name: community.name } } : {}),
     localityLabel: place?.localityLabel,
     place: place ? { locality: place.locality, region: place.region, countryCode: place.countryCode } : undefined,
+    cleanupPlan: report.cleanup_plan,
     severity: report.severity,
     reporterName: displayName(reporter) || 'Community member',
     reporterId: report.user_id,

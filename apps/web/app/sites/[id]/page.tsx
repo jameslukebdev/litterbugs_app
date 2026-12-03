@@ -11,6 +11,7 @@ import { publicPageMetadata } from '@/lib/public-page-metadata';
 import { publicReportStatus } from '@/lib/public-report-status';
 import { publicReportPhotoDescription,reportDateLabel } from '@/lib/public-report-content';
 import { ReportPhotos } from '@/app/reports/[id]/report-photos';
+import { CleanupSizePanel } from '@/components/cleanup-size';
 import { ReportFacts } from '@/app/reports/[id]/report-facts';
 import { ReportSiteActivity } from '@/components/report-site-activity';
 import { SiteShareAction } from '@/components/site-share-action';
@@ -54,6 +55,7 @@ export default async function SitePage({params}:Props) {
             <div className={styles.headingTools}><p className={styles.status} data-tone={status.tone}>{status.bug && <img src={status.bug} alt="" aria-hidden width={20} height={20} />}{status.label}</p><SiteShareAction path={sitePath(site.id)} title={title} /></div>
             <h1>{title}</h1>
             <p className={styles.meta}><span>{report.generalLocation}</span>{completed&&report.completionDate?<span>Last cleaned {reportDateLabel(report.completionDate)}</span>:report.reportDate?<span>Reported {reportDateLabel(report.reportDate)}</span>:null}</p>
+            {(active || report.state==='in_progress') && <CleanupSizePanel answers={report.cleanupPlan} />}
             <ReportFacts report={report} />
             {active && <p className={funds?styles.fund:styles.volunteer}>{funds?`$${(report.rewardCents!/100).toFixed(2)} in its cleanup fund`:'Volunteer cleanup'}</p>}
             <div className={styles.reporter}><span>Reported by</span>{report.reporterId?<Link href={`/members/${report.reporterId}`}>{report.reporterName||'Community member'}</Link>:<strong>{report.reporterName||'Community member'}</strong>}</div>

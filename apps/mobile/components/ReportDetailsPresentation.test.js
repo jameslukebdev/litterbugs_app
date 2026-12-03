@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest';
 const source = readFileSync(new URL('./ReportDetailsSheet.jsx', import.meta.url), 'utf8');
 
 describe('regular report detail presentation', () => {
-  it('follows the website report sheet: title, state, fund, priority line, photos, facts, then reporter', () => {
+  it('follows the website report sheet: title, state, fund, size panel, photos, facts, then reporter', () => {
     const title = source.indexOf("{selectedReport?.title || 'Litter Report'}");
     const state = source.indexOf('{statusText}', title);
     const fund = source.indexOf('<FundAmount', state);
-    const priority = source.indexOf('priority</Text>', fund);
-    const photos = source.indexOf('<ReportPhotoGallery', priority);
+    const sizePanel = source.indexOf('<CleanupSizePanel', fund);
+    const photos = source.indexOf('<ReportPhotoGallery', sizePanel);
     const facts = source.indexOf("label: 'Litter'", photos);
     const reporter = source.indexOf('>Reported by</Text>', facts);
-    const order = [title, state, fund, priority, photos, facts, reporter];
+    const order = [title, state, fund, sizePanel, photos, facts, reporter];
     for (const index of order) expect(index).toBeGreaterThan(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(source).toContain("'Available to clean'");

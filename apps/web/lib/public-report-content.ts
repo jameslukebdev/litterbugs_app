@@ -1,3 +1,4 @@
+import { cleanupEstimate } from '@litterbugs/report-contract';
 import type { PublicReportShareModel } from './public-report-share-model';
 
 export function reportDateLabel(value: string | null) {
@@ -173,7 +174,8 @@ export function publicReportOriginalSummary(report: PublicReportShareModel) {
     const notes = report.notes.trim().replace(/\s*·\s*/g, '; ');
     facts.push(`Recorded details: ${notes}${/[.!?]$/.test(notes) ? '' : '.'}`);
   }
-  if (report.severity?.trim()) facts.push(`The reported priority was ${report.severity.trim().toLowerCase()}.`);
+  if (report.cleanupPlan) facts.push('Estimated cleanup: ' + cleanupEstimate(report.cleanupPlan).full + '.');
+  else if (report.severity?.trim()) facts.push(`The reported priority was ${report.severity.trim().toLowerCase()}.`);
   return facts.join(' ');
 }
 

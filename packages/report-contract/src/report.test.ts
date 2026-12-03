@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cleanupSize,
   EMPTY_REPORT_DRAFT,
   getDistanceMiles,
   hasReportCoordinates,
@@ -14,7 +15,7 @@ describe('report contract', () => {
   it('requires a litter type and severity just like mobile', () => {
     expect(validateReportDraft(EMPTY_REPORT_DRAFT)).toEqual({
       types: 'Select at least one litter type to continue.',
-      severity: 'Choose a severity level to continue.',
+      severity: 'Choose a cleanup size to continue.',
     });
   });
 
@@ -65,4 +66,10 @@ describe('report contract', () => {
     expect(hasReportCoordinates({ ...report, latitude: null })).toBe(false);
     expect(hasReportCoordinates({ ...report, longitude: null })).toBe(false);
   });
+});
+
+it('keeps the three filter labels for legacy storage values', () => {
+  expect(cleanupSize('Low').name).toBe('Solo');
+  expect(cleanupSize('medium').name).toBe('Pair');
+  expect(cleanupSize('high').name).toBe('Crew');
 });

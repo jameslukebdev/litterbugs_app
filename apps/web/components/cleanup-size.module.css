@@ -1,0 +1,8 @@
+.planLine { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; color: #4a4857; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.planLine > span { overflow: hidden; text-overflow: ellipsis; }
+.planLine i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #77b847; }
+.planLine[data-level="Medium"] i { background: #f2a93b; }
+.planLine[data-level="High"] i { background: #ed3f48; }
+.detail { margin-block: 6px 4px; }
+.bags { color: #686476; font-size: 13px; margin-top: 4px; }
+.detail details { font-size: 13px; margin-top: 4px; }

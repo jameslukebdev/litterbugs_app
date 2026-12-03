@@ -24,6 +24,7 @@ export type PublicReportShareModel = {
   address?: { street: string; line: string; locality: string | null; region: string | null; postalCode: string | null; countryCode: string | null } | null;
   /** The report's position, for the page's map and directions link. */
   location?: { latitude: number; longitude: number } | null;
+  cleanupPlan?: Report['cleanup_plan'];
   severity: string | null;
   reporterName?: string;
   reporterId?: string | null;

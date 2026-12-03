@@ -1,10 +1,11 @@
+import { cleanupEstimate, planError, reportPlanAnswers, type PlanAnswers } from './cleanup-plan';
 import type { Report, ReportInsert, ReportUpdate } from './database.types';
 
 export const REPORT_STEPS = [
   'Photos',
   'Type of litter',
-  'Severity',
-  'Site conditions',
+  'Time & lifting',
+  'Equipment & bags',
   'Review',
 ] as const;
 
@@ -52,6 +53,18 @@ export const NOTE_OPTIONS = [
 export const SEVERITY_LEVELS = ['Low', 'Medium', 'High'] as const;
 
 export type Severity = (typeof SEVERITY_LEVELS)[number];
+export const CLEANUP_SIZES = {
+  Low: { level: 'Low', name: 'Solo', people: '1', icon: 'person-outline' },
+  Medium: { level: 'Medium', name: 'Pair', people: '2', icon: 'people-outline' },
+  High: { level: 'High', name: 'Crew', people: '3+', icon: 'people' },
+} as const;
+export function cleanupSize(severity?: string | null) {
+  const level = SEVERITY_LEVELS.find(value => value.toLowerCase() === severity?.trim().toLowerCase()) ?? 'Low';
+  const size = CLEANUP_SIZES[level];
+  const label = size.people + (level === 'Low' ? ' person' : ' people');
+  return { ...size, label, accessibleLabel: label };
+}
+
 export type Coordinates = { latitude: number; longitude: number };
 export type MappableReport = Report & { latitude: number; longitude: number; completedRewardCents?: number | null };
 
@@ -64,6 +77,7 @@ export type ReportDraft = {
   selectedTypes: string[];
   types: string;
   photos: File[];
+  cleanupPlan?: PlanAnswers;
   severity: Severity | '';
   selectedNotes: string[];
   notes: string;
@@ -87,8 +101,10 @@ export function validateReportDraft(draft: ReportDraft): ReportDraftErrors {
   if (!draft.selectedTypes.length && !draft.types.trim()) {
     errors.types = 'Select at least one litter type to continue.';
   }
-  if (!draft.severity) {
-    errors.severity = 'Choose a severity level to continue.';
+  if (draft.cleanupPlan && planError(draft.cleanupPlan)) {
+    errors.severity = planError(draft.cleanupPlan);
+  } else if (!draft.severity) {
+    errors.severity = 'Choose a cleanup size to continue.';
   }
   if (draft.title.trim().length > MAX_REPORT_TITLE_LENGTH) {
     errors.title = `Use ${MAX_REPORT_TITLE_LENGTH} characters or fewer.`;
@@ -111,7 +127,8 @@ export function reportInsertFromDraft(
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    severity: draft.severity || null,
+    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
+    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
     latitude: coordinates.latitude,
     longitude: coordinates.longitude,
     user_id: userId,
@@ -125,7 +142,8 @@ export function reportUpdateFromDraft(draft: ReportDraft): ReportUpdate {
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    severity: draft.severity || null,
+    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
+    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
   };
 }
 

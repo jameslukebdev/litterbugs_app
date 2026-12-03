@@ -1,6 +1,6 @@
 // The fixed choices offered in the report form (moved out of MapScreen unchanged).
 
-export const REPORT_STEPS = Object.freeze(['Photos', 'Type of litter', 'Severity', 'Site conditions', 'Review']);
+export const REPORT_STEPS = Object.freeze(['Photos', 'Type of litter', 'Time & lifting', 'Equipment & bags', 'Review']);
 
 // Kinds of litter a reporter can tick.
 export const LITTER_OPTIONS = Object.freeze([

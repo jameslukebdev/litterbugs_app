@@ -17,7 +17,7 @@ export function FilterChoices<T extends string | number>({ legend, name, value, 
     <legend>{legend}</legend>
     <div className={styles.choices}>
       {choices.map(choice => <label key={String(choice.value)} className={styles.choice}>
-        <input type="radio" name={name} checked={value === choice.value} onChange={() => onChange(choice.value)} />
+        <input type="radio" name={name} value={choice.value} checked={value === choice.value} onChange={() => onChange(choice.value)} />
         {choice.bug ? <img src={choice.bug} alt="" aria-hidden="true" width={16} height={16} /> : null}
         <span>{choice.label}</span>
       </label>)}

@@ -1,3 +1,4 @@
+import { cleanupSize } from '@litterbugs/report-contract';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -251,7 +252,7 @@ export default function FirstRunTour({ visible, replay = false, reportButton, on
                     : <View ref={register('clean')} style={[styles.action, styles.clean, styles.resting]}><BrandBug kind="butterfly" size={21} /><Text style={[styles.actionText, { color: colors.cleanInk }]} maxFontSizeMultiplier={TEXT_MAX}>Clean</Text></View>}
                 </View>
                 {compact ? null : <View style={styles.meta}>
-                  <View style={styles.severity}><View style={styles.severityDot} /><Text style={styles.severityText} maxFontSizeMultiplier={TEXT_MAX}>Low</Text></View>
+                  <View accessible accessibilityLabel={cleanupSize('Low').accessibleLabel} style={styles.severity}><View style={styles.severityDot} /><Text style={styles.severityText} maxFontSizeMultiplier={TEXT_MAX}>{cleanupSize('Low').label}</Text></View>
                   <Text style={styles.metaText} maxFontSizeMultiplier={TEXT_MAX}>Reported 3 days ago</Text>
                 </View>}
               </View>

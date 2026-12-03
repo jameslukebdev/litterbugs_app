@@ -1,5 +1,6 @@
 'use client';
 
+import { CleanupPlanQuestions } from './cleanup-plan-questions';
 import { trackParticipation, trackParticipationFailure } from '@/lib/website-analytics';
 import { ReportStartPhotoImport } from './report-start-photo-import';
 import { prepareBrowserPhotos } from '@/lib/prepare-browser-photo';
@@ -8,11 +9,11 @@ import { prepareBrowserPhotos } from '@/lib/prepare-browser-photo';
 
 import { usePhotoPreviews } from '@/lib/use-photo-previews';
 import { useEffect, useId, useRef, useState } from 'react';
-import { IoCheckmarkCircle, IoEllipseOutline, IoLeafOutline, IoTrashOutline, IoLayersOutline, IoChevronBack, IoChevronForward } from 'react-icons/io5';
+import { IoCheckmarkCircle, IoChevronBack, IoChevronForward } from 'react-icons/io5';
 import { ReportOptionIcon, reportOptionLabel } from './report-option-icon';
 import styles from './report-wizard.module.css';
 
-const STEP_TITLES = ['Add photos', 'Type of litter', 'Severity', 'Site conditions', 'Review report'] as const;
+const STEP_TITLES = ['Add photos', 'Type of litter', 'Time & lifting', 'Equipment & bags', 'Review report'] as const;
 import {
   LITTER_OPTIONS,
   MAX_REPORT_DISTANCE_MILES,
@@ -21,7 +22,7 @@ import {
   MAX_REPORT_TITLE_LENGTH,
   NOTE_OPTIONS,
   REPORT_STEPS,
-  SEVERITY_LEVELS,
+  cleanupEstimate, readPlan, planError, type PlanAnswers,
   validateReportDraft,
   type ReportDraft,
   type Coordinates,
@@ -76,6 +77,14 @@ export function validateWebReportPhotos(photos: File[]) {
   return '';
 }
 
+function draftForStep(draft: ReportDraft, step: number): ReportDraft {
+  if (step >= 2 && !draft.cleanupPlan) {
+    const cleanupPlan = readPlan(null);
+    return { ...draft, cleanupPlan, severity: cleanupEstimate(cleanupPlan).severity };
+  }
+  return draft;
+}
+
 export function ReportWizard({
   initialDraft,
   initialState,
@@ -119,7 +128,11 @@ export function ReportWizard({
     const stage = (['photos', 'litter_type', 'severity', 'details', 'review'] as const)[step];
     if (!isEditing && stage) trackParticipation('report', stage);
   }, [step, isEditing]);
-  const [draft, setDraft] = useState<ReportDraft>(initialState?.draft ?? initialDraft);
+  const [draft, setDraft] = useState(() => draftForStep(initialState?.draft ?? initialDraft, step));
+  const answers = readPlan(draft.cleanupPlan);
+  function updatePlan(cleanupPlan: PlanAnswers) {
+    setDraft(current => ({ ...current, cleanupPlan, severity: cleanupEstimate(cleanupPlan).severity }));
+  }
   const [saving, setSaving] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [message, setMessage] = useState('');
@@ -143,8 +156,8 @@ export function ReportWizard({
     ? hasRequiredPhoto
     : step === 1
       ? !errors.types
-      : step === 2
-        ? !errors.severity
+      : step === 2 || step === 3
+        ? !planError(step === 2 ? {...answers, bags:'', otherGear:false} : answers)
         : true;
 
   function toggleArray(field: 'selectedTypes' | 'selectedNotes', value: string) {
@@ -156,17 +169,22 @@ export function ReportWizard({
     }));
   }
 
+  function goToStep(target: number) {
+    setDraft(current => draftForStep(current, target));
+    setStep(target);
+  }
+
   function next() {
     setMessage('');
     if (!currentCanAdvance) return;
-    setStep((current) => returnToReview ? 4 : Math.min(current + 1, REPORT_STEPS.length - 1));
+    goToStep(returnToReview && !(step === 2 && planError(answers)) ? 4 : Math.min(step + 1, REPORT_STEPS.length - 1));
     setReturnToReview(false);
   }
 
   function editStep(nextStep: number) {
     setReturnToReview(true);
     setMessage('');
-    setStep(nextStep);
+    goToStep(nextStep);
   }
 
   async function submit() {
@@ -258,14 +276,14 @@ export function ReportWizard({
         </section>}
 
         {step === 2 && <section className="wizard-step">
-          <div className={styles.severityList}>{SEVERITY_LEVELS.map((severity, index) => {
-            const SeverityIcon = [IoLeafOutline, IoTrashOutline, IoLayersOutline][index];
-            return <button type="button" className={styles.severityOption} data-severity={severity.toLowerCase()} aria-pressed={draft.severity === severity} onClick={() => setDraft({ ...draft, severity })} key={severity}><SeverityIcon aria-hidden="true" /><span><strong>{severity}</strong><small>{['A few items', 'A noticeable buildup', 'A large amount'][index]}</small></span>{draft.severity === severity ? <IoCheckmarkCircle aria-hidden="true" /> : <IoEllipseOutline aria-hidden="true" />}</button>;
-          })}</div>
-          {errors.severity && <p className="required-hint" role="alert">{errors.severity}</p>}
+          <CleanupPlanQuestions answers={answers} equipment={false} change={updatePlan} />
+          {planError({...answers,bags:'',otherGear:false}) && <p className="required-hint">{planError({...answers,bags:'',otherGear:false})}</p>}
         </section>}
 
         {step === 3 && <section className="wizard-step">
+          <CleanupPlanQuestions answers={answers} equipment change={updatePlan} />
+          <h3>Site conditions</h3>
+          {planError(answers) && <p className="required-hint">{planError(answers)}</p>}
           <div className={styles.optionGrid}>{NOTE_OPTIONS.map(option => <button type="button" className={styles.optionTile} aria-pressed={draft.selectedNotes.includes(option)} onClick={() => toggleArray('selectedNotes', option)} key={option}>{draft.selectedNotes.includes(option) ? <IoCheckmarkCircle aria-hidden="true" /> : <ReportOptionIcon label={option} />}<span>{reportOptionLabel(option)}</span></button>)}</div>
           <label className="field-label">Extra details<textarea value={draft.notes} maxLength={MAX_REPORT_NOTES_LENGTH} placeholder="Add any extra details" onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label>
         </section>}
@@ -276,7 +294,7 @@ export function ReportWizard({
             <ReviewRow label="Photos" onEdit={() => editStep(0)}>{reviewPhotoUrls.length ? <><div className="review-photos">{reviewPhotoUrls.map((url, index) => <img src={url} alt={`Report photo ${index + 1}`} key={url} />)}</div>{isEditing && previewUrls.length > 0 && existingPhotoCount > 0 && <p>These photos replace the current set when saved.</p>}</> : existingPhotoCount ? <span>{existingPhotoCount} existing photo{existingPhotoCount === 1 ? '' : 's'}</span> : <span>No photos added</span>}</ReviewRow>
             {coordinates && <section className="review-row"><div className="review-row-header"><h4>Location</h4>{!isEditing && onChangeLocation && <button type="button" disabled={saving || preparing} onClick={onChangeLocation} aria-label="Change report location">Edit</button>}</div><div className="review-row-content"><iframe className={styles.locationMap} title="Confirmed report location" src={`https://maps.google.com/maps?q=${coordinates.latitude},${coordinates.longitude}&z=15&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className={styles.mapLink} href={`https://www.google.com/maps/search/?api=1&query=${coordinates.latitude},${coordinates.longitude}`} target="_blank" rel="noopener noreferrer">View location on map</a></div></section>}
             <ReviewRow label="Type of litter" onEdit={() => editStep(1)}><div className="chip-row">{draft.selectedTypes.map((type) => <span className="detail-chip type-chip" key={type}><ReportOptionIcon label={type} />{type}</span>)}{draft.types.trim() && <span className="detail-chip other-chip">{draft.types.trim()}</span>}</div></ReviewRow>
-            <ReviewRow label="Severity" onEdit={() => editStep(2)}><span className={styles.reviewSeverity} data-severity={draft.severity.toLowerCase()}>{draft.severity === 'Low' ? <IoLeafOutline aria-hidden="true" /> : draft.severity === 'Medium' ? <IoTrashOutline aria-hidden="true" /> : <IoLayersOutline aria-hidden="true" />}{draft.severity}</span></ReviewRow>
+            <ReviewRow label="Cleanup estimate" onEdit={() => editStep(2)}>{cleanupEstimate(answers).full}{answers.bags && <p>Estimated trash bags · {answers.bags}</p>}</ReviewRow>
             <ReviewRow label="Site conditions" onEdit={() => editStep(3)}><div className="chip-row">{draft.selectedNotes.map((note) => <span className="detail-chip note-chip" key={note}><ReportOptionIcon label={note} />{reportOptionLabel(note)}</span>)}</div>{draft.notes.trim() && <p>{draft.notes.trim()}</p>}{!draft.selectedNotes.length && !draft.notes.trim() && <span>No notes added</span>}</ReviewRow>
           </div>
           {fundingEnabled && !isEditing && <section className="starting-fund-card" aria-label="Optional cleanup funding">
@@ -309,10 +327,10 @@ export function ReportWizard({
       )}</div>
 
       {step !== 4 && message && <p className="form-message error-message wizard-message" role="alert">{message}</p>}
-      <footer className="wizard-footer">
-        <button type="button" className={`secondary-button ${styles.navButton}`} aria-label={step === 0 && !returnToReview ? 'Cancel' : 'Back'} onClick={() => { if (returnToReview) { setStep(4); setReturnToReview(false); } else if (step === 0) onClose(); else setStep(step - 1); }} disabled={saving || preparing}><IoChevronBack aria-hidden="true" />{step === 0 && !returnToReview ? 'Cancel' : 'Back'}</button>
+      <footer className="wizard-footer" style={step === 2 || step === 3 ? {borderTop:0} : undefined}>
+        <button type="button" className={`secondary-button ${styles.navButton}`} aria-label={step === 0 && !returnToReview ? 'Cancel' : 'Back'} onClick={() => { if (returnToReview) { setStep(4); setReturnToReview(false); } else if (step === 0) onClose(); else goToStep(step - 1); }} disabled={saving || preparing}><IoChevronBack aria-hidden="true" />{step === 0 && !returnToReview ? 'Cancel' : 'Back'}</button>
         <div className={styles.stepProgress} aria-live="polite"><span>Step {step + 1} of {REPORT_STEPS.length}</span><div className={styles.stepDots} aria-hidden="true">{REPORT_STEPS.map((label, index) => <span key={label} data-active={index === step} />)}</div></div>
-        {step < REPORT_STEPS.length - 1 ? <button type="button" className={`primary-button ${styles.navButton}`} aria-label={returnToReview ? 'Back to review' : 'Next'} onClick={next} disabled={saving || preparing || !currentCanAdvance}>{returnToReview ? 'Back to review' : 'Next'}<IoChevronForward aria-hidden="true" /></button> : <span className={styles.footerSpacer} />}
+        {step < REPORT_STEPS.length - 1 ? <button type="button" className={`primary-button ${styles.navButton}`} aria-label={returnToReview ? 'Back to review' : step === 2 ? 'Continue' : step === 3 ? 'Preview report' : 'Next'} onClick={next} disabled={saving || preparing || !currentCanAdvance}>{returnToReview ? 'Back to review' : step === 2 ? 'Continue' : step === 3 ? 'Preview report' : 'Next'}<IoChevronForward aria-hidden="true" /></button> : <span className={styles.footerSpacer} />}
       </footer>
     </ModalShell>
   );

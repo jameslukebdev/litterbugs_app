@@ -2386,3 +2386,13 @@ body :is(.website-experience, .public-report-cards) .report-card-container.repor
 body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]):has(.report-result-selected) { border-color: #6cc6af; box-shadow: 0 0 0 1px #6cc6af, 0 3px 0 #6cc6af; }
 body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]) :is(.report-result-meta, .report-author, .public-card-footer) { border-top-color: #e2f8f3; }
 body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container .report-result-workflow[data-tone="completed"] { color: #174a3d; background: #b9e9dd; box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(41, 41, 50, .22); }
+
+.report-result-severity { min-width: 0; }
+.report-result-severity > i, .report-result-meta > span:last-child { flex-shrink: 0; }
+.report-result-severity .size-chip-time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #686477; }
+
+/* Keep the estimate together. The public card menu sits in its own footer. */
+.report-card-container:has(> .public-card-footer) .report-result-meta:has([data-cleanup-summary]) { padding-right: 0; }
+.report-result-meta:has([data-cleanup-summary]) { flex-wrap: wrap; row-gap: 4px; }
+.report-result-meta > [data-cleanup-summary] { flex: 0 0 auto; max-width: 100%; }
+.report-result-meta:has([data-cleanup-summary]) > :last-child { margin-inline-start: auto; }

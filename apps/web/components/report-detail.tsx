@@ -1,4 +1,5 @@
 'use client';
+import { CleanupSizePanel } from '@/components/cleanup-size';
 import { AppLink } from '@/components/app-link';
 
 import { moveDialogFocus } from '@/lib/dialog-focus';
@@ -240,7 +241,6 @@ export function ReportDetail({
     : report.cleanup_state === 'completed' ? { tone: 'done', bug: '/brand/bugs/flower.png' }
     : report.cleanup_state === 'available' ? { tone: 'open', bug: '/brand/bugs/ladybug.png' }
     : { tone: 'busy', bug: '/brand/ranks/cocoon.svg' };
-  const severity = report.severity ?? 'Medium';
   const shareable = isPubliclyShareableReport(report);
   const shareCopy = reportShareCopy(report);
 
@@ -457,10 +457,10 @@ export function ReportDetail({
                 </p>
                 {!closed && report.cleanup_state !== 'completed' && report.funded_amount_cents > 0 && <p className={styles.fund}><img src="/brand/bugs/bee.png" alt="" aria-hidden="true" width={18} height={18} /><span><span ref={fundLine}>{formatUsd(shownFund)}</span> in its cleanup fund</span></p>}
                 <p className={styles.meta}>
-                  <span className={`report-detail-severity report-detail-severity-${severity.toLowerCase()}`}><span />{severity} priority</span>
                   {report.created_at && <span>Reported {formatDate(report.created_at)}</span>}
                   {!closed && report.cleanup_state === 'available' && report.expires_at && <span>Open until {formatDate(report.expires_at)}</span>}
                 </p>
+                {!closed && report.cleanup_state !== 'completed' && <CleanupSizePanel answers={report.cleanup_plan} />}
                 <div className={`${styles.byline} ${styles.headerByline}`}><ReportAuthor profileId={report.user_id} sourceReportId={report.id} onBlocked={() => { onClose(); void onReportChanged?.(); }} /></div>
                 <div className={styles.siteActions}><ReportSiteActivity key={`${report.id}-actions`} reportId={report.id} mode="actions" /></div>
               </header>

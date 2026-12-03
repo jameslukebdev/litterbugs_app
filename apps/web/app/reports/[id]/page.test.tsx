@@ -31,6 +31,11 @@ const report = {
   canonicalUrl: 'https://litterbugs.app/reports/report-id', severity: 'Low', notes: null,
 } satisfies PublicReportShareModel;
 describe('public shared report funding copy', () => {
+  it('shows the saved estimate for a report requesting a truck', async () => {
+    loadReport.mockResolvedValue({ ...report, severity: 'Low', litterTypes: ['Tires'], cleanupPlan:{hours:'4',haul:true} });
+    render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
+    expect(screen.getByText('1 person · 4 hr · Truck')).toBeTruthy();
+  });
   it('includes donor names and amounts in the initial report HTML', async () => {
     loadReport.mockResolvedValue({ ...report, contributorCredit: {
       report_id: report.id, names: ['Website Donor'], anonymous_count: 0,
@@ -166,6 +171,7 @@ it('keeps an expired report readable without advertising current cleanup, fundin
   loadReport.mockResolvedValue({ ...report, state: 'expired', expiredDate: '2026-10-01T12:00:00Z', fundingEligible: true, rewardCents: 1000, community: { slug: 'us-nc-boone', path: '/communities/us/nc/boone', name: 'Boone' }, place: { locality: 'Boone', region: 'North Carolina', countryCode: 'US' } });
   render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
   expect(screen.getByText('Report expired')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'What to expect' })).toBeNull();
   expect(screen.getByText(/A cleanup has not been confirmed/)).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Find a current cleanup' }).getAttribute('href')).toBe('/reports');
   for (const name of ['Fund', 'Clean', 'Open in Litterbugs', 'Find a cleanup near here']) expect(screen.queryByRole('link', { name })).toBeNull();

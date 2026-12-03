@@ -30,22 +30,12 @@ const mobileWizardSource = readFileSync(
   'utf8',
 );
 
-function block(pattern: RegExp, source = mobileSource): string {
-  const match = source.match(pattern);
-  expect(match, `Expected mobile source to match ${pattern}`).not.toBeNull();
-  return match?.[1] ?? '';
-}
-
-function quotedValues(source: string, key?: string): string[] {
-  const pattern = key
-    ? new RegExp(`${key}:\\s*['\"]([^'\"]+)['\"]`, 'g')
-    : /['\"]([^'\"]+)['\"]/g;
-  return [...source.matchAll(pattern)].map((match) => match[1]);
-}
+// The mobile form options were extracted from MapScreen.
+const mobileOptions = await import(new URL('../../../apps/mobile/lib/reportOptions.js', import.meta.url).href);
 
 describe('mobile report parity', () => {
   it('keeps the five report stages aligned with Luke’s mobile flow', () => {
-    expect([...REPORT_STEPS]).toEqual(quotedValues(block(/const REPORT_STEPS = \[([^\]]+)\]/)));
+    expect(mobileOptions.REPORT_STEPS).toEqual(REPORT_STEPS);
   });
   it('keeps the web fallback map center aligned with mobile', () => {
     const fallbackMatch = mobileReportsSource.match(
@@ -60,22 +50,10 @@ describe('mobile report parity', () => {
   });
 
   it('keeps persisted option sets aligned across the separate web and mobile wizards', () => {
-    const mobileLitterOptions = quotedValues(
-      block(/const LITTER_OPTIONS = \[([\s\S]*?)\n\s*\];/),
-      'label',
-    );
-    const mobileNoteOptions = quotedValues(
-      block(/const NOTES_OPTIONS = \[([\s\S]*?)\n\s*\];/),
-      'label',
-    );
-    const mobileSeverityLevels = quotedValues(
-      block(/const SEVERITY_OPTIONS = \[([\s\S]*?)\n\];/, mobileWizardSource),
-      'level',
-    );
-
-    expect([...LITTER_OPTIONS]).toEqual(mobileLitterOptions);
-    expect([...NOTE_OPTIONS]).toEqual(mobileNoteOptions);
-    expect([...SEVERITY_LEVELS]).toEqual(mobileSeverityLevels);
+    expect(mobileOptions.LITTER_OPTIONS.map((item: { label: string }) => item.label)).toEqual(LITTER_OPTIONS);
+    expect(mobileOptions.NOTES_OPTIONS.map((item: { label: string }) => item.label)).toEqual(NOTE_OPTIONS);
+    expect(mobileWizardSource).toContain('SEVERITY_LEVELS.map(');
+    expect(SEVERITY_LEVELS).toEqual(['Low', 'Medium', 'High']);
   });
 
   it('keeps mobile limits aligned and supports bounded report-photo replacement', () => {
@@ -96,6 +74,7 @@ describe('mobile report parity', () => {
     expect(mobileWizardSource).toContain('maxLength={500}');
     expect(mobileWizardSource).toContain('accessibilityLabel="Choose replacement report photos"');
     expect(mobileSource).toContain('{ photo_paths: replacementPhotoPaths }');
-    expect(mobileSource).toContain('bytes.byteLength > 5 * 1024 * 1024');
+    const uploadSource = readFileSync(new URL('../../../apps/mobile/lib/uploadReportPhotos.js', import.meta.url), 'utf8');
+    expect(uploadSource).toContain('photoBytes.byteLength > 5 * 1024 * 1024');
   });
 });

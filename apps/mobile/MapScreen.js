@@ -1,3 +1,4 @@
+import { readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
 import { userMessage } from './lib/userMessage';
 import { finishAppOpen, pendingAppOpenSource, setMapCoveredForReplay, startTiming, trackLaunchToMap, trackParticipation, trackParticipationFailure } from './lib/analytics';
 import { requireReportLocation, reportLocationFailureReason } from './lib/reportLocationCheck';
@@ -777,6 +778,7 @@ const openPayoutSetupForWorkflow = (action) => {
         notes_presets: form.selectedNotes?.length ? form.selectedNotes : null,
         notes_other: form.notes?.trim() || null,
         severity: form.severity || null,
+        ...(form.cleanupPlan && {cleanup_plan:reportPlanAnswers(form.cleanupPlan)}),
         latitude: draftCoord.latitude,
         longitude: draftCoord.longitude,
         user_id: userId,
@@ -789,6 +791,7 @@ const openPayoutSetupForWorkflow = (action) => {
         notes_presets: form.selectedNotes?.length ? form.selectedNotes : null,
         notes_other: form.notes?.trim() || null,
         severity: form.severity || null,
+        ...(form.cleanupPlan && {cleanup_plan:reportPlanAnswers(form.cleanupPlan)}),
       };
 
       let data, error;
@@ -966,8 +969,13 @@ const submitReport = async () => {
   }
 
   if (!canAdvanceFromStep(2)) {
-    Alert.alert('Severity required', 'Choose a severity level.');
+    Alert.alert('Cleanup estimate', 'Review the time and lifting questions.');
     jumpToReportStep(2);
+    return;
+  }
+
+  if (!canAdvanceFromStep(3)) {
+    jumpToReportStep(3);
     return;
   }
 
@@ -1219,7 +1227,7 @@ const editReportPhotos = (report) => {
   setSelectedReport(report);
   setForm({
     title: report.title || '', selectedTypes: report.litter_types || [],
-    types: report.types || '', photos: [], severity: report.severity || '',
+    types: report.types || '', photos: [], severity: report.severity || '', cleanupPlan: readPlan(report.cleanup_plan),
     selectedNotes: report.notes_presets || [], notes: report.notes_other || '',
     startingFundingChoice: 'none', startingFundingOther: '',
   });

@@ -69,7 +69,7 @@ describe('ReportBrowser', () => {
     expect(screen.getByText('No photo yet')).toBeTruthy();
     expect(screen.getAllByText('Available')[1]).toBeTruthy();
     expect(screen.getByText('Bottles')).toBeTruthy();
-    expect(screen.getAllByText('High')[0]).toBeTruthy();
+    expect(screen.getAllByText('1 person')[0]).toBeTruthy();
     expect(document.querySelector('.report-result-photo')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('link', { name: /roadside bottles/i }));
@@ -236,7 +236,7 @@ it('combines status, reward, severity, text, and radius independently', async ()
   const group = (name: string) => within(screen.getByRole('group', { name }));
   fireEvent.click(group('Cleanup status').getByRole('radio', { name: 'Needs a cleanup' }));
   fireEvent.click(group('Cleanup fund').getByRole('radio', { name: 'Has a fund' }));
-  fireEvent.click(group('Priority').getByRole('radio', { name: 'High' }));
+  fireEvent.click(group('Size').getByRole('radio', { name: 'Crew' }));
   fireEvent.click(group('Distance from map center').getByRole('radio', { name: '5 mi' }));
   fireEvent.change(screen.getByLabelText('Search report titles and notes'), { target: { value: 'bottles' } });
   fireEvent.click(screen.getByRole('button', { name: 'Show results' }));
@@ -430,7 +430,7 @@ it('keeps Favorites explicit and removable after the last saved favorite disappe
 
 it.each([
   ['status', 'Remove Cleaned up filter'], ['funding', 'Remove Has a fund filter'],
-  ['severity', 'Remove Priority: High filter'], ['radius', 'Remove Within 5 mi of map center filter'],
+  ['severity', 'Remove Size: Crew filter'], ['radius', 'Remove Within 5 mi of map center filter'],
   ['query', 'Remove Search: bottles filter'], ['scope', 'Remove Favorites filter'],
 ] as const)('removes only %s, keeping the other filters, map position and report selection', async (key, button) => {
   window.history.replaceState(null, '', '/map?browse=1&view=map&status=completed&funding=funded&severity=high&radius=5&q=bottles&scope=favorites&report=shared#map=36,-81,12');
@@ -457,7 +457,7 @@ it('clears every applied filter from the active row and restores URL filters on 
   window.history.replaceState(null, '', filtered);
   fireEvent(window, new PopStateEvent('popstate'));
   expect(await screen.findByRole('button', { name: 'Remove Favorites filter' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Remove Priority: High filter' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove Size: Crew filter' })).toBeTruthy();
   window.history.replaceState(null, '', '/map');
   fireEvent(window, new PopStateEvent('popstate'));
   await waitFor(() => expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull());
@@ -476,7 +476,7 @@ it('keeps dialog edits and Reset unapplied when dismissed, then reopens the actu
   window.history.replaceState(null, '', '/map?browse=1&severity=high');
   const props = { reports: [report], open: true, onToggle: vi.fn(), onSelect: vi.fn() };
   const view = render(<ReportBrowser {...props} filtersRequest={0} />);
-  await screen.findByRole('button', { name: 'Remove Priority: High filter' });
+  await screen.findByRole('button', { name: 'Remove Size: Crew filter' });
   fireEvent.click(screen.getByRole('button', { name: 'Search and filters' }));
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
   fireEvent.click(within(screen.getByRole('group', { name: 'Saved reports' })).getByRole('radio', { name: 'Favorites' }));
@@ -485,7 +485,7 @@ it('keeps dialog edits and Reset unapplied when dismissed, then reopens the actu
   expect(screen.queryByRole('button', { name: 'Remove Favorites filter' })).toBeNull();
   view.rerender(<ReportBrowser {...props} filtersRequest={1} />);
   const dialog = await screen.findByRole('dialog', { name: 'Search and filters' });
-  expect((within(dialog).getByRole('radio', { name: 'High' }) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByRole('radio', { name: 'Crew' }) as HTMLInputElement).checked).toBe(true);
   expect((within(within(dialog).getByRole('group', { name: 'Saved reports' })).getByRole('radio', { name: 'All' }) as HTMLInputElement).checked).toBe(true);
 });
 
@@ -506,7 +506,7 @@ it('uses Favorites as a removable inline toggle while preserving other filters',
   window.history.replaceState(null, '', '/map?browse=1&status=completed&severity=high');
   const onDiscoveryFiltersChange = vi.fn();
   render(<ReportBrowser reports={[]} open onToggle={vi.fn()} onSelect={vi.fn()} onDiscoveryFiltersChange={onDiscoveryFiltersChange} />);
-  await screen.findByRole('button', { name: 'Remove Priority: High filter' });
+  await screen.findByRole('button', { name: 'Remove Size: Crew filter' });
   const favorites = screen.getByRole('button', { name: 'Favorites' });
   fireEvent.click(favorites);
   expect(favorites.getAttribute('aria-pressed')).toBe('true');
@@ -523,7 +523,7 @@ it('clears an inline status preset without losing Favorites or advanced choices'
   window.history.replaceState(null, '', '/map?browse=1&status=completed&scope=favorites&severity=high');
   const onDiscoveryFiltersChange = vi.fn();
   render(<ReportBrowser reports={[]} open onToggle={vi.fn()} onSelect={vi.fn()} onDiscoveryFiltersChange={onDiscoveryFiltersChange} />);
-  await screen.findByRole('button', { name: 'Remove Priority: High filter' });
+  await screen.findByRole('button', { name: 'Remove Size: Crew filter' });
   const completed = screen.getByRole('button', { name: 'Completed' });
   expect(completed.getAttribute('aria-pressed')).toBe('true');
   expect(completed.querySelector('svg')).toBeTruthy();

@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Signed Supabase URLs are short-lived runtime images. */
 
+import { SEVERITY_LEVELS, cleanupSize } from '@litterbugs/report-contract';
 import { createPortal } from 'react-dom';
 import { EmptyBug } from '@/components/bug-motion';
 import { ReportSortMenu } from './report-sort';
@@ -323,7 +324,7 @@ export function ReportBrowser({
   const filterLabels: Record<keyof DiscoveryFilters, string> = {
     status: { all: 'All reports', available: 'Needs a cleanup', progress: 'Being cleaned', completed: 'Cleaned up' }[applied.status],
     funding: applied.funding === 'funded' ? 'Has a fund' : 'Volunteer',
-    severity: `Priority: ${applied.severity[0].toUpperCase()}${applied.severity.slice(1)}`,
+    severity: `Size: ${cleanupSize(applied.severity).name}`,
     radius: `Within ${applied.radius} mi of map center`,
     query: `Search: ${applied.query}`,
     scope: applied.scope === 'favorites' ? 'Favorites' : 'Hidden reports',
@@ -445,7 +446,7 @@ export function ReportBrowser({
             <div>
               <h1 className="reports-screen-title">Litter reports</h1>
             </div>
-            <ReportSortMenu value={sort} options={[{ value: 'newest', label: 'Newest' }, { value: 'closest', label: 'Nearest' }, { value: 'reward-high', label: 'Top reward' }, { value: 'severity', label: 'Severity' }]} onChange={value => {
+            <ReportSortMenu value={sort} options={[{ value: 'newest', label: 'Newest' }, { value: 'closest', label: 'Nearest' }, { value: 'reward-high', label: 'Top reward' }, { value: 'severity', label: 'Size' }]} onChange={value => {
                 const next = value as ReportSort; writeBrowseUrl(applied, next); setSort(next); setDisplayLimit(50);
                 if (next === 'closest') { setLocationMessage('Finding your location…'); void getBrowserLocation().then(origin => { setLocationOrigin(origin); setLocationMessage(''); }).catch(() => { setLocationOrigin(null); setLocationMessage('Location unavailable. Showing newest first. Allow location access in your browser to sort by distance.'); }); }
               }} />
@@ -468,8 +469,8 @@ export function ReportBrowser({
                 { value: 'funded', label: 'Has a fund', bug: '/brand/bugs/bee.png' },
                 { value: 'volunteer', label: 'Volunteer' },
               ]} />
-              <FilterChoices legend="Priority" name="filter-severity" value={draftFilters.severity} onChange={value => updateFilter('severity', value)} choices={[
-                { value: 'all', label: 'All' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' },
+              <FilterChoices legend="Size" name="filter-severity" value={draftFilters.severity} onChange={value => updateFilter('severity', value)} choices={[
+                { value: 'all', label: 'All' }, ...SEVERITY_LEVELS.map(level => ({ value: level.toLowerCase() as Lowercase<typeof level>, label: cleanupSize(level).name })),
               ]} />
               <FilterChoices legend="Distance from map center" name="filter-radius" disabled={!mapCenter} value={draftFilters.radius} onChange={value => updateFilter('radius', value)} choices={[
                 { value: 0, label: 'Any' }, { value: 5, label: '5 mi' }, { value: 25, label: '25 mi' }, { value: 50, label: '50 mi' },
@@ -507,10 +508,11 @@ export function ReportBrowser({
                 aria-current={selected ? 'true' : undefined}
               >
                 <ReportCardContent
+                  answers={report.cleanup_plan} reportId={report.cleanup_state !== 'completed' ? report.id : undefined}
                   photo={<ReportThumbnail key={`${report.photo_paths?.[0]}:${photoRetries[report.id] ?? 0}`} report={report} priority={Boolean(open) && index < 4} retry={photoRetries[report.id] ?? 0} index={photoIndex[report.id] ?? 0} onError={() => setPhotoFailures(current => ({ ...current, [report.id]: report.photo_paths?.[0] ?? '' }))} />}
                   title={report.title || 'Litter report'}
                   reward={rewardLabel(report)} funded={funded}
-                  summary={reportSummary(report)} severity={report.severity ?? 'Medium'}
+                  summary={reportSummary(report)} severity={report.severity ?? undefined}
                   timing={reportTiming(report)}
                 />
               </a>
