@@ -24,6 +24,12 @@ They cannot talk to each other directly. This file is how they share context.
 
 ## Log
 
+### 2026-12-03 — iPhone crash when closing a report
+
+PR #167 merged the missing-report guard and dismissal regression test as `c082412e` (fix `810532df`). Claude’s patch file was unavailable locally, so Codex applied the described guard to the shipped base. The test reproduced the production error before the fix. On the iPhone 17 Pro simulator, closing a report and deleting an in-memory test report both returned to the cards. The mobile suite had 767 passes, one skip, and one existing keyboard assertion failure reproduced on the base.
+
+Published iOS only at 5:32 p.m. Eastern. Runtime 2.3.0 production group `a5899669-5ba7-406f-8e11-a57a0fd79f69`, iOS update `01a23e09-ba15-7b45-94ec-a7dee3952b18`. Verified the production download against the exported Hermes bundle by SHA-256. Android still serves `01a23d8a-d2be-7483-a91a-ab348e73cbc3`. Prior/rollback group `9912a58e-64f5-4b40-bb26-ba05d3dd0c8b` contains the crash. Expo has the source map. Grant requested immediate publication ahead of PostHog symbols. The matching PostHog debug ID is `f0ba0050-0a78-468f-b110-60beec1b59db` and the separate Expo upload job is `01a23e0a-1152-7ac4-9f2a-704f1bf29c93`. Check real iPhone events on the new update for the old fatal issue `01a23da8-ac2a-7e63-b437-6ba704d41e10`. The proposed dismissal animation and litter-tag reopening improvements are separate follow-ups.
+
 ### 2026-12-03 — Custom litter tags ready for local review
 
 Local feature commit `389afaf4` on `codex/litter-type-tags` adds custom litter tags through Other, preset reuse, and exact tag browsing on web, iOS and Android. Legacy Other descriptions remain searchable. The local website at http://localhost:8787/try-tags and native preview hosts on the iPhone simulator and Android emulator use isolated sample reports. Tapping Fishing line returned two tagged reports and excluded the notes-only example. Both native entry points bundled. Pending owner review before deployment.
