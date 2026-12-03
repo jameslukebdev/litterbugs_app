@@ -11,7 +11,7 @@ const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic
 function FlowHead({ title, children, tools }: { title: string; children?: ReactNode; tools?: ReactNode }) {
   return (
     <header className="cleaner-head">
-      <img src="/brand/ranks/caterpillar.svg" alt="" aria-hidden="true" width={44} height={44} />
+      <img src="/brand/ranks/cocoon.svg" alt="" aria-hidden="true" width={44} height={44} />
       <div><h2>{title}</h2>{children && <p>{children}</p>}</div>{tools}
     </header>
   );
@@ -140,7 +140,7 @@ export function CleanupDone({ kind, children }: { kind: 'claimed' | 'sent' | 're
   return (
     <section className="cleaner-done" data-kind={kind} role="status">
       {kind === 'sent' && <BugCelebration />}
-      <img src={kind === 'sent' ? '/brand/bugs/flower.png' : kind === 'claimed' ? '/brand/ranks/caterpillar.svg' : '/brand/bugs/ladybug.png'} alt="" aria-hidden="true" width={30} height={30} />
+      <img src={kind === 'sent' ? '/brand/bugs/flower.png' : kind === 'claimed' ? '/brand/ranks/cocoon.svg' : '/brand/bugs/ladybug.png'} alt="" aria-hidden="true" width={30} height={30} />
       <div><strong>{kind === 'sent' ? 'Photos sent' : kind === 'claimed' ? 'Cleanup claimed' : 'Cleanup given back'}</strong><p>{children}</p></div>
     </section>
   );

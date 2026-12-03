@@ -3,14 +3,14 @@ import { BUG_ART, prefersReducedMotion } from './bug-motion';
 
 /**
  * Map pins in the site's bug style (same as the homepage map preview):
- * ladybug = needs a cleanup, caterpillar = being cleaned up, flower = cleaned up.
+ * ladybug = needs a cleanup, cocoon = being cleaned up, flower = cleaned up.
  * Only money gets visible text ("$5"); other pins keep their word for screen readers.
  */
 export type PinKind = 'open' | 'busy' | 'done';
 
 const BUGS: Record<PinKind, { src: string; width: number; height: number }> = {
   open: { src: '/brand/bugs/ladybug.png', width: 18, height: 20 },
-  busy: { src: '/brand/ranks/caterpillar.svg', width: 22, height: 22 },
+  busy: { src: '/brand/ranks/cocoon.svg', width: 22, height: 22 },
   done: { src: '/brand/bugs/flower.png', width: 17, height: 16 },
 };
 
@@ -38,7 +38,7 @@ export function renderPinGlyph(glyph: HTMLElement, kind: PinKind, text: string, 
   label.textContent = text;
   // Keep any hover card that already lives inside the glyph.
   const card = glyph.querySelector(':scope > .map-pin-card');
-  // A spot that was waiting for a cleanup (ladybug or caterpillar) and is now done blooms into its flower.
+  // A spot that was waiting for a cleanup (ladybug or cocoon) and is now done blooms into its flower.
   if (!firstRender && previousKind && previousKind !== 'done' && kind === 'done' && !prefersReducedMotion()) bug.classList.add('bug-pin-bloom');
   glyph.replaceChildren(bug, label, ...(card ? [card] : []));
 }

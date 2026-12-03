@@ -6,7 +6,7 @@ import styles from './get-app.module.css';
 const pinArt = {
   open: BUG_ART.ladybug,
   paid: BUG_ART.ladybug,
-  busy: BUG_ART.caterpillar,
+  busy: BUG_ART.cocoon,
   done: BUG_ART.flower,
 } as const;
 

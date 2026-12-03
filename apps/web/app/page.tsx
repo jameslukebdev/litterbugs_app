@@ -90,7 +90,7 @@ export default async function HomePage({
                 <div className={heroStyles.photo}>
                   <Image data-batch-photo="" src="/homepage-photos/cleanup.webp" alt="Two volunteers collecting a discarded plastic bottle" fill sizes="(max-width:700px) 44vw, 260px" loading="eager" />
                 </div>
-                <span className={heroStyles.tag}><Image className={heroStyles.tagBug} src="/brand/ranks/caterpillar.svg" alt="" width={64} height={64} unoptimized />It gets cleaned up</span>
+                <span className={heroStyles.tag}><Image className={heroStyles.tagBug} src="/brand/ranks/cocoon.svg" alt="" width={64} height={64} unoptimized />It gets cleaned up</span>
               </li>
               <li className={`${heroStyles.step} ${heroStyles.paid}`}>
                 <Link className={heroStyles.stepLink} href="/report-litter" aria-label="You earned cash: how reporters get paid" />

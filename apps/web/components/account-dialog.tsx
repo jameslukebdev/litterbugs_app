@@ -119,7 +119,7 @@ function ReportStatus({ report }: { report: Report }) {
   const view = status === 'Closed' ? { tone: 'muted', label: 'Closed', bug: '' }
     : report.cleanup_state === 'completed' ? { tone: 'done', label: 'Cleaned up', bug: '/brand/bugs/flower.png' }
     : report.cleanup_state === 'available' ? { tone: 'open', label: 'Needs a cleanup', bug: '/brand/bugs/ladybug.png' }
-    : { tone: 'busy', label: 'Being cleaned', bug: '/brand/ranks/caterpillar.svg' };
+    : { tone: 'busy', label: 'Being cleaned', bug: '/brand/ranks/cocoon.svg' };
   const bloom = useBecame(report.id, view.tone, (next, previous) => next === 'done' && previous !== 'done');
   return <small className="account-v2-status" data-tone={view.tone}>{view.bug ? <img key={bloom} className={view.tone === 'done' && bloom ? 'bug-bloom' : undefined} src={view.bug} alt="" aria-hidden="true" width={14} height={14} /> : null}{view.label}</small>;
 }

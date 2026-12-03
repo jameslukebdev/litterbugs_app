@@ -228,7 +228,7 @@ export function ReportDetail({
   const cleanup = useCleanupImpact(report.cleanup_state === 'completed' ? report.id : null);
   const hasAfterPhotos = report.cleanup_state === 'completed' && (cleanup.impact?.photoPaths.length ?? 0) > 0;
   const showAfter = hasAfterPhotos && photoSide === 'after';
-  // Same bugs and colours as the map pins: ladybug = needs a cleanup, caterpillar = being cleaned, flower = cleaned up.
+  // Same bugs and colours as the map pins: ladybug = needs a cleanup, cocoon = being cleaned, flower = cleaned up.
   // Bug motion: the status bug blooms when this report becomes a finished cleanup while it's open; the fund counts
   // up after the bee flies in; the After switch's flower opens when chosen.
   const bloomCount = useBecame(report.id, report.cleanup_state, (next, previous) => next === 'completed' && previous !== 'completed');
@@ -238,7 +238,7 @@ export function ReportDetail({
   const statusView = closed ? { tone: 'muted', bug: '' }
     : report.cleanup_state === 'completed' ? { tone: 'done', bug: '/brand/bugs/flower.png' }
     : report.cleanup_state === 'available' ? { tone: 'open', bug: '/brand/bugs/ladybug.png' }
-    : { tone: 'busy', bug: '/brand/ranks/caterpillar.svg' };
+    : { tone: 'busy', bug: '/brand/ranks/cocoon.svg' };
   const severity = report.severity ?? 'Medium';
   const hasLitterTypes = Boolean(report.litter_types?.length || report.types);
   const shareable = isPubliclyShareableReport(report);

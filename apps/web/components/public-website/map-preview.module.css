@@ -156,7 +156,7 @@
   .key img { width: 15px; height: auto; }
 }
 
-/* Groups follow the family of their lead spot: ladybug blush, caterpillar green, flower mint. */
+/* Groups follow the family of their lead spot: ladybug blush, cocoon green, flower mint. */
 .groupSpot[data-kind='busy'] .group:is(:hover, :focus-visible, [data-selected]), .groupSpot[data-kind='busy']:is(:hover, :focus-within) .group { background: #ecf6e3; --pin-edge: #9fd17a; border-color: #9fd17a; }
 .groupSpot[data-kind='done'] .group:is(:hover, :focus-visible, [data-selected]), .groupSpot[data-kind='done']:is(:hover, :focus-within) .group { background: #e2f8f3; --pin-edge: #8ed7c5; border-color: #8ed7c5; }
 

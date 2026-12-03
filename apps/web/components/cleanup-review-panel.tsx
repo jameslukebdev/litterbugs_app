@@ -160,7 +160,7 @@ export function CleanupReviewDone({ kind, children }: { kind: 'approved' | 'chan
   return (
     <section className="cleanup-review-done" data-kind={kind} role="status">
       {kind === 'approved' && <BugCelebration />}
-      <img src={kind === 'approved' ? '/brand/bugs/flower.png' : kind === 'changes' ? '/brand/ranks/caterpillar.svg' : '/brand/bugs/ladybug.png'} alt="" aria-hidden="true" width={34} height={34} />
+      <img src={kind === 'approved' ? '/brand/bugs/flower.png' : kind === 'changes' ? '/brand/ranks/cocoon.svg' : '/brand/bugs/ladybug.png'} alt="" aria-hidden="true" width={34} height={34} />
       <div>
         <h2>{kind === 'approved' ? 'Cleanup approved' : kind === 'changes' ? 'Change request sent' : 'Problem reported'}</h2>
         <p>{children}</p>
