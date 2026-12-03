@@ -100,14 +100,14 @@ export default function ReportCardDetails({ report, distance, onPress, selected 
             </View>
             <Text style={styles.websiteSummary} numberOfLines={1}>{websiteSummary(report, distance == null ? null : `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} mi`)}</Text>
             {actions}
-            <View style={styles.websiteMeta}>
+            <View style={[styles.websiteMeta, completed && styles.completedDivider]}>
               <View style={styles.websiteSeverity}>
                 <View style={[styles.severityDot, { backgroundColor: SEVERITY_DOT[normalizedSeverity] || SEVERITY_DOT.Medium }]} />
                 <Text style={styles.websiteSeverityText}>{normalizedSeverity}</Text>
               </View>
               {completed ? <Text style={styles.websiteMetaText}>Cleanup complete</Text> : report?.created_at ? <Text style={styles.websiteMetaText}>{new Date(report.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text> : null}
             </View>
-            <View style={styles.websiteReporter}>
+            <View style={[styles.websiteReporter, completed && styles.completedDivider]}>
               <ProfileAvatar profile={report.reporter} size={36} />
               <View style={styles.previewReporterCopy}>
                 <Text style={styles.websiteReporterName} numberOfLines={1}>{reporter}</Text>
@@ -161,6 +161,7 @@ const styles = StyleSheet.create({
   rewardLine: { marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
   rewardLineText: { marginTop: 0, flexShrink: 1 },
   websiteSummary: { marginTop: 4, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  completedDivider: { borderTopColor: colors.doneSoft },
   websiteMeta: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.mist, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   websiteSeverity: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   severityDot: { width: 8, height: 8, borderRadius: 4 },

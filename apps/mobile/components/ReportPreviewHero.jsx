@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 2px 6px rgba(42, 34, 90, 0.15)',
   },
   // Cleaned-up reports wear the mint fill.
-  badgeCleaned: { backgroundColor: colors.doneSoft },
+  badgeCleaned: { backgroundColor: colors.doneBorder, boxShadow: '0 0 0 2px #fff, 0 1px 6px rgba(41, 41, 50, 0.22)' },
   badgeText: { fontSize: 12, fontFamily: fonts.heading },
   favorite: {
     position: 'absolute',
