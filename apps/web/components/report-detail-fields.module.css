@@ -1,0 +1,35 @@
+.fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 10px 0 16px;
+  color: #292932;
+}
+.fields > div {
+  min-width: 0;
+  padding: 13px 15px 15px;
+  border: 1px solid;
+  border-radius: 12px;
+  border-color: var(--panel-edge);
+}
+.fields dt {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.fields dd { margin: 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.fields ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fields li {
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--tag-fill);
+  color: var(--tag-ink);
+  line-height: 20px;
+}
+.litter { --panel-edge: #8ed7c5; --tag-fill: #b9e9dd; --tag-ink: #174a3d; background: #e6f7f2; }
+.notes { --panel-edge: #b9d6ef; --tag-fill: #c7e3ff; --tag-ink: #204a73; background: #edf5ff; }
+.description { --panel-edge: #d9d1ee; background: #f2effa; }
+.description dt { margin-bottom: 4px; }
+.description dd { color: #413753; white-space: pre-wrap; }

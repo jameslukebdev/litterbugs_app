@@ -137,6 +137,17 @@ it('shows the report before slow optional recommendations resolve, then streams 
   await act(async () => { finish([{ id: 'another-report', title: 'Roadside litter', state: 'available' }]); });
   expect((await screen.findByRole('link', { name: 'Roadside litter' })).getAttribute('href')).toBe('/reports/another-report');
 });
+it('groups individual litter types and conditions and preserves punctuation in the written details', async () => {
+  loadReport.mockResolvedValue({ ...report, litterTypes: ['Bottles', 'Custom, mixed items'],
+    siteConditions: ['Scattered', 'Near roadside'], description: 'Near the curb · beside the sign.',
+    notes: 'Scattered · Near roadside · Near the curb · beside the sign.' });
+  render(await SharedReportPage({ params: Promise.resolve({ id: report.id }) }));
+  expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(
+    expect.arrayContaining(['Bottles', 'Custom, mixed items', 'Scattered', 'Near roadside']),
+  );
+  expect(screen.getByText('Near the curb · beside the sign.').tagName).toBe('DD');
+});
+
 it('aligns search and sharing metadata with verified locality and available evidence', async () => {
   loadReport.mockResolvedValue({ ...report, state: 'completed', community: { slug: 'us-nc-boone', path: '/communities/us/nc/boone', name: 'Boone' }, place: { locality: 'Boone', region: 'North Carolina', countryCode: 'US' }, localityLabel: 'Boone, North Carolina' });
   const metadata = await generateMetadata({ params: Promise.resolve({ id: report.id }) });

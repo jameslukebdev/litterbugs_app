@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DeleteReportConfirm, dangerTriggerClass } from '@/components/decision-panels';
 import { FiMaximize2, FiMinimize2 } from 'react-icons/fi';
 import styles from './report-detail.module.css';
+import { ReportDetailFields } from './report-detail-fields';
 import type { Report } from '@litterbugs/report-contract';
 
 import { isReportClosed } from '@/lib/report-visibility';
@@ -240,7 +241,6 @@ export function ReportDetail({
     : report.cleanup_state === 'available' ? { tone: 'open', bug: '/brand/bugs/ladybug.png' }
     : { tone: 'busy', bug: '/brand/ranks/cocoon.svg' };
   const severity = report.severity ?? 'Medium';
-  const hasLitterTypes = Boolean(report.litter_types?.length || report.types);
   const shareable = isPubliclyShareableReport(report);
   const shareCopy = reportShareCopy(report);
 
@@ -470,10 +470,12 @@ export function ReportDetail({
 
               {report.latitude !== null && report.longitude !== null && <a className="report-directions secondary-button" href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer"><Icon name="location" />Get directions</a>}
               <div className="report-detail-body">
-                {hasLitterTypes && <p className="report-detail-fact"><strong>Litter</strong><span>{[...(report.litter_types ?? []), ...(report.types ? [report.types] : [])].join(', ')}</span></p>}
-                {!!report.notes_presets?.length && <p className="report-detail-fact"><strong>Notes</strong><span>{report.notes_presets.join(', ')}</span></p>}
-                {report.notes_other && <p className="report-detail-fact"><strong>Details</strong><span>{report.notes_other}</span></p>}
-                {(report as typeof report & {additional_information?:string|null}).additional_information&&<p className="report-detail-fact"><strong>Additional information</strong><span>{(report as typeof report & {additional_information?:string|null}).additional_information}</span></p>}
+                <ReportDetailFields
+                  litter={[...(report.litter_types ?? []), report.types]}
+                  notes={report.notes_presets}
+                  description={report.notes_other}
+                  additionalInformation={(report as Report & { additional_information?: string | null }).additional_information}
+                />
                 {cleanupIssuesEnabled&&taskBase&&<ReportIssueAccess reportId={report.id} userId={userId}/>}
 
                 {(!closed || report.cleanup_state === 'completed') && <ContributionSupporters reportId={report.id} initialCredit={report.contributorCredit} />}

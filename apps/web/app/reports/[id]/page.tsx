@@ -1,3 +1,4 @@
+import { ReportDetailFields } from '@/components/report-detail-fields';
 import { reportMapHref } from '@/lib/report-links';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -125,6 +126,14 @@ export default async function SharedReportPage({ params }: Props) {
   const listing = publicReportListing(report.state);
   const mapHref = reportMapHref(report.id, 'locate');
 
+  const detailFields = (
+    <ReportDetailFields
+      litter={expired ? [] : report.litterTypes}
+      notes={expired ? [] : report.siteConditions}
+      description={expired ? null : report.description ?? (report.siteConditions ? null : report.notes)}
+      additionalInformation={report.additionalInformation}
+    />
+  );
   return (
     <Website infoPage><main data-community-slug={community?.slug} id="main-content" tabIndex={-1} className={styles.page}>
       <div className={styles.shell}>
@@ -218,27 +227,15 @@ export default async function SharedReportPage({ params }: Props) {
               {(expired || (completed && report.notes)) && <section className={styles.section} aria-labelledby="original-report-heading">
                 <h2 id="original-report-heading">The original report</h2>
                 {expired && <p>{storySummary}</p>}
-                <p>{expired ? publicReportOriginalSummary(report) : report.notes}</p>
+                {expired ? <p>{publicReportOriginalSummary(report)}</p> : detailFields}
               </section>}
               {expired && <section className={styles.section} aria-labelledby="report-history-heading">
                 <h2 id="report-history-heading">Report history</h2>
                 <p>{publicReportHistorySummary(report)}</p>
               </section>}
 
-              {/* Expired reports already list the litter in “The original report”. */}
-              {/* An open report's details sit as labelled facts under its opening sentence. */}
-              {!expired && (report.litterTypes.length > 0 || (!completed && report.notes)) && <dl className={`${styles.facts} ${styles.sectionFacts}`}>
-                {!completed && report.notes && <div className={styles.fact}>
-                  <dt>Site details</dt>
-                  <dd>{report.notes}</dd>
-                </div>}
-                {report.litterTypes.length > 0 && <div className={styles.fact}>
-                  <dt>{completed ? 'Original litter' : 'Reported litter'}</dt>
-                  <dd>{report.litterTypes.join(', ')}</dd>
-                </div>}
-              </dl>}
+              {!(completed && report.notes) && detailFields}
               {report.cleanupIssueHold&&<p>Update requested</p>}
-              {report.additionalInformation&&<section className={styles.section}><h2>Additional information</h2><p style={{whiteSpace:'pre-wrap'}}>{report.additionalInformation}</p></section>}
               {!expired && <ContributionSupporters reportId={report.id} initialCredit={report.contributorCredit} />}
               <ReportTimeline report={report} />
             </div>

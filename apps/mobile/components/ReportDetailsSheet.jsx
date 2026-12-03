@@ -486,8 +486,10 @@ export default function ReportDetailsSheet({ state, actions }) {
           {/* Website report sheet body: Litter, Notes and Details as label-over-value facts,
               then "Reported by" with the reporter's card. */}
           {(() => {
-            const conditions = (selectedReport?.notes_presets || []).filter(Boolean);
-            const litter = [...(selectedReport?.litter_types || []), selectedReport?.types].filter(Boolean);
+            const tagGroups = [
+              { label: 'Litter', values: [...(selectedReport?.litter_types ?? []), selectedReport?.types], panel: styles.litterPanel, tag: styles.litterTag, ink: styles.litterInk },
+              { label: 'Notes', values: selectedReport?.notes_presets ?? [], panel: styles.notesPanel, tag: styles.notesTag, ink: styles.notesInk },
+            ];
             const reporter = selectedReport?.reporter;
             const openReporter = reporter?.id ? () => {
               setDetailsOpen(false);
@@ -497,9 +499,25 @@ export default function ReportDetailsSheet({ state, actions }) {
             return (
               // Notes and the reporter's name stay out of session replay.
               <PrivateView style={styles.websiteAbout}>
-                {[['Litter', litter.join(', ')], ['Notes', conditions.join(', ')], ['Details', selectedReport?.notes_other], ['Additional information', selectedReport?.additional_information]].filter(([, value]) => value).map(([label, value]) => (
-                  <View key={label} style={styles.websiteFact}>
-                    <Text style={styles.websiteFactLabel}>{label}</Text>
+                {tagGroups.map(({ label, values, panel, tag, ink }) => {
+                  const labels = [...new Set(values.map(value => value?.trim()).filter(Boolean))];
+                  if (!labels.length) return null;
+                  return (
+                    <View key={label} style={[styles.websiteFact, panel]}>
+                      <Text accessibilityRole="header" style={styles.websiteFactLabel}>{label}</Text>
+                      <View style={styles.factTags}>
+                        {labels.map(value => (
+                          <View key={value} style={[styles.factTag, tag]}>
+                            <Text style={[styles.factTagText, ink]}>{value}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
+                {[['Details', selectedReport?.notes_other], ['Additional information', selectedReport?.additional_information]].filter(([, value]) => value?.trim()).map(([label, value]) => (
+                  <View key={label} style={[styles.websiteFact, styles.descriptionPanel]}>
+                    <Text accessibilityRole="header" style={styles.websiteFactLabel}>{label}</Text>
                     <Text style={styles.websiteAboutText}>{value}</Text>
                   </View>
                 ))}

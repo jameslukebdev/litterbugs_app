@@ -39,6 +39,14 @@ describe('completed report loading layout', () => {
     expect(html).not.toContain('Original photos');
     expect(html).not.toContain('Clean road');
   });
+  it('renders custom and preset litter, site conditions, and the full written description', () => {
+    const selectedReport = { ...state.selectedReport, litter_types: ['Cans'], types: 'Fishing line', notes_presets: ['Scattered'], notes_other: 'Along the path, near the trees.' };
+    const html = renderToStaticMarkup(<ReportDetailsSheet state={{ ...state, selectedReport, completedCleanupImpactLoading: false, completedCleanupImpact: {} }} actions={{}} />);
+    for (const text of ['Litter', 'Cans', 'Fishing line', 'Notes', 'Scattered', 'Details', selectedReport.notes_other]) {
+      expect(html).toContain('>' + text + '<');
+    }
+    expect(html).not.toContain('Additional information');
+  });
   it('reveals the cleanup story before the original photos when ready', () => {
     const html = renderToStaticMarkup(<ReportDetailsSheet state={{ ...state, completedCleanupImpactLoading: false, completedCleanupImpact: {} }} actions={{}} />);
     expect(html.indexOf('Cleanup story')).toBeGreaterThan(-1);

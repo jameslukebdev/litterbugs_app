@@ -167,6 +167,8 @@ const loadPublicReportData = cache(async (reportId: string) => {
     reporterName: displayName(reporter) || 'Community member',
     reporterId: report.user_id,
     notes: reportNotes(report),
+    siteConditions: report.notes_presets ?? [],
+    description: report.notes_other,
     additionalInformation:(report as Report & {additional_information?:string|null}).additional_information,
     cleanupIssueHold:(report as Report & {cleanup_issue_hold?:boolean}).cleanup_issue_hold,
     litterTypes: litterTypes(report),
@@ -209,7 +211,7 @@ export async function loadPublicReportShare(
       const host=(await headers()).get('host')!;
       return {...source,id:record.id,title:record.title,reporterId:record.reporterId,reporterName:displayName(profile)||'Community member',
         state:expired?'expired':'available',reportDate:record.createdAt,expiredDate:expired?new Date(expires).toISOString():null,
-        notes:record.notes||null,litterTypes:record.litterTypes,severity:record.severity,rewardCents:0,fundingEligible:false,
+        notes:record.notes||null,siteConditions:[],description:record.notes||null,litterTypes:record.litterTypes,severity:record.severity,rewardCents:0,fundingEligible:false,
         cleanerName:null,cleanerId:null,fundedDate:null,claimedDate:null,completionDate:null,cleanupDescription:null,bagsOrItemsRemoved:null,weightPounds:null,cleanupMinutes:null,
         beforePhotoUrl:`/api/local/site-reports/${record.id}/photo`,photoCount:record.photoCount,afterPhotoUrl:null,afterPhotoCount:0,
         contributorCredit:null,localDevelopment:true,canonicalUrl:`http://${host}${publicReportPath(record.id,record.title,source.localityLabel)}`};
