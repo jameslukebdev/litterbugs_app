@@ -27,6 +27,9 @@ export const colors = Object.freeze({
   // Report states: ladybug = needs a cleanup, cocoon = being cleaned,
   // flower = cleaned up. Shown as the bug + coloured text on white.
   needsCleanup: '#A8323B',
+  availableCardEdge: '#ED9DA2',
+  availableCardShadow: '#F7CDD0',
+  availableSelectedEdge: '#D87C84',
   beingCleaned: '#2F6B3A',
   done: '#176350',
   doneBorder: '#B9E9DD',

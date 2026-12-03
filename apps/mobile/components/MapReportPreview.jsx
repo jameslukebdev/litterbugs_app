@@ -135,6 +135,7 @@ function FloatingCard({
     onAccessibilityEscape={onClose}
     style={[
       styles.card,
+      reportStatePresentation(report).tone === 'open' && styles.availableCard,
       report.cleanup_state === 'completed' && styles.completedCard,
       {
         bottom,
@@ -335,6 +336,7 @@ export default function MapReportPreview({
 const styles = StyleSheet.create({
   // Website floating map card (.map-pin-card): white, lilac edge, soft purple shadow.
   card: { position: 'absolute', zIndex: 20, left: 16, right: 16, borderRadius: 20, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.edge, boxShadow: '0 4px 0 #EBE7F8, 0 16px 32px rgba(42, 34, 90, 0.12)', elevation: 9 },
+  availableCard: { borderColor: colors.availableCardEdge, boxShadow: `0 4px 0 ${colors.availableCardShadow}, 0 16px 32px rgba(42, 34, 90, 0.12)` },
   completedCard: { borderColor: colors.doneSelectedEdge, boxShadow: `0 4px 0 ${colors.doneCardEdge}, 0 16px 32px rgba(42, 34, 90, 0.12)` },
   cardHeader: { height: CARD_HEADER_HEIGHT, flexShrink: 0, alignItems: 'center', paddingTop: 10 },
   grabber: { width: 36, height: 3, borderRadius: 2, backgroundColor: '#B9B5C4' },

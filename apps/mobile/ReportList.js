@@ -1,3 +1,4 @@
+import { reportStatePresentation } from './lib/reportState';
 import ReportCardDetails from './components/ReportCardDetails';
 import ReportCardMenu from './components/ReportCardMenu';
 import ReportPreviewHero from './components/ReportPreviewHero';
@@ -23,7 +24,9 @@ export function ReportListItem({ report, origin, onPress, selected = false }) {
   const distance = getDistanceMiles(origin, report);
   const { favoriteIds, toggleFavorite, favoritesReady, hiddenIds, toggleHidden, getReportPhotoUrl } = useReports();
   const isFavorite = favoriteIds.includes(report.id);
-  const completed = report.cleanup_state === 'completed';
+  const tone = reportStatePresentation(report).tone;
+  const completed = tone === 'done';
+  const available = tone === 'open';
   const actions = [
     // Existing hidden reports can still be restored; new reports can no longer be hidden.
     ...(favoritesReady && hiddenIds.includes(report.id) ? [{ text: 'Restore report', icon: 'eye-outline', onPress: () => toggleHidden(report.id) }] : []),
@@ -35,12 +38,15 @@ export function ReportListItem({ report, origin, onPress, selected = false }) {
   ];
 
   return (
-    <View style={[styles.rowShadow, completed && styles.completedShadow, completed && selected && styles.completedSelectedShadow]}>
+    <View style={[styles.rowShadow, available && styles.availableShadow, completed && styles.completedShadow, completed && selected && styles.completedSelectedShadow]}>
       <View
         style={[
           styles.row,
+          available && styles.availableRow,
           completed && styles.completedRow,
-          selected && (completed ? styles.completedSelectedRow : styles.selectedRow),
+          selected && styles.selectedRow,
+          selected && available && styles.availableSelectedRow,
+          selected && completed && styles.completedSelectedRow,
         ]}
       >
         <ReportPreviewHero
@@ -146,6 +152,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.white,
   },
+  availableRow: { borderColor: colors.availableCardEdge },
+  availableShadow: { shadowColor: colors.availableCardShadow },
+  availableSelectedRow: { borderColor: colors.availableSelectedEdge },
   completedRow: { borderColor: colors.doneCardEdge },
   completedShadow: { shadowColor: colors.doneBorder },
   completedSelectedRow: { borderColor: colors.doneSelectedEdge },
