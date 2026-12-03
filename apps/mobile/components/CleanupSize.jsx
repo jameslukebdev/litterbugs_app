@@ -12,6 +12,7 @@ export function CleanupPlanLine({plan}) {
 
 export function CleanupSizePanel({report}) {
   const [expanded, setExpanded] = useState(false);
+  if (!report) return null;
   const plan = cleanupEstimate(report.cleanup_plan);
   return <View style={styles.detail}>
     <CleanupPlanLine plan={plan} />
