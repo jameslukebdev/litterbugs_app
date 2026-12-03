@@ -23,7 +23,7 @@
 .hero { min-width: 0; }
 .status { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; font-weight: 800; }
 .status img, .status svg { flex: none; width: 20px; height: 20px; object-fit: contain; }
-:is(.status, .relatedStatus)[data-tone='open'] { color: #a8323b; }
+:is(.status, .relatedStatus)[data-tone='open'] { color: #292932; }
 :is(.status, .relatedStatus)[data-tone='busy'] { color: #2f6b3a; }
 :is(.status, .relatedStatus)[data-tone='done'] { color: #176350; }
 :is(.status, .relatedStatus)[data-tone='muted'] { color: var(--muted); }

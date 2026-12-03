@@ -108,7 +108,7 @@
 /* Status: the map's bug + coloured text, no chips */
 .account-theme .account-v2 .account-v2-status { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; }
 .account-v2-status img { flex: none; object-fit: contain; }
-.account-theme .account-v2 .account-v2-status[data-tone='open'] { color: #a8323b; }
+.account-theme .account-v2 .account-v2-status[data-tone='open'] { color: #292932; }
 .account-theme .account-v2 .account-v2-status[data-tone='busy'] { color: #2f6b3a; }
 .account-theme .account-v2 .account-v2-status[data-tone='done'] { color: #176350; }
 .account-theme .account-v2 .account-v2-status[data-tone='stopped'] { color: #8a5a00; }

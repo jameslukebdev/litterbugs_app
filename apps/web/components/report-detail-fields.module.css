@@ -34,5 +34,5 @@
 .description dt { margin-bottom: 4px; }
 .description dd { color: #413753; white-space: pre-wrap; }
 .litter li { padding: 0; }
-.litter a { display: block; padding: 4px 9px; border-radius: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #70baaa; }
+.litter a { display: block; padding: 4px 9px; border-radius: inherit; color: inherit; text-decoration: none; }
 .litter a:hover, .litter a:focus-visible { background: #a6dfcf; }

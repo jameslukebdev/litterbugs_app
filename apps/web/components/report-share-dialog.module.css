@@ -115,7 +115,7 @@
 
 .status img,
 .fund img { flex: none; object-fit: contain; }
-.status[data-tone='open'] { color: #a8323b; }
+.status[data-tone='open'] { color: #292932; }
 .status[data-tone='busy'] { color: #2f6b3a; }
 .status[data-tone='done'] { color: #176350; }
 .status[data-tone='muted'] { color: #686477; }
