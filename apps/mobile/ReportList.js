@@ -23,6 +23,7 @@ export function ReportListItem({ report, origin, onPress, selected = false }) {
   const distance = getDistanceMiles(origin, report);
   const { favoriteIds, toggleFavorite, favoritesReady, hiddenIds, toggleHidden, getReportPhotoUrl } = useReports();
   const isFavorite = favoriteIds.includes(report.id);
+  const completed = report.cleanup_state === 'completed';
   const actions = [
     // Existing hidden reports can still be restored; new reports can no longer be hidden.
     ...(favoritesReady && hiddenIds.includes(report.id) ? [{ text: 'Restore report', icon: 'eye-outline', onPress: () => toggleHidden(report.id) }] : []),
@@ -34,12 +35,12 @@ export function ReportListItem({ report, origin, onPress, selected = false }) {
   ];
 
   return (
-    <View style={styles.rowShadow}>
+    <View style={[styles.rowShadow, completed && styles.completedShadow, completed && selected && styles.completedSelectedShadow]}>
       <View
         style={[
           styles.row,
-          report?.cleanup_state === 'completed' && styles.completedRow,
-          selected && styles.selectedRow,
+          completed && styles.completedRow,
+          selected && (completed ? styles.completedSelectedRow : styles.selectedRow),
         ]}
       >
         <ReportPreviewHero
@@ -145,7 +146,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.white,
   },
-  completedRow: {},
+  completedRow: { borderColor: colors.doneCardEdge },
+  completedShadow: { shadowColor: colors.doneBorder },
+  completedSelectedRow: { borderColor: colors.doneSelectedEdge },
+  completedSelectedShadow: { shadowColor: colors.doneSelectedEdge },
   selectedRow: { borderColor: colors.primary },
   emptyContent: {
     flexGrow: 1,

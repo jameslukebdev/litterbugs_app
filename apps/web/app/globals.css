@@ -2378,3 +2378,10 @@ html, body { max-width: 100%; overflow-x: clip; }
   .sweep-placement-confirm h1::before { animation: none !important; }
 }
 @media (max-width: 760px) { .sweep-placement-confirm { bottom: 12px; left: 12px; transform: none; width: calc(100% - 88px); } }
+
+/* Cleaned-up cards wear the same mint as their map pins: mint edge at rest, the pin's selected edge on hover, pin preview or when open. */
+body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]) { border-color: #8ed7c5; box-shadow: 0 3px 0 #b9e9dd; }
+body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]):is(:hover, :focus-within, :has(.report-result-previewed)) { border-color: #6cc6af; box-shadow: 0 3px 0 #8ed7c5; }
+body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]):has(.report-result-selected) { border-color: #6cc6af; box-shadow: 0 0 0 1px #6cc6af, 0 3px 0 #6cc6af; }
+body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container:has(.report-result-workflow[data-tone="completed"]) :is(.report-result-meta, .report-author, .public-card-footer) { border-top-color: #e2f8f3; }
+body :is(.website-experience, .public-report-cards) .report-card-container.report-card-container.report-card-container .report-result-workflow[data-tone="completed"] { color: #174a3d; background: #b9e9dd; box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(41, 41, 50, .22); }

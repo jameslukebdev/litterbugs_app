@@ -30,6 +30,8 @@ export const colors = Object.freeze({
   beingCleaned: '#2F6B3A',
   done: '#176350',
   doneBorder: '#B9E9DD',
+  doneCardEdge: '#8ED7C5',
+  doneSelectedEdge: '#6CC6AF',
   doneSoft: '#E2F8F3',
   expired: '#5C5966',
 
