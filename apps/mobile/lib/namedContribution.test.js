@@ -12,6 +12,13 @@ describe('named native checkout', () => {
     await createCleanupContribution({ ...request, showContributorName: shown });
     expect(invoke).toHaveBeenCalledWith('create-cleanup-contribution', { body: { ...request, showContributorName: shown } });
   });
+  it('sends a guest receipt email and requires anonymous public credit', async () => {
+    invoke.mockResolvedValue({ data: { showContributorName: false } });
+    await createCleanupContribution({ ...request, showContributorName: false, receiptEmail: 'visitor@example.test' });
+    expect(invoke).toHaveBeenCalledWith('create-cleanup-contribution', { body: {
+      ...request, mode: 'guest', showContributorName: false, receiptEmail: 'visitor@example.test',
+    } });
+  });
   it('shows names by default', async () => {
     invoke.mockResolvedValue({ data: { showContributorName: true } });
     await createCleanupContribution(request);

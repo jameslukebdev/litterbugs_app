@@ -264,7 +264,7 @@ export default function AuthScreen() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Image source={require('./assets/LB_Logo_PNG.png')} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.title}>{pendingAction?.kind === 'cleanup' ? 'Sign in to help clean this up' : pendingAction?.kind === 'fund' ? 'Sign in to fund this cleanup' : pendingReportCoordinate ? 'Sign in to post your report' : 'Create a free account or sign in'}</Text>
+        <Text style={styles.title}>{pendingAction?.kind === 'cleanup' ? 'Sign in to help clean this up' : pendingAction?.kind === 'fund' ? 'Sign in to track your contributions' : pendingReportCoordinate ? 'Sign in to post your report' : 'Create a free account or sign in'}</Text>
         <Text style={styles.subtitle}>{pendingAction ? 'Sign in or create an account to continue with this cleanup.' : pendingReportCoordinate ? 'Your spot is saved. Next you’ll add a photo.' : 'Put litter on the map and earn cash from funded cleanups.'}</Text>
 
         <View style={styles.actions}>

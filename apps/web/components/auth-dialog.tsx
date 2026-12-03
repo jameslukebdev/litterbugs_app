@@ -20,7 +20,7 @@ type EmailMode = 'login' | 'signup' | 'forgot' | 'sent';
 
 function signupHeading(intent: AuthIntent) {
   if (intent === 'report') return 'Create a free account to report litter';
-  if (intent === 'fund') return 'Create a free account to fund a cleanup';
+  if (intent === 'fund') return 'Create a free account to track your contributions';
   if (intent === 'clean') return 'Create a free account to clean up';
   return 'Create your account';
 }
@@ -263,7 +263,7 @@ export function AuthDialog({
   const switchMode = (next: EmailMode) => { setMode(next); setMessage(''); };
   const heading = mode === 'signup' ? signupHeading(intent)
     : mode === 'forgot' ? 'Reset your password'
-    : intent === 'clean' ? 'Sign in to clean up' : intent === 'fund' ? 'Sign in to fund a cleanup' : intent === 'report' ? 'Sign in to report litter' : 'Sign in to Litterbugs';
+    : intent === 'clean' ? 'Sign in to clean up' : intent === 'fund' ? 'Sign in to track your contributions' : intent === 'report' ? 'Sign in to report litter' : 'Sign in to Litterbugs';
 
   return (
     <ModalShell embedded={embedded} onClose={closeAuth} label={mode === 'signup' ? 'Create your Litterbugs account' : 'Sign in to Litterbugs'} className={`auth-dialog auth-dialog-simple ${styles.dialog} ${brandStyles.brand}`} closeDisabled={busy}>

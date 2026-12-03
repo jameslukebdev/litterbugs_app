@@ -3,7 +3,7 @@ import MapPage from '@/components/map-page';
 import { createClient } from '@/lib/supabase/server';
 import { realUserIdFromClaims } from '@/lib/report-access';
 import { safeNextPath } from '@/lib/safe-next-path';
-import { SHARED_REPORT_AUTH_PARAM } from '@/lib/participation-auth';
+import { participationIntent, SHARED_REPORT_AUTH_PARAM } from '@/lib/participation-auth';
 import { SignInForm } from './sign-in-form';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sign in | Litterbugs', robots: { index: false, follow: false } };
@@ -11,6 +11,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const params = await searchParams;
   const path = safeNextPath(params.next ?? '/account');
   const next = path.startsWith('/sign-in') || path.startsWith('/auth/') ? '/account' : path;
+  // Previously shared Fund links went through sign-in. They can now open checkout directly.
+  if (params[SHARED_REPORT_AUTH_PARAM] === '1' && participationIntent(next) === 'fund') redirect(next);
   const client = await createClient();
   const { data } = await client.auth.getClaims();
   if (realUserIdFromClaims(data?.claims)) redirect(next);

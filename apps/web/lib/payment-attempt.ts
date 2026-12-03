@@ -41,3 +41,37 @@ export async function resumeOrCreatePayment(userId: string, reportId: string, am
   const intent = await createCleanupContribution(reportId, attempt.amount, attempt.requestId, pricingVersion, attempt.showContributorName);
   return { intent, amount: attempt.amount };
 }
+
+/** A guest can recover only the attempt whose random reference is on this browser. */
+export async function resumeGuestPayment(reportId: string, amount: number, version: number, receiptEmail: string) {
+  const saved = readPaymentAttempt('guest', reportId);
+  const attempt = saved ?? { requestId: crypto.randomUUID(), amount, createdAt: Date.now() };
+  if (saved) {
+    const { data, error } = await createClient().functions.invoke('create-cleanup-contribution', {
+      body: { mode: 'guest-status', reportId, clientRequestId: saved.requestId },
+    });
+    if (error || !data || data.error) throw new Error('Could not verify the previous payment. Please try again.');
+    const row = data?.contribution;
+    if (row && row.status !== 'payment_pending') {
+      if (readPaymentAttempt('guest', reportId)?.requestId === saved.requestId) localStorage.removeItem(key('guest', reportId));
+      throw new Error(['paid_out', 'succeeded'].includes(row.status)
+        ? 'Your previous contribution was received. Stripe sends the receipt by email.'
+        : 'Your previous payment is closed or being refunded. Check your receipt before continuing.');
+    }
+    if (data.providerState === 'canceled') {
+      if (readPaymentAttempt('guest', reportId)?.requestId === saved.requestId) localStorage.removeItem(key('guest', reportId));
+      throw new Error('Your previous payment was canceled. You can start a new contribution.');
+    }
+    if (data.providerState && !['requires_payment_method', 'requires_confirmation', 'requires_action'].includes(data.providerState)) {
+      throw new Error('Your payment was submitted. Check your receipt email before paying again.');
+    }
+    if (row) {
+      version = row.pricing_version;
+      attempt.amount = row.principal_amount_cents;
+    }
+  }
+  localStorage.setItem(key('guest', reportId), JSON.stringify(attempt));
+  const intent = await createCleanupContribution(reportId, attempt.amount, attempt.requestId, version, false, receiptEmail);
+  if (intent.showContributorName !== false) throw new Error('Your anonymous contribution could not be verified. Please try again.');
+  return { intent, amount: attempt.amount };
+}

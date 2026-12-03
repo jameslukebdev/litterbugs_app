@@ -61,7 +61,7 @@ export default async function SitePage({params}:Props) {
             <div className={styles.nextSteps}>
               <ReportSiteActivity key={report.id} reportId={report.id} initialSite={site} mode="actions" />
               {active&&!report.localDevelopment&&<div className={styles.reportActions}>
-                {report.fundingEligible&&<Link className="report-action-link button-link report-action-fund" prefetch={false} href={`/sign-in?${SHARED_REPORT_AUTH_PARAM}=1&next=${encodeURIComponent(reportMapHref(report.id,'fund'))}`}><BrandBug kind="bee" size={21} />Fund</Link>}
+                {report.fundingEligible&&<Link className="report-action-link button-link report-action-fund" prefetch={false} href={reportMapHref(report.id,'fund')}><BrandBug kind="bee" size={21} />Fund</Link>}
                 <Link className="report-action-link button-link report-action-clean" prefetch={false} href={`/sign-in?${SHARED_REPORT_AUTH_PARAM}=1&next=${encodeURIComponent(reportMapHref(report.id,'clean'))}`}><BrandBug kind="butterfly" size={21} />Clean</Link>
               </div>}
               {report.state==='in_progress'&&<Link className="primary-button button-link" href={reportMapHref(report.id,'locate')}>View cleanup</Link>}

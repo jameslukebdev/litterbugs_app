@@ -19,7 +19,7 @@ create function auth.uid() returns uuid language sql stable as $$ select (auth.j
 create table auth.users(id uuid primary key,email text,is_anonymous boolean,raw_user_meta_data jsonb,created_at timestamptz);
 create table public.profiles(id uuid primary key references auth.users(id),display_name text,username text);
 create table public.reports(id uuid primary key,user_id uuid,title text,latitude float8,longitude float8,photo_paths text[],expires_at timestamptz,
- is_published boolean default true,is_sample boolean default false,cancelled_at timestamptz,expired_at timestamptz,
+ is_published boolean default true,is_sample boolean default false,moderated_at timestamptz,status text,cancelled_at timestamptz,expired_at timestamptz,
  cleanup_state text default 'available',funding_eligibility text default 'pending',renewal_status text default 'active',funding_frozen_at timestamptz);
 create table public.cleanup_attempts(id uuid primary key,report_id uuid,status text);
 create table public.cleanup_feature_flags(name text primary key,enabled boolean);
@@ -45,5 +45,8 @@ create function private.leaderboard_items(text) returns table(profile_id uuid,co
 language sql as $$ select null::uuid,null::uuid,null::uuid,null::timestamptz where false $$;
 `);
 await db.exec(await read('supabase/migrations/20261120010000_cleanup_contributor_visibility.sql'));
+await db.exec(pricing.slice(pricing.indexOf('create function public.protect_cleanup_contribution_pricing()')));
+await db.exec(await read('supabase/migrations/20260930184852_minimize_contribution_receipt_email_retention.sql'));
+await db.exec(await read('supabase/migrations/20261203173000_guest_cleanup_funding.sql'));
 return db;
 }

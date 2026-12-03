@@ -27,10 +27,10 @@ export async function loadContributionQuote(principalAmountCents) {
   return data;
 }
 
-export async function createCleanupContribution({ reportId, principalAmountCents, clientRequestId, pricingVersion, showContributorName = true }) {
+export async function createCleanupContribution({ reportId, principalAmountCents, clientRequestId, pricingVersion, showContributorName = true, receiptEmail }) {
   const version = pricingVersion ?? (await loadContributionQuote(principalAmountCents)).pricingVersion;
   const { data, error } = await supabase.functions.invoke('create-cleanup-contribution', {
-    body: { reportId, principalAmountCents, clientRequestId, pricingVersion: version, showContributorName },
+    body: { reportId, principalAmountCents, clientRequestId, pricingVersion: version, showContributorName, ...(receiptEmail ? { mode: 'guest', receiptEmail } : {}) },
   });
   if (error) throw new Error(await edgeFunctionErrorMessage(data, error, 'Payment could not be started. Please try again.'));
   if (data?.error) throw new Error(data.error);

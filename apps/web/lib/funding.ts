@@ -108,11 +108,13 @@ export async function createCleanupContribution(
   clientRequestId = crypto.randomUUID(),
   pricingVersion?: number,
   showContributorName?: boolean,
+  receiptEmail?: string,
 ): Promise<ContributionIntent> {
   const version = pricingVersion ?? (await loadContributionQuote(principalAmountCents)).pricingVersion;
   const { data, error } = await createClient().functions.invoke('create-cleanup-contribution', {
     body: {
       reportId,
+      ...(receiptEmail ? { mode: 'guest', receiptEmail } : {}),
       principalAmountCents,
       clientRequestId,
       pricingVersion: version,

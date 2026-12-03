@@ -31,3 +31,12 @@ it('does not forward a return URL', async () => {
   const page = await Page({ searchParams: Promise.resolve({ returnTo: 'https://evil.example', report: 'report' }) });
   expect(page.props).toEqual({ contribution: '', report: 'report' });
 });
+
+it('returns guests to their report without forwarding Stripe credentials or requiring an account', async () => {
+  identity.claims = null;
+  const report = '91000000-0000-4000-8000-000000000001';
+  await expect(Page({ searchParams: Promise.resolve({ guest: '1', report, payment_intent_client_secret: 'fixture' }) }))
+    .rejects.toThrow('redirect:/payment-return?guest=1&report=' + report);
+  const page = await Page({ searchParams: Promise.resolve({ guest: '1', report }) });
+  expect(page.type).toBe('main');
+});

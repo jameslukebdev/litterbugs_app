@@ -35,9 +35,9 @@ export default async function FundingPage() {
         <h2>Choose a real spot</h2>
         <p>
           Open a report, review its photos and details, and check whether it is
-          accepting contributions. Sign in to contribute between $1 and $1,000
-          of principal per transaction. The report’s current eligibility
-          controls what you can fund.
+          accepting contributions. Contribute between $1 and $1,000
+          of principal per transaction. You can fund as a guest with an email
+          for your receipt, or sign in to track the contribution in your account.
         </p>
         <p>
           When an eligible cleaner claims the site, contributions stop and the

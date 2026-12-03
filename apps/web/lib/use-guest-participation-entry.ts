@@ -16,10 +16,10 @@ export function useGuestParticipationEntry({ action, reportId, autoOpen, userId,
   useEffect(() => {
     if (!autoOpen) { prompted.current = null; return; }
     const key = `${action}:${reportId}`;
-    if (userId || !available || !onRequireSignIn || prompted.current === key) return;
+    if (userId || !available || (action === 'clean' && !onRequireSignIn) || prompted.current === key) return;
     prompted.current = key;
     trackParticipation(action, 'action_tapped');
-    onRequireSignIn();
+    onRequireSignIn?.();
   }, [action, reportId, autoOpen, userId, available, onRequireSignIn]);
   // Manual taps also put intent in the URL. Do not prompt/track a second time
   // when that URL update comes back through autoOpen.
