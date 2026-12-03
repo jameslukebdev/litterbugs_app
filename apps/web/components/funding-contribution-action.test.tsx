@@ -13,7 +13,8 @@ const telemetry = vi.hoisted(() => ({ step: vi.fn(), failure: vi.fn(), observe: 
 vi.mock('@/lib/website-analytics', async original => ({ ...await original<object>(), trackParticipation: telemetry.step, trackParticipationFailure: telemetry.failure }));
 vi.mock('@/lib/observe-contribution', () => ({ observeContributionConfirmation: telemetry.observe }));
 
-vi.mock('@/lib/payment-attempt', () => ({ resumeOrCreatePayment: (_user: string, report: string, amount: number, _version?: number, showName?: boolean) =>
+vi.mock('@/lib/payment-attempt', () => ({ resumeGuestPayment: (report: string, amount: number, _version: number, email: string) =>
+  createContribution(report, amount, false, email).then((intent: unknown) => ({ intent, amount })), resumeOrCreatePayment: (_user: string, report: string, amount: number, _version?: number, showName?: boolean) =>
   createContribution(report, amount, ...(showName === undefined ? [] : [showName])).then((intent: unknown) => ({ intent, amount })) }));
 
 vi.mock('@/lib/funding', async (importOriginal) => ({
@@ -72,32 +73,24 @@ afterEach(() => {
 });
 
 describe('FundingContributionAction', () => {
-  it('opens a guest Fund link at the amount, then asks for sign-in only at Continue, without starting payment', async () => {
+  it('lets a signed-out visitor fund from a shared link and return without an account', async () => {
     loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
-    const signIn = vi.fn();
-    const view = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={signIn} />);
-    expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(screen.getByText('Goes to the cleaner')).toBeTruthy();
-    expect(signIn).not.toHaveBeenCalled();
-    view.rerender(<FundingContributionAction report={{ ...report }} userId={null} autoOpen onRequireSignIn={() => signIn()} />);
+    stripeMock.ready = true;
+    stripeMock.confirmPayment.mockResolvedValue({ paymentIntent: { status: 'succeeded' } });
+    createContribution.mockResolvedValue({ contributionId: 'receipt', publishableKey: 'pk_test_guest', paymentIntentClientSecret: 'test_secret', principalAmountCents: 500, platformFeeCents: 100, totalAmountCents: 600, showContributorName: false });
+    render(<FundingContributionAction report={report} userId={null} initialAmountCents={500} autoOpen />);
+    await screen.findByText('Goes to the cleaner');
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(signIn).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter an email for your receipt.');
     expect(createContribution).not.toHaveBeenCalled();
-    expect(quote).not.toHaveBeenCalled();
-  });
-
-  it('does not open auth for a Fund link when funding is disabled or unavailable', async () => {
-    loadFlags.mockResolvedValue({ payments_enabled: false, gemini_financial_review_enabled: false });
-    const signIn = vi.fn();
-    const view = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={signIn} />);
-    await waitFor(() => expect(loadFlags).toHaveBeenCalled());
-    expect(signIn).not.toHaveBeenCalled();
-    loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
-    view.unmount();
-    render(<FundingContributionAction report={{ ...report, cleanup_state: 'completed' }} userId={null} autoOpen onRequireSignIn={signIn} />);
-    await waitFor(() => expect(loadFlags).toHaveBeenCalledTimes(2));
-    expect(signIn).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Email for your receipt'), { target: { value: 'visitor@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay $6.00' }));
+    await screen.findByText('Thank you!');
+    expect(createContribution).toHaveBeenCalledWith(report.id, 500, false, 'visitor@example.com');
+    expect(stripeMock.confirmPayment.mock.calls[0][0].confirmParams.return_url).toContain('&guest=1');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(telemetry.observe).not.toHaveBeenCalled();
   });
 
   it('stays hidden while the production funding flags are off', async () => {
@@ -209,17 +202,15 @@ it('blocks new payment creation while pricing is unavailable', async () => {
 it('reserves the funding action while flags load without enabling payment prematurely', async () => {
   let resolve!: (flags: { payments_enabled: boolean; gemini_financial_review_enabled: boolean }) => void;
   loadFlags.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
-  const signIn = vi.fn();
-  render(<FundingContributionAction report={report} userId={null} onRequireSignIn={signIn} />);
+  render(<FundingContributionAction report={report} userId={null} />);
   expect(screen.getByRole('status', { name: 'Checking funding availability' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Fund' })).toBeNull();
   await act(async () => resolve({ payments_enabled: true, gemini_financial_review_enabled: true }));
   expect(screen.queryByRole('status', { name: 'Checking funding availability' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Fund' }));
   expect(await screen.findByRole('dialog')).toBeTruthy();
-  expect(signIn).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(signIn).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Email for your receipt')).toBeTruthy();
+  expect(createContribution).not.toHaveBeenCalled();
 });
 
 it('returns to the receipt without carrying page addresses or provider secrets', async () => {
@@ -242,23 +233,6 @@ it('returns to the receipt without carrying page addresses or provider secrets',
   window.history.replaceState({}, '', '/');
 });
 
-it('reopens the guest amount after sign-in, without starting payment or reopening after dismissal', async () => {
-  loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
-  const signIn = vi.fn();
-  const view = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={signIn} />);
-  expect(await screen.findByRole('dialog')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(signIn).toHaveBeenCalledTimes(1);
-  expect(screen.queryByRole('dialog')).toBeNull();
-  view.rerender(<FundingContributionAction report={report} userId="member" autoOpen onRequireSignIn={signIn} />);
-  expect(await screen.findByRole('dialog')).toBeTruthy();
-  expect(screen.getByText('Roadside bottles')).toBeTruthy();
-  expect(createContribution).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  view.rerender(<FundingContributionAction report={{ ...report }} userId="member" autoOpen onRequireSignIn={signIn} />);
-  expect(screen.queryByRole('dialog')).toBeNull();
-});
-
 it('tracks the new funding flow through payment submission and observes confirmation separately', async () => {
   stripeMock.ready = true;
   stripeMock.confirmPayment.mockResolvedValue({ paymentIntent: { status: 'succeeded' } });
@@ -276,17 +250,4 @@ it('tracks the new funding flow through payment submission and observes confirma
   expect(telemetry.step).toHaveBeenCalledWith('fund', 'payment_submitted');
   expect(telemetry.observe).toHaveBeenCalledExactlyOnceWith('receipt');
   expect(telemetry.step).not.toHaveBeenCalledWith('fund', 'payment_confirmed');
-});
-
-it('keeps a guest’s donation choice across a sign-in redirect', async () => {
-  loadFlags.mockResolvedValue({ payments_enabled: true, gemini_financial_review_enabled: true });
-  const first = render(<FundingContributionAction report={report} userId={null} autoOpen onRequireSignIn={() => undefined} />);
-  await screen.findByRole('dialog');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Donate anonymously' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  first.unmount();
-  render(<FundingContributionAction report={report} userId="member" autoOpen />);
-  await screen.findByRole('dialog');
-  await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Donate anonymously' }) as HTMLInputElement).checked).toBe(true));
-  expect(sessionStorage.getItem(`litterbugs:fund-draft:${report.id}`)).toBeNull();
 });

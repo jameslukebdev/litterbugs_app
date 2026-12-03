@@ -11,7 +11,7 @@ import type { Report } from '@litterbugs/report-contract';
 import { useEffect, useMemo, useState } from 'react';
 
 import { observeContributionConfirmation } from '@/lib/observe-contribution';
-import { resumeOrCreatePayment } from '@/lib/payment-attempt';
+import { resumeGuestPayment, resumeOrCreatePayment } from '@/lib/payment-attempt';
 import { PaymentDetail } from '@/components/payment-detail';
 import { ModalShell } from '@/components/modal-shell';
 import { BrandBug } from '@/components/brand-bug';
@@ -19,7 +19,6 @@ import { FlowDone } from '@/components/flow-done';
 import { FundingAmountPanel, FundingPayLayout, FundingUnavailablePanel } from '@/components/funding-panel';
 import { refreshContributionSupporters } from '@/components/contribution-supporters';
 import {
-  calculatePlatformFee,
   loadContributionQuote,
   type ContributionQuote,
   formatUsd,
@@ -31,6 +30,7 @@ import { clearFundBeforeCheckout, rememberFundBeforeCheckout } from '@/lib/bug-m
 import supporterStyles from './contribution-supporters.module.css';
 
 function ContributionPaymentForm({
+  guest,
   intent,
   reportId,
   fundedCents,
@@ -38,6 +38,7 @@ function ContributionPaymentForm({
   onComplete,
   onBusyChange,
 }: {
+  guest: boolean;
   intent: ContributionIntent;
   reportId: string;
   fundedCents: number;
@@ -63,7 +64,7 @@ function ContributionPaymentForm({
     const result = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        return_url: `${window.location.origin}${contributionReturnPath(reportId, intent.contributionId)}`,
+        return_url: `${window.location.origin}${contributionReturnPath(reportId, intent.contributionId)}${guest ? '&guest=1' : ''}`,
       },
       redirect: 'if_required',
     });
@@ -74,9 +75,9 @@ function ContributionPaymentForm({
       setBusy(false);
       return;
     }
-    void Promise.resolve(observeContributionConfirmation(intent.contributionId)).then(() => refreshContributionSupporters(reportId));
+    if (!guest) void Promise.resolve(observeContributionConfirmation(intent.contributionId)).then(() => refreshContributionSupporters(reportId));
     await onComplete();
-    } catch { trackParticipationFailure('fund', 'payment_submitted', 'payment_confirmation_unavailable'); setError('We couldn’t confirm this payment. Check Payments before trying again.'); }
+    } catch { trackParticipationFailure('fund', 'payment_submitted', 'payment_confirmation_unavailable'); setError(guest ? 'Check your receipt email before trying again.' : 'We couldn’t confirm this payment. Check Payments before trying again.'); }
     finally { setBusy(false); onBusyChange(false); }
   }
 
@@ -94,7 +95,6 @@ function ContributionPaymentForm({
 type FundingContributionProps = {
   report: Report;
   userId: string | null;
-  onRequireSignIn?: () => void;
   onChanged?: () => void | Promise<void>;
   initialAmountCents?: number;
   startOpen?: boolean;
@@ -102,22 +102,6 @@ type FundingContributionProps = {
   onDismiss?: () => void;
   onRefreshFunding?: () => Promise<void>;
 };
-
-/** A guest's chosen amount and privacy choice, kept across sign-in so they don't choose twice. */
-const draftKey = (reportId: string) => `litterbugs:fund-draft:${reportId}`;
-function saveFundDraft(reportId: string, amount: string, showContributorName: boolean) {
-  try { window.sessionStorage.setItem(draftKey(reportId), JSON.stringify({ amount, showContributorName })); } catch { /* private mode */ }
-}
-function takeFundDraft(reportId: string): { amount: string; showContributorName: boolean } | null {
-  try {
-    const raw = window.sessionStorage.getItem(draftKey(reportId));
-    if (!raw) return null;
-    window.sessionStorage.removeItem(draftKey(reportId));
-    const draft = JSON.parse(raw) as { amount?: unknown; showContributorName?: unknown };
-    return typeof draft.amount === 'string' && typeof draft.showContributorName === 'boolean'
-      ? { amount: draft.amount, showContributorName: draft.showContributorName } : null;
-  } catch { return null; }
-}
 
 function acceptsFunding(report: Report) {
   return !(report as Report & {cleanup_issue_hold?:boolean}).cleanup_issue_hold && report.cleanup_state === 'available'
@@ -128,10 +112,13 @@ function acceptsFunding(report: Report) {
     && !report.expired_at;
 }
 
-export function FundingContributionAction({
+export function FundingContributionAction(props: FundingContributionProps) {
+  return <FundingContributionController key={JSON.stringify([props.report.id, props.userId])} {...props} />;
+}
+
+function FundingContributionController({
   report,
   userId,
-  onRequireSignIn,
   onChanged,
   initialAmountCents,
   startOpen = false,
@@ -142,11 +129,9 @@ export function FundingContributionAction({
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [manuallyOpen, setOpen] = useState(startOpen);
   const [dismissed, setDismissed] = useState(false);
-  // True while the sign-in dialog is up after a guest pressed Continue: the panel steps aside, then returns.
-  const [awaitingSignIn, setAwaitingSignIn] = useState(false);
+  const [receiptEmail, setReceiptEmail] = useState('');
   const eligible = acceptsFunding(report);
-  // While a guest signs in the panel waits hidden, then reopens on its own once they are signed in.
-  const open = awaitingSignIn ? Boolean(userId) : manuallyOpen || (autoOpen && !dismissed && enabled === true && eligible);
+  const open = manuallyOpen || (autoOpen && !dismissed && enabled === true && eligible);
   const [amount, setAmount] = useState(() => initialAmountCents == null ? '25' : (initialAmountCents / 100).toFixed(2));
   const [showContributorName, setShowContributorName] = useState(true);
   const [previousContribution, setPreviousContribution] = useState<string | null>(null);
@@ -159,26 +144,14 @@ export function FundingContributionAction({
   const [quoteRetry, setQuoteRetry] = useState(0);
   const principalAmountCents = useMemo(() => parseContributionAmount(amount), [amount]);
   const currentQuote = quote?.principalAmountCents === principalAmountCents ? quote : null;
-  // Before sign-in the fee comes from the same formula the server uses; the server quote takes over after.
-  const platformFeeCents = userId ? currentQuote?.platformFeeCents ?? null
-    : principalAmountCents == null ? null : calculatePlatformFee(principalAmountCents);
+  const platformFeeCents = currentQuote?.platformFeeCents ?? null;
 
   // A shared Fund link opens the amount panel straight away; the hook only records the entry.
   const markEntryPrompted = useGuestParticipationEntry({ action: 'fund', reportId: report.id, autoOpen, userId,
-    available: enabled === true && eligible && !dismissed, onRequireSignIn: () => undefined });
-
-  // Back from sign-in: restore the amount and privacy choice the guest already picked.
-  useEffect(() => {
-    if (!open || !userId) return;
-    const draft = takeFundDraft(report.id);
-    if (!draft) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one restore of the guest's own choice after a sign-in redirect
-    setAmount(draft.amount);
-    setShowContributorName(draft.showContributorName);
-  }, [open, userId, report.id]);
+    available: enabled === true && eligible && !dismissed });
 
   useEffect(() => {
-    if (!open || !userId || !principalAmountCents || intent) return;
+    if (!open || !principalAmountCents || intent) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void loadContributionQuote(principalAmountCents).then(value => { if (!cancelled) { setQuote(value); setQuoteError(''); } }).catch(error => { if (!cancelled) { setQuote(null); setQuoteError(error.message); trackParticipationFailure('fund', 'amount_review', 'payment_quote_failed'); } });
@@ -216,13 +189,12 @@ export function FundingContributionAction({
 
   if (!startOpen && enabled === null && eligible) return <span className="primary-button compact-button report-action-fund funding-action-pending" role="status" aria-label="Checking funding availability"><BrandBug kind="bee" size={21} className="bug-hop" /><span aria-hidden="true">Fund</span></span>;
   if (!startOpen && (!enabled || !eligible)) {
-    return autoOpen && userId ? <p role="status">This cleanup isn’t accepting contributions right now.</p> : null;
+    return autoOpen ? <p role="status">This cleanup isn’t accepting contributions right now.</p> : null;
   }
 
   function dismiss() {
     trackParticipationExit('fund', intent ? 'payment_form' : previousContribution ? 'payment_submitted' : 'amount_review', 'cancelled');
     setDismissed(true);
-    setAwaitingSignIn(false);
     setOpen(false);
     onDismiss?.();
   }
@@ -239,7 +211,6 @@ export function FundingContributionAction({
   function begin() {
     markEntryPrompted();
     trackParticipation('fund', 'action_tapped');
-    setAwaitingSignIn(false);
     setIntent(null);
     setPreviousContribution(null);
     setShowContributorName(true);
@@ -250,20 +221,19 @@ export function FundingContributionAction({
 
   async function continueToPayment() {
     if (!enabled || !eligible || principalAmountCents == null || busy) return;
-    if (!userId) {
-      // The guest has chosen what to give; signing in is the last step before paying.
-      saveFundDraft(report.id, amount, showContributorName);
-      setAwaitingSignIn(true);
-      onRequireSignIn?.();
+    if (!userId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail.trim())) {
+      setMessage('Enter an email for your receipt.');
       return;
     }
     setBusy(true);
     setMessage('');
     try {
       if (!currentQuote?.supportsContributorVisibility) throw new Error('Payments are temporarily unavailable. No payment has been made. Please try again later.');
-      const result = await resumeOrCreatePayment(userId, report.id, principalAmountCents, currentQuote.pricingVersion, showContributorName);
+      const result = userId
+        ? await resumeOrCreatePayment(userId, report.id, principalAmountCents, currentQuote.pricingVersion, showContributorName)
+        : await resumeGuestPayment(report.id, principalAmountCents, currentQuote.pricingVersion, receiptEmail.trim());
       setAmount((result.amount / 100).toFixed(2));
-      if (result.contributionId) setPreviousContribution(result.contributionId);
+      if ('contributionId' in result && typeof result.contributionId === 'string') setPreviousContribution(result.contributionId);
       else { setIntent(result.intent ?? null); if (result.amount !== principalAmountCents) setMessage('Resuming your previous unpaid contribution with its original amount.'); }
     } catch (error) {
       trackParticipationFailure('fund', 'amount_review', 'payment_start_failed');
@@ -277,10 +247,10 @@ export function FundingContributionAction({
 
   async function complete() {
     setIntent(null);
-    setAwaitingSignIn(false);
     setOpen(false);
+    setDismissed(true);
     setPaid(true);
-    setMessage('Payment submitted. Check Payments for confirmation before paying again.');
+    setMessage(userId ? 'Payment submitted. Check Payments for confirmation before paying again.' : 'Payment submitted. Stripe will email your receipt once confirmed.');
     await onChanged?.();
     onDismiss?.();
   }
@@ -315,13 +285,17 @@ export function FundingContributionAction({
               onAmount={value => { setAmount(value); setMessage(''); }}
               principalCents={principalAmountCents}
               feeCents={platformFeeCents}
-              quoteStatus={userId && principalAmountCents != null && !currentQuote ? quoteError || 'Checking the current service fee…' : null}
+              quoteStatus={principalAmountCents != null && !currentQuote ? quoteError || 'Checking the current service fee…' : null}
               quoteError={quoteError}
               onRetryQuote={() => setQuoteRetry(value => value + 1)}
               message={message}
               busy={busy}
               onContinue={() => void continueToPayment()}
-              supporterChoice={(currentQuote || !userId) && <fieldset className={supporterStyles.choice} disabled={busy}>
+              supporterChoice={!userId ? <fieldset className={supporterStyles.guestReceipt} disabled={busy}>
+                <label htmlFor="guest-fund-email">Email for your receipt</label>
+                <input id="guest-fund-email" type="email" autoComplete="email" maxLength={254} value={receiptEmail} onChange={event => setReceiptEmail(event.target.value)} />
+                <p>Your contribution will be shown as Anonymous.</p>
+              </fieldset> : currentQuote && <fieldset className={supporterStyles.choice} disabled={busy}>
                 <legend>Donation privacy</legend>
                 <label><input type="checkbox" checked={!showContributorName} onChange={event => setShowContributorName(!event.target.checked)} />Donate anonymously</label>
                 <p>{showContributorName ? 'Your name will be shown.' : 'Your name will be hidden.'} You can change this later in Your contributions.</p>
@@ -332,7 +306,7 @@ export function FundingContributionAction({
               clientSecret: intent.paymentIntentClientSecret,
               appearance: { variables: { colorPrimary: '#5146ed', borderRadius: '14px', fontFamily: 'system-ui, sans-serif' } },
             }}>
-              <ContributionPaymentForm intent={intent} reportId={report.id} fundedCents={report.funded_amount_cents} reportTitle={report.title || 'Litter cleanup'} onComplete={complete} onBusyChange={setBusy} />
+              <ContributionPaymentForm guest={!userId} intent={intent} reportId={report.id} fundedCents={report.funded_amount_cents} reportTitle={report.title || 'Litter cleanup'} onComplete={complete} onBusyChange={setBusy} />
             </Elements>
           ) : <p className="form-message error-message">Payment could not be loaded.</p>}
         </ModalShell>

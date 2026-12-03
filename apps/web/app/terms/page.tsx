@@ -23,7 +23,7 @@ export default function TermsPage() {
           title: 'Agreement and who may use Litterbugs',
           content: <>
             <p>These Terms of Use form an agreement between you and Litterbugs. By creating an account or using Litterbugs, you agree to these terms, the Privacy Policy, and the Cleanup, Contribution, Reward, Dispute, and Refund Policy. If you do not agree, do not use the service.</p>
-            <p>You must be at least 13 years old to create an account and, if you are under the age of legal majority where you live, have permission from a parent or legal guardian. You must provide accurate information, keep your account secure, and use Litterbugs lawfully. A permanent Litterbugs account is required to report litter, contribute money, claim a cleanup, dispute a cleanup, or receive a reward. You must be at least 18 years old to claim any cleanup. Funded cleaners must satisfy the country eligibility shown during payout setup and Stripe&apos;s identity, tax-information, and payout requirements.</p>
+            <p>You must be at least 13 years old to create an account and, if you are under the age of legal majority where you live, have permission from a parent or legal guardian. You must provide accurate information, keep your account secure, and use Litterbugs lawfully. You can contribute to a cleanup as a guest using a receipt email. A permanent Litterbugs account is required to report litter, claim a cleanup, dispute a cleanup, or receive a reward. You must be at least 18 years old to claim any cleanup. Funded cleaners must satisfy the country eligibility shown during payout setup and Stripe&apos;s identity, tax-information, and payout requirements.</p>
           </>,
         },
         {

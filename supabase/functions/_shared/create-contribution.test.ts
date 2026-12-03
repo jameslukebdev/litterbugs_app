@@ -4,14 +4,14 @@ const assert = (condition: unknown, message = 'Assertion failed') => { if (!cond
 const userId = '91000000-0000-4000-8000-000000000001';
 const reportId = '92000000-0000-4000-8000-000000000001';
 const requestId = '93000000-0000-4000-8000-000000000001';
-function fixture() {
+function fixture(identity: 'member' | 'guest' | 'anonymous' = 'member') {
   let activeVersion = 2;
   let createCount = 0;
   let attachFailures = 0;
   let row: Record<string, any> | null = null;
   let intent: Record<string, any> | null = null;
   const deps = {
-    authenticatedUser: async () => ({ id: userId, email: 'fixture@example.com', is_anonymous: false }),
+    authenticatedUser: async () => identity === 'guest' ? null : ({ id: userId, email: 'fixture@example.com', is_anonymous: identity === 'anonymous' }),
     requiredEnv: () => 'pk_test_fixture',
     serviceClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { pricing_version: activeVersion }, error: null }) }) }) }), rpc: async (name: string, args: Record<string, any>) => {
       if (name === 'reserve_cleanup_contribution' || name === 'reserve_named_cleanup_contribution') {
@@ -138,4 +138,19 @@ Deno.test('a pricing change between quote and reservation requires a new quote, 
   assert(rejected.status === 409 && f.createCount === 0);
   const refreshed = await (await f.call({ mode: 'quote' })).json();
   assert((await f.call({ pricingVersion: refreshed.pricingVersion })).status === 200);
+});
+
+Deno.test('guest and anonymous app sessions need a receipt email and explicit guest checkout', async () => {
+  for (const identity of ['guest', 'anonymous'] as const) {
+    const f = fixture(identity);
+    assert((await f.call({ mode: 'quote' })).status === 200);
+    assert((await f.call()).status === 401);
+    assert((await f.call({ mode: 'guest', receiptEmail: 'bad' })).status === 400);
+    assert(f.createCount === 0);
+    const body = { mode: 'guest', receiptEmail: 'visitor@example.test', showContributorName: true };
+    assert((await f.call(body)).status === 200);
+    assert(f.intent.receipt_email === body.receiptEmail && f.row.show_contributor_name === false);
+    assert(f.intent.metadata.guest_funding === 'true' && !f.intent.metadata.contributor_id);
+  }
+  assert((await fixture().call({ mode: 'guest', receiptEmail: 'visitor@example.test' })).status === 409);
 });

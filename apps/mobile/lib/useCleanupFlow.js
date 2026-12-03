@@ -57,14 +57,6 @@ export default function useCleanupFlow(screen) {
     if (!reportId || payoutGateBusy) return;
     trackParticipation('fund', 'action_tapped');
 
-    if (!currentUserId) {
-      setPendingReportCoordinate(null);
-      setPendingAction({ kind: 'fund', reportId });
-      setDetailsOpen(false);
-      navigation.getParent()?.navigate('Auth');
-      return;
-    }
-
     reopenReportOnFocus.current = true;
     setDetailsOpen(false);
     navigation.getParent()?.navigate('FundingContribution', { reportId });

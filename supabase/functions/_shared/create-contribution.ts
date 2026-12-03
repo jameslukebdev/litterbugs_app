@@ -13,12 +13,24 @@ import {
 
 type RequestBody = {
   mode?: unknown;
+  receiptEmail?: unknown;
   reportId?: unknown;
   principalAmountCents?: unknown;
   clientRequestId?: unknown;
   pricingVersion?: unknown;
   showContributorName?: unknown;
 };
+
+// Only this digest is stored in the ledger or sent in Stripe metadata. The random
+// request UUID kept by the guest acts as a private recovery credential.
+async function guestLedgerId(secret: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('guest-funding:' + secret));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 
 export async function createContributionResponse(request: Request, dependencies = {
   authenticatedUser, serviceClient, stripeClient, requiredEnv,
@@ -28,11 +40,6 @@ export async function createContributionResponse(request: Request, dependencies 
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
   const admin = serviceClient();
-  const user = await authenticatedUser(request, admin);
-  if (!user || user.is_anonymous) {
-    return jsonResponse({ error: "A Litterbugs account is required" }, 401);
-  }
-
   let body: RequestBody;
   try {
     body = await request.json();
@@ -40,8 +47,26 @@ export async function createContributionResponse(request: Request, dependencies 
     return jsonResponse({ error: "Invalid request" }, 400);
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonResponse({ error: 'Invalid request' }, 400);
   const reportId = body.reportId;
-  const clientRequestId = body.clientRequestId;
+  const guest = body.mode === 'guest';
+  if (body.mode === 'guest-status') {
+    if (!isUuid(reportId) || !isUuid(body.clientRequestId)) return jsonResponse({ error: 'Invalid payment reference' }, 400);
+    const { data, error } = await admin.from('cleanup_contributions')
+      .select('id,status,principal_amount_cents,total_amount_cents,show_contributor_name,pricing_version,stripe_payment_intent_id')
+      .eq('report_id', reportId).eq('guest_funding', true).eq('client_request_id', await guestLedgerId(body.clientRequestId)).maybeSingle();
+    if (error) return jsonResponse({ error: 'Unable to check this contribution' }, 503);
+    if (!data) return jsonResponse({ contribution: null });
+    const { stripe_payment_intent_id, ...contribution } = data;
+    try {
+      const providerState = stripe_payment_intent_id && contribution.status === 'payment_pending'
+        ? (await stripeClient().paymentIntents.retrieve(stripe_payment_intent_id)).status : null;
+      return jsonResponse({ contribution, providerState });
+    } catch {
+      return jsonResponse({ error: 'Unable to check this contribution' }, 503);
+    }
+  }
+  const rawRequestId = body.clientRequestId;
   const principalAmountCents = body.principalAmountCents;
   if (body.mode === 'quote') {
     if (!Number.isInteger(principalAmountCents)
@@ -59,12 +84,20 @@ export async function createContributionResponse(request: Request, dependencies 
     return jsonResponse({ principalAmountCents: principal, platformFeeCents: fee,
       totalAmountCents: principal + fee, pricingVersion: data.pricing_version, currency: 'usd', supportsContributorVisibility: true });
   }
+  const user = await authenticatedUser(request, admin);
+  const memberId = user && !user.is_anonymous ? user.id : null;
+  if (!memberId && !guest) return jsonResponse({ error: 'A Litterbugs account is required for member checkout' }, 401);
+  if (memberId && guest) return jsonResponse({ error: 'Your sign-in changed. Reopen the cleanup fund.' }, 409);
+  const receiptEmail = guest ? (typeof body.receiptEmail === 'string' ? body.receiptEmail.trim() : '') : user?.email;
+  if (guest && (!receiptEmail || receiptEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail))) {
+    return jsonResponse({ error: 'Enter an email for your receipt.' }, 400);
+  }
   if (body.showContributorName !== undefined && typeof body.showContributorName !== 'boolean') {
     return jsonResponse({ error: 'Choose whether to show your name.' }, 400);
   }
   if (
     !isUuid(reportId)
-    || !isUuid(clientRequestId)
+    || !isUuid(rawRequestId)
     || !Number.isInteger(principalAmountCents)
     || Number(principalAmountCents) < MIN_CLEANUP_CONTRIBUTION_CENTS
     || Number(principalAmountCents) > MAX_CLEANUP_CONTRIBUTION_CENTS
@@ -72,17 +105,18 @@ export async function createContributionResponse(request: Request, dependencies 
     return jsonResponse({ error: "Enter an amount from $1 to $1,000" }, 400);
   }
 
+  const clientRequestId = guest ? await guestLedgerId(rawRequestId) : rawRequestId;
   const stripe = stripeClient();
   try {
     const { data: contribution, error: reservationError } = await admin.rpc(
       typeof body.showContributorName === 'boolean' ? "reserve_named_cleanup_contribution" : "reserve_cleanup_contribution", {
         target_report_id: reportId,
-        target_contributor_id: user.id,
+        target_contributor_id: memberId,
         target_client_request_id: clientRequestId,
         principal_cents: Number(principalAmountCents),
         expected_pricing_version: body.pricingVersion === undefined ? 1 : body.pricingVersion,
-        receipt_email: user.email ?? null,
-        ...(typeof body.showContributorName === 'boolean' ? { show_name: body.showContributorName } : {}),
+        receipt_email: receiptEmail ?? null,
+        ...(typeof body.showContributorName === 'boolean' ? { show_name: guest ? false : body.showContributorName } : {}),
       },
     );
     if (reservationError) throw reservationError;
@@ -104,7 +138,7 @@ export async function createContributionResponse(request: Request, dependencies 
         metadata: {
           purpose: "cleanup_fund",
           report_id: reportId,
-          contributor_id: user.id,
+          ...(memberId ? { contributor_id: memberId } : { guest_funding: "true" }),
           client_request_id: clientRequestId,
           principal_amount_cents: String(contribution.principal_amount_cents),
           platform_fee_cents: String(contribution.platform_fee_cents),
@@ -115,7 +149,7 @@ export async function createContributionResponse(request: Request, dependencies 
     if (paymentIntent.amount !== contribution.total_amount_cents
       || paymentIntent.currency !== "usd"
       || paymentIntent.metadata.report_id !== reportId
-      || paymentIntent.metadata.contributor_id !== user.id
+      || (guest ? paymentIntent.metadata.guest_funding !== "true" : paymentIntent.metadata.contributor_id !== memberId)
       || paymentIntent.metadata.client_request_id !== clientRequestId
       || paymentIntent.metadata.principal_amount_cents !== String(contribution.principal_amount_cents)
       || paymentIntent.metadata.platform_fee_cents !== String(contribution.platform_fee_cents)
@@ -133,6 +167,10 @@ export async function createContributionResponse(request: Request, dependencies 
     if (!["requires_payment_method", "requires_confirmation", "requires_action"].includes(paymentIntent.status)) {
       return jsonResponse({ error: "This payment has already been submitted or closed. Check Payments before paying again." }, 409);
     }
+    // A guest may correct a receipt address when resuming an unpaid intent.
+    if (guest && receiptEmail && paymentIntent.receipt_email !== receiptEmail) {
+      await stripe.paymentIntents.update(paymentIntent.id, { receipt_email: receiptEmail });
+    }
     return jsonResponse({
       contributionId: contribution.id,
       paymentIntentClientSecret: paymentIntent.client_secret,
@@ -147,7 +185,7 @@ export async function createContributionResponse(request: Request, dependencies 
   } catch (error) {
     const message = errorMessage(error);
     const pricingChanged = /cleanup_pricing_changed/i.test(message);
-    const expected = /payments_disabled|financial_review_disabled|report_not_open_for_funding|cleanup_report_not_found|cleanup_contribution_idempotency_mismatch/i.test(message);
+    const expected = /payments_disabled|financial_review_disabled|report_not_open_for_funding|report_paused_for_issue|cleanup_report_not_found|cleanup_contribution_idempotency_mismatch/i.test(message);
     console.error("Unable to create cleanup contribution", error);
     return jsonResponse({
       error: pricingChanged

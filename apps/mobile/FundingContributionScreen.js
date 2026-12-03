@@ -63,13 +63,16 @@ import { useIsFocused } from '@react-navigation/native';
 import { colors, fonts } from './lib/theme';
 
 export default function FundingContributionScreen(props) {
-  const { user } = useSession();
-  return <FundingContributionController key={`${user?.id ?? "guest"}:${props.route?.params?.reportId}`} {...props} />;
+  const { user, isPermanentUser } = useSession();
+  return <FundingContributionController key={`${isPermanentUser ? user.id : "guest"}:${props.route?.params?.reportId}`} {...props} />;
 }
 function FundingContributionController({ navigation, route }) {
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const { user } = useSession();
+  const { user, isPermanentUser } = useSession();
+  const guest = !isPermanentUser;
+  const attemptOwner = guest ? 'guest' : user.id;
+  const [receiptEmail, setReceiptEmail] = useState('');
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recoveryError, setRecoveryError] = useState(null);
   const attemptRef = useRef(null);
@@ -126,14 +129,22 @@ function FundingContributionController({ navigation, route }) {
     if (reconciliationRef.current) return reconciliationRef.current;
     const run = async () => {
     setRecoveryError(null);
-    const attempt = await loadPaymentAttempt(user.id, reportId);
+    const attempt = await loadPaymentAttempt(attemptOwner, reportId);
     if (!mounted.current) return 'obsolete';
     attemptRef.current = attempt;
     if (!attempt) return 'none';
+    if (!preserveAmount && guest && attempt.receiptEmail) setReceiptEmail(attempt.receiptEmail);
     if (!preserveAmount) setAmount(String(attempt.principalAmountCents / 100));
     const result = await reconcileContribution({
       attempt,
       findContribution: async (requestId) => {
+        if (guest) {
+          const { data, error } = await withTimeout(supabase.functions.invoke('create-cleanup-contribution', {
+            body: { mode: 'guest-status', reportId, clientRequestId: requestId },
+          }), 12000, 'Payment status is taking longer than expected.');
+          if (error || data?.error) throw error || new Error(data.error);
+          return data.contribution;
+        }
         const { data, error } = await withTimeout(supabase.from('cleanup_contributions')
           .select('id,status,principal_amount_cents,total_amount_cents,show_contributor_name')
           .eq('contributor_id', user.id).eq('client_request_id', requestId).maybeSingle(), 12000, 'Payment status is taking longer than expected.');
@@ -144,8 +155,8 @@ function FundingContributionController({ navigation, route }) {
         await initStripe({ publishableKey: intent.publishableKey, urlScheme: 'litterbugs' });
         return retrievePaymentIntent(intent.paymentIntentClientSecret);
       },
-      saveAttempt: (next) => savePaymentAttempt(user.id, reportId, next, { updating: true }),
-      clearAttempt: () => clearPaymentAttempt(user.id, reportId, attempt.clientRequestId),
+      saveAttempt: (next) => savePaymentAttempt(attemptOwner, reportId, next, { updating: true }),
+      clearAttempt: () => clearPaymentAttempt(attemptOwner, reportId, attempt.clientRequestId),
     });
     if (!mounted.current) return 'obsolete';
     let recovered = result.attempt;
@@ -153,7 +164,7 @@ function FundingContributionController({ navigation, route }) {
       const shown = savedContributorVisibility(recovered, result.contribution);
       recovered = { ...recovered, showContributorName: shown,
         ...(recovered.intent ? { intent: { ...recovered.intent, showContributorName: shown } } : {}) };
-      await savePaymentAttempt(user.id, reportId, recovered, { updating: true });
+      await savePaymentAttempt(attemptOwner, reportId, recovered, { updating: true });
       if (!mounted.current) return 'obsolete';
       setShowContributorName(shown);
     }
@@ -164,7 +175,7 @@ function FundingContributionController({ navigation, route }) {
       hapticSuccess();
       setReceipt({ principalAmountCents: result.contribution.principal_amount_cents, totalAmountCents: result.contribution.total_amount_cents });
     } else if (result.state === 'refund' || result.state === 'failed') {
-      setRecoveryError(result.state === 'refund' ? 'The previous contribution is being returned. See Payment activity for its status.' : 'Your previous payment did not complete. You can try again.');
+      setRecoveryError(result.state === 'refund' ? 'The previous contribution is being returned to the original payment method.' : 'Your previous payment did not complete. You can try again.');
     }
     return result.state;
     };
@@ -176,12 +187,12 @@ function FundingContributionController({ navigation, route }) {
     reconcileAttempt().catch(() => { if (active) setRecoveryError('We couldn’t check your previous payment. Retry before continuing.'); })
       .finally(() => { if (active) setRecoveryReady(true); });
     return () => { active = false; };
-  }, [user?.id, reportId]);
+  }, [attemptOwner, reportId]);
   useEffect(() => {
     if (!confirmationPending) return undefined;
     const timer = setInterval(() => reconcileAttempt().catch(() => {}), 5000);
     return () => clearInterval(timer);
-  }, [confirmationPending, user?.id, reportId]);
+  }, [confirmationPending, attemptOwner, reportId]);
 
   useEffect(() => {
     let active = true;
@@ -230,7 +241,7 @@ function FundingContributionController({ navigation, route }) {
         setFlags(nextFlags);
       })
       .catch((error) => {
-        if (active) setLoadError(userMessage(error, 'We couldn’t update your contribution. View payment history before paying again.'));
+        if (active) setLoadError(userMessage(error, 'We couldn’t update your contribution. Return to this report to check before paying again.'));
       })
       .finally(() => {
         if (active) { setLoading(false); setRefreshing(false); }
@@ -281,6 +292,10 @@ function FundingContributionController({ navigation, route }) {
 
   const pay = async () => {
     if (!principalCents || payLock.current || !recoveryReady || confirmationPending) return;
+    if (guest && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail.trim())) {
+      Alert.alert('Email for your receipt', 'Enter a valid email address to continue.');
+      return;
+    }
     payLock.current = true;
     // Measurement only: how far this attempt got, so a failure names the right step.
     let paymentStep = 'start';
@@ -299,22 +314,24 @@ function FundingContributionController({ navigation, route }) {
           await initStripe({ publishableKey: savedIntent.publishableKey, urlScheme: 'litterbugs' });
           return retrievePaymentIntent(savedIntent.paymentIntentClientSecret);
         },
-        clearAttempt: (requestId) => clearPaymentAttempt(user.id, reportId, requestId),
+        clearAttempt: (requestId) => clearPaymentAttempt(attemptOwner, reportId, requestId),
       });
       if (!mounted.current) return;
       attemptRef.current = attempt;
       if (!attempt) {
-        attempt = { clientRequestId: Crypto.randomUUID(), principalAmountCents: principalCents, showContributorName, createdAt: Date.now(), phase: 'preparing' };
-        await savePaymentAttempt(user.id, reportId, attempt);
+        attempt = { clientRequestId: Crypto.randomUUID(), principalAmountCents: principalCents, showContributorName: guest ? false : showContributorName, ...(guest ? { receiptEmail: receiptEmail.trim() } : {}), createdAt: Date.now(), phase: 'preparing' };
+        await savePaymentAttempt(attemptOwner, reportId, attempt);
         attemptRef.current = attempt;
         setNameChoiceLocked(true);
       }
       if (!attempt.intent && Date.now() - attempt.createdAt > 23 * 60 * 60 * 1000) {
         throw new Error('We haven’t confirmed your previous payment. Open payment history or get help before paying again.');
       }
-      const intent = attempt.intent || await createCleanupContribution({ reportId, principalAmountCents: attempt.principalAmountCents, clientRequestId: attempt.clientRequestId, pricingVersion: currentQuote?.pricingVersion, showContributorName: savedContributorVisibility(attempt) });
-      attempt = { ...attempt, intent, phase: 'ready' };
-      await savePaymentAttempt(user.id, reportId, attempt, { updating: true });
+      const email = guest ? receiptEmail.trim() : undefined;
+      const existingIntent = email === attempt.receiptEmail ? attempt.intent : null;
+      const intent = existingIntent || await createCleanupContribution({ reportId, principalAmountCents: attempt.principalAmountCents, clientRequestId: attempt.clientRequestId, pricingVersion: currentQuote?.pricingVersion, showContributorName: savedContributorVisibility(attempt), receiptEmail: email });
+      attempt = { ...attempt, ...(guest ? { receiptEmail: email } : {}), intent, phase: 'ready' };
+      await savePaymentAttempt(attemptOwner, reportId, attempt, { updating: true });
       attemptRef.current = attempt;
       setShowContributorName(savedContributorVisibility(attempt));
       setNameChoiceLocked(true);
@@ -347,7 +364,7 @@ function FundingContributionController({ navigation, route }) {
       if (initError) throw new Error(initError.message);
       if (!mounted.current) return;
       // Persist before presenting: termination while Stripe is open must remain recoverable.
-      await savePaymentAttempt(user.id, reportId, { ...attempt, phase: 'submitted' }, { updating: true });
+      await savePaymentAttempt(attemptOwner, reportId, { ...attempt, phase: 'submitted' }, { updating: true });
       attemptRef.current = { ...attempt, phase: 'submitted' };
       if (!mounted.current) return;
       // The sheet is on screen; nothing is submitted until it returns without "Canceled".
@@ -361,7 +378,7 @@ function FundingContributionController({ navigation, route }) {
           submission?.finish('failed');
         }
         if (paymentError.code === 'Canceled') {
-          await savePaymentAttempt(user.id, reportId, attempt, { updating: true });
+          await savePaymentAttempt(attemptOwner, reportId, attempt, { updating: true });
           attemptRef.current = attempt;
           return;
         }
@@ -385,7 +402,7 @@ function FundingContributionController({ navigation, route }) {
       submission?.finish('ready');
       hapticSuccess();
       setReceipt(intent);
-      await clearPaymentAttempt(user.id, reportId, attempt.clientRequestId);
+      await clearPaymentAttempt(attemptOwner, reportId, attempt.clientRequestId);
       attemptRef.current = null;
       clearPendingReportFunding(reportId).catch((error) => {
         console.log('Pending report funding cleanup error:', error);
@@ -403,7 +420,7 @@ function FundingContributionController({ navigation, route }) {
       setQuoteRetry(value => value + 1);
       if (attemptRef.current?.phase === 'submitted') setConfirmationPending(true);
       if (!mounted.current) return;
-      Alert.alert('Check contribution status', userMessage(error, 'We couldn’t update your contribution. View payment history before paying again.'));
+      Alert.alert('Check contribution status', userMessage(error, 'We couldn’t update your contribution. Return to this report to check before paying again.'));
     } finally {
       payLock.current = false;
       setPaying(false);
@@ -449,7 +466,9 @@ function FundingContributionController({ navigation, route }) {
         <Image source={require('./assets/bugs/bee.png')} style={{ width: 56, height: 56 }} resizeMode="contain" accessible={false} />
         <Text style={styles.centerTitle}>Thank you!</Text>
         <Text style={styles.centerText}>
-          {formatUsd(receipt.principalAmountCents)} is in the cleanup fund. Someone can now earn cash for cleaning this spot. Your total charge was {formatUsd(receipt.totalAmountCents)}.
+          {guest
+            ? `Your payment of ${formatUsd(receipt.totalAmountCents)} was received, including ${formatUsd(receipt.principalAmountCents)} for the cleanup. Stripe sends your receipt by email.`
+            : `${formatUsd(receipt.principalAmountCents)} is in the cleanup fund. Someone can now earn cash for cleaning this spot. Your total charge was ${formatUsd(receipt.totalAmountCents)}.`}
         </Text>
         <PrimaryButton label="Return to report" onPress={() => navigation.goBack()} style={styles.centerButton} />
       </View>
@@ -461,7 +480,7 @@ function FundingContributionController({ navigation, route }) {
     <Text style={styles.centerTitle}>{confirmationPending ? 'Checking your payment' : 'Payment status'}</Text>
     <Text style={styles.centerText}>{recoveryError || 'Your payment attempt is saved. We’re waiting for confirmation. You can leave this screen and return without starting another charge.'}</Text>
     <PrimaryButton label="Refresh status" style={styles.centerButton} onPress={() => reconcileAttempt().catch(() => setRecoveryError('Status is still unavailable. Check your connection and retry.'))} />
-    <TextLink label="Payment activity" onPress={() => navigation.navigate('ContributionHistory')} style={styles.secondaryButton} />
+    {!guest && <TextLink label="Payment activity" onPress={() => navigation.navigate('ContributionHistory')} style={styles.secondaryButton} />}
     <TextLink label="Return to report" onPress={() => navigation.goBack()} />
   </View>;
 
@@ -546,7 +565,13 @@ function FundingContributionController({ navigation, route }) {
           </View>
         ) : null}
 
-        <AnonymousDonationChoice shown={showContributorName} onChange={setShowContributorName} disabled={paying || confirmationPending} locked={nameChoiceLocked} />
+        {guest ? <View style={styles.card}>
+          <Text style={styles.label}>Email for your receipt</Text>
+          <TextInput value={receiptEmail} onChangeText={setReceiptEmail} accessibilityLabel="Email for your receipt"
+            autoComplete="email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={254}
+            editable={!paying && !confirmationPending} style={[styles.amountRow, styles.emailInput]} />
+          <Text style={styles.helper}>Your contribution will be shown as Anonymous.</Text>
+        </View> : <AnonymousDonationChoice shown={showContributorName} onChange={setShowContributorName} disabled={paying || confirmationPending} locked={nameChoiceLocked} />}
 
         {quoteError ? <View style={styles.card}><ErrorText>{quoteError}</ErrorText><TextLink align="start" label="Retry pricing" onPress={() => setQuoteRetry(value => value + 1)} /></View> : null}
         <View style={styles.termsCard}>
@@ -618,6 +643,7 @@ const styles = StyleSheet.create({
   amountPresetTextSelected: { color: colors.yellow },
   amountRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.white },
   dollar: { paddingLeft: 14, color: colors.yellow, fontSize: 18, fontWeight: '800' },
+  emailInput: { minHeight: 48, paddingHorizontal: 12, color: colors.ink, fontSize: 16 },
   amountInput: { flex: 1, minHeight: 48, paddingHorizontal: 8, color: colors.ink, fontSize: 18, fontWeight: '700' },
   helper: { marginTop: 8, color: colors.muted, fontSize: 13 },
   error: { color: colors.red },

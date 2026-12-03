@@ -494,7 +494,7 @@ export function ReportDetail({
               {cleanupIssuesEnabled&&isOwner&&!closed&&['available','claimed'].includes(report.cleanup_state??'')&&<Link className="secondary-button compact-button" href={`/account/reports/${report.id}/edit`}>Edit report</Link>}
               {!cleanupIssuesEnabled&&onEdit && isOwner && !closed && report.cleanup_state === 'available' && !report.funding_locked_at && <button className="secondary-button compact-button" onClick={onEdit}><Icon name="edit" />Edit</button>}
               {taskBase && isOwner && !closed && report.cleanup_state === 'completion_submitted' ? <Link className="secondary-button" href={`${taskBase}&task=review`}>Review cleanup</Link> : <CleanupReviewAction report={report} userId={userId} isOwner={isOwner} onChanged={onReportChanged} />}
-              <FundingContributionAction report={report} userId={userId} autoOpen={entryIntent === 'fund'} onRequireSignIn={() => onRequireSignIn?.('fund')} onChanged={onReportChanged} />
+              <FundingContributionAction report={report} userId={userId} autoOpen={entryIntent === 'fund'} onChanged={onReportChanged} />
               {!closed && (taskBase&&isActiveCleaner ? <Link className="primary-button" href={`${taskBase}&task=cleanup`}>Continue cleanup</Link> : <CleanupAction showIssueShortcut={!taskBase} report={report} userId={userId} autoOpen={entryIntent === 'clean'} onRequireSignIn={() => onRequireSignIn?.('clean')} onChanged={onReportChanged} />)}
               </>}
             </footer>
