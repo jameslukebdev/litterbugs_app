@@ -1,6 +1,6 @@
 'use client';
 
-import { cleanupSize, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
+import { distanceSearch, distanceRegion, resultRegion, type SearchOrigin, cleanupSize, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
 import { SweepMapPins } from '@/components/sweep-map-pins';
 import { SWEEP_MAX_DRAWN_POINTS, drawnRouteMetres, sweepFormPath, sweepMiles, type MapSweep } from '@/lib/sweeps';
 
@@ -60,7 +60,7 @@ import { uploadSecureBrowserMedia } from '@/lib/secure-media-upload';
 import { saveReportEdit } from '@/lib/save-report-edit';
 import { isDiscoverableReport } from '@/lib/report-visibility';
 import { resolvePlaceId } from '@/lib/place-search';
-import { DEFAULT_DISCOVERY_FILTERS, loadDiscoveryReports, type DiscoveryArea, type DiscoveryFilters } from '@/lib/report-discovery';
+import { DEFAULT_DISCOVERY_FILTERS, matchesDiscovery, loadDiscoveryReports, type DiscoveryArea, type DiscoveryFilters } from '@/lib/report-discovery';
 import { withContributorCredits } from '@/lib/contributor-credit';
 import { loadContributorCredits } from '@/lib/load-contributor-credits';
 import { readDiscoveryMemory, saveDiscoveryMemory, readMapUrl, mapUrl, readDiscoveryView, readBrowserUrl, browserUrl } from '@/lib/discovery-memory';
@@ -280,7 +280,7 @@ export function MapExperience({
     if (!currentResponse || !mapTilesReady || mapError) return;
     const newResponse = measuredDiscovery.current !== currentResponse;
     if (!newResponse && !pendingPlaceSearch.current) return;
-    const filtered = Object.entries(currentResponse.search.filters).some(([key, value]) => value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]);
+    const filtered = Object.entries(currentResponse.search.filters).some(([key, value]) => key !== 'searchOrigin' && value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]);
     if (newResponse) {
       measuredDiscovery.current = currentResponse;
       trackMapDiscovery(currentResponse.error ? 'results_failed' : currentResponse.reports.length ? 'results_loaded' : 'results_empty', {
@@ -399,16 +399,22 @@ export function MapExperience({
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }
 
-  function runReportSearch(query: string, matches: SearchReport[]) {
+  function runReportSearch(query: string, matches: SearchReport[], origin?: SearchOrigin | null) {
     setSelectedReport(null); setClosestPreview(null);
-    const first = matches[0];
-    if (first && !mapRef.current?.getBounds()?.contains({lat:first.latitude, lng:first.longitude})) {
-      clearSearchPlace();
-      mapRef.current?.setZoom(12); mapRef.current?.panTo({lat:first.latitude, lng:first.longitude});
+    const distance = distanceSearch(query);
+    const region = origin && distance ? distanceRegion(origin, distance.miles) : resultRegion(matches);
+    if (query) clearSearchPlace();
+    if (region && !discoveryFilters.radius) {
+      const {latitude, longitude, latitudeDelta, longitudeDelta} = region;
+      const bounds = {north:Math.min(90,latitude+latitudeDelta/2),south:Math.max(-90,latitude-latitudeDelta/2),
+        east:longitudeDelta >= 360 ? 180 : ((longitude+longitudeDelta/2+540)%360)-180,
+        west:longitudeDelta >= 360 ? -180 : ((longitude-longitudeDelta/2+540)%360)-180};
+      setDiscoveryArea({...bounds,latitude,longitude});
+      mapRef.current?.fitBounds(bounds,16);
     }
     const url = new URL(window.location.href);
     url.searchParams.delete('report'); url.searchParams.delete('intent');
-    const next = browserUrl(url, {filters:{...discoveryFilters, query}, sort:readBrowserUrl(url.search)?.sort ?? 'newest', scroll:0});
+    const next = browserUrl(url, {filters:{...discoveryFilters, query, searchOrigin:origin ? origin.latitude+','+origin.longitude : undefined}, sort:readBrowserUrl(url.search)?.sort ?? 'newest', scroll:0});
     window.history.replaceState(window.history.state, '', next);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
@@ -1360,7 +1366,7 @@ export function MapExperience({
       favorites: searchFavorites, hidden: reportPreferences.hidden, signal, excludeReportId })}
     onShow={showClosestReport}
   /> : null;
-  const hasDiscoveryFilters = Object.entries(discoveryFilters).some(([key, value]) => value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]);
+  const hasDiscoveryFilters = Object.entries(discoveryFilters).some(([key, value]) => key !== 'searchOrigin' && value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]);
 
   const viewToggle = (
     <div className="discovery-view-toggle" role="group" aria-label="Browse reports">
@@ -1377,10 +1383,10 @@ export function MapExperience({
           onResumeDraft={() => { void toggleReportMode(); }} />
       )} />
       <div className="discovery-toolbar">
-        <PlaceSearch onReport={id => void openReportById(id, 'map_action')} onQuery={runReportSearch} appliedQuery={discoveryFilters.query} hidden={reportPreferences.hidden} owner={userId} selected={searchPlace} onSelect={selectSearchPlace} onClear={clearSearchPlace} bias={discoveryArea} />
+        <PlaceSearch eligible={report => matchesDiscovery(report,{...discoveryFilters,query:''},discoveryArea,reportPreferences.favorites,reportPreferences.hidden)} onReport={id => void openReportById(id, 'map_action')} onQuery={runReportSearch} appliedQuery={discoveryFilters.query} hidden={reportPreferences.hidden} owner={userId} selected={searchPlace} onSelect={selectSearchPlace} onClear={clearSearchPlace} bias={discoveryArea} />
         <div className="discovery-quick-filters" ref={setFilterToolbar} />
         <div className="discovery-toolbar-actions">
-          <button className="secondary-button discovery-filters" onClick={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}><IoOptionsOutline aria-hidden />Filters<span className="discovery-filter-count" data-empty={Object.entries(discoveryFilters).every(([key, value]) => value === DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]) || undefined}>{Object.entries(discoveryFilters).filter(([key, value]) => value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]).length || ''}</span></button>
+          <button className="secondary-button discovery-filters" onClick={() => { switchDiscoveryView('reports'); setFiltersRequest(value => value + 1); }}><IoOptionsOutline aria-hidden />Filters<span className="discovery-filter-count" data-empty={Object.entries(discoveryFilters).every(([key, value]) => key === 'searchOrigin' || value === DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]) || undefined}>{Object.entries(discoveryFilters).filter(([key, value]) => key !== 'searchOrigin' && value !== DEFAULT_DISCOVERY_FILTERS[key as keyof DiscoveryFilters]).length || ''}</span></button>
           {viewToggle}
         </div>
       </div>

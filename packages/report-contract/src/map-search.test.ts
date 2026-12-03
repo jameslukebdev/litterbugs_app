@@ -5,6 +5,9 @@ import {
   matchesCleanupSearch,
   reportTownPlaces,
   searchRows,
+  resultRegion,
+  searchDropdown,
+  searchRefinements,
 } from './map-search';
 
 const creek = {
@@ -47,4 +50,51 @@ describe('map bar suggestions', () => {
     expect(matchesCleanupSearch(working, parseCleanupSearch('being cleaned'))).toBe(true);
     expect(matchesCleanupSearch(working, parseCleanupSearch('cleaned'))).toBe(false);
   });
+});
+
+it('offers a transposition correction without replacing the typed query or changing an exact prefix', () => {
+  const result = searchDropdown(rows, 'available bottels', [], null, null, true, '', false);
+  expect(result.subtitle).toBe('0 reports');
+  expect(result.rows).toContainEqual({
+    kind: 'alternative',
+    suggestion: { text: 'available bottles', label: 'Did you mean', count: 1 },
+  });
+  expect(
+    searchDropdown(rows, 'bott', [], null, null, true, '', false).rows.some(
+      (row) => row.kind === 'alternative',
+    ),
+  ).toBe(false);
+  expect(searchDropdown([], 'bottels', [], null, null, false, '', false).subtitle).toBe(
+    'Finding reports…',
+  );
+});
+it('only proposes a change that actually recovers eligible reports', () => {
+  const options = searchRefinements(rows, 'available solo up to 30 minutes near Boone');
+  expect(options[0]).toEqual({
+    text: 'available solo up to 1 hour near Boone',
+    label: 'Allow more time',
+    count: 1,
+  });
+  for (const option of options) expect(cleanupSuggestions(rows, option.text)).toHaveLength(option.count);
+});
+it('uses the resolved geographic reference for distance, including when the map moves', () => {
+  const farther = { ...short, latitude: 36.22 };
+  const query = 'available within 2 km of Boone';
+  expect(cleanupSuggestions([farther, creek], query, farther)).toEqual([]);
+  expect(cleanupSuggestions([farther, creek], query, farther, creek)).toEqual([creek]);
+  expect(cleanupSuggestions([farther, creek], 'within 2 miles of me', farther, creek)).toEqual([
+    creek,
+    farther,
+  ]);
+  expect(searchDropdown(rows, query, [], null, null, true, 'Finding the place…', false).subtitle).toBe(
+    'Finding the place…',
+  );
+});
+
+it('frames all selected reports across the international date line', () => {
+  expect(resultRegion([])).toBeNull();
+  const region = resultRegion([{latitude:35, longitude:179}, {latitude:36,longitude:-179}])!;
+  expect(Math.abs(region.longitude)).toBe(180);
+  expect(region.longitudeDelta).toBe(2.5);
+  expect(region.latitudeDelta).toBeGreaterThan(1);
 });

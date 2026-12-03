@@ -289,7 +289,7 @@ export function ReportBrowser({
       if (signature === restoredBrowseUrl.current) return;
       restoredBrowseUrl.current = signature;
       const stored = readBrowserMemory();
-      const sameSearch = stored && stored.sort === fromUrl.sort && (Object.keys(DEFAULT_DISCOVERY_FILTERS) as (keyof DiscoveryFilters)[]).every(key => stored.filters[key] === fromUrl.filters[key]);
+      const sameSearch = stored && stored.filters.searchOrigin === fromUrl.filters.searchOrigin && stored.sort === fromUrl.sort && (Object.keys(DEFAULT_DISCOVERY_FILTERS) as (keyof DiscoveryFilters)[]).every(key => stored.filters[key] === fromUrl.filters[key]);
       const memory = { ...fromUrl, scroll: sameSearch ? stored.scroll : 0, displayLimit: sameSearch ? stored.displayLimit : 50 };
       setApplied(memory.filters); setDraftFilters(memory.filters); setSort(memory.sort);
       restoringScrollRef.current = memory.scroll;
@@ -326,6 +326,7 @@ export function ReportBrowser({
     funding: applied.funding === 'funded' ? 'Has a fund' : 'Volunteer',
     severity: `Size: ${cleanupSize(applied.severity).name}`,
     radius: `Within ${applied.radius} mi of map center`,
+    searchOrigin: '',
     query: `Search: ${applied.query}`,
     scope: applied.scope === 'favorites' ? 'Favorites' : 'Hidden reports',
   };

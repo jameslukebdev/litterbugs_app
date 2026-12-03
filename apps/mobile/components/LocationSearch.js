@@ -1,4 +1,5 @@
-import { cleanupSuggestions, searchRows, reportTownPlaces, parseCleanupSearch, searchReportSubtitle } from '@litterbugs/report-contract';
+import { cleanupSuggestions, communitySearchOrigin, resultRegion, distanceRegion, searchDropdown, reportCount, reportTownPlaces, parseCleanupSearch, searchReportSubtitle } from '@litterbugs/report-contract';
+import { useDistanceOrigin } from '@litterbugs/report-contract/use-distance-origin';
 import { useSearchReports } from '@litterbugs/report-contract/use-search-reports';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
@@ -11,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchPlaces, resolvePlace } from '../lib/placeSearch';
-import { matchesGeography } from '../lib/searchGeography';
+import { matchesReportFilters } from '../lib/reportFilters';
 import { useReports } from '../lib/reports';
 import { locationSearchSession, trackMapDiscovery } from '../lib/analytics';
 import { colors } from '../lib/theme';
@@ -20,21 +21,32 @@ const searchClient = () => supabase;
 
 export default function LocationSearch({ map }) {
   const { fontScale } = useWindowDimensions();
-  const { searchPlace, selectSearchPlace, clearSearchPlace, mapRegion, commitMapRegion, filters, applyFilters, hiddenIds } = useReports();
+  const { searchPlace, selectSearchPlace, clearSearchPlace, mapRegion, commitMapRegion, filters, applyFilters, hiddenIds, favoriteIds } = useReports();
   const navigation = useNavigation();
   const { blockedIds } = useProfile();
   const { user } = useSession();
   const [open, setOpen] = useState(false), [text, setText] = useState('');
   const [results, setResults] = useState([]), [busy, setBusy] = useState(false), [error, setError] = useState(null);
-  const { reports, failed, ready } = useSearchReports(open && text.trim().length >= 2, searchClient, user?.id);
-  const visible = reports.filter(r => !hiddenIds.includes(r.id) && !blockedIds.includes(r.user_id));
-  const matches = cleanupSuggestions(visible, text, mapRegion);
+  const { reports, loaded, failed, ready } = useSearchReports(open && text.trim().length >= 2, searchClient, user?.id);
+  const eligible = r => !hiddenIds.includes(r.id) && !blockedIds.includes(r.user_id) &&
+    matchesReportFilters(r,{...filters,query:''},mapRegion,favoriteIds,hiddenIds);
+  const visible = reports.filter(eligible);
+  const geo = useDistanceOrigin(open ? text : '', mapRegion, async place => {
+    const community = await communitySearchOrigin(supabase, place);
+    if (community) return community;
+    const [point] = await Location.geocodeAsync(place);
+    return point ? {...point,label:place} : null;
+  }, async () => {
+    if (!(await Location.requestForegroundPermissionsAsync()).granted) throw new Error('Permission denied');
+    return (await Location.getCurrentPositionAsync({accuracy: Location.Accuracy.Balanced})).coords;
+  });
   const localPlaces = reportTownPlaces(visible, text).filter(local => !results.some(place => place.label === local.label));
   const places = [...localPlaces, ...results].sort((a,b) => {
     const distance = p => Number.isFinite(p.latitude) ? Math.abs(p.latitude-mapRegion.latitude)+Math.abs(p.longitude-mapRegion.longitude) : Infinity;
     return distance(a)-distance(b);
   });
-  const rows = text.trim().length >= 2 ? searchRows(text, matches, places) : [];
+  const dropdown = searchDropdown(visible,text,places,mapRegion,geo.origin,loaded,geo.status,failed);
+  const rows = text.trim().length >= 2 ? dropdown.rows : [];
   const sequence = useRef(0), selecting = useRef(false);
   // One measured search per opening of this screen (lib/analytics.js); never the text typed.
   const session = useRef(null);
@@ -45,7 +57,7 @@ export default function LocationSearch({ map }) {
     setResults([]); setError(null); setBusy(false); selecting.current = false;
     if (!open || text.trim().length < 2) return;
     const intent = parseCleanupSearch(text);
-    if (intent.people !== undefined || intent.minutes !== undefined) return;
+    if (intent.distance || intent.people !== undefined || intent.minutes !== undefined) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setBusy(true);
@@ -85,19 +97,26 @@ export default function LocationSearch({ map }) {
     } catch { if (seq === sequence.current) { setError('Address search is unavailable. Please try again.'); session.current?.failed(); } }
     finally { if (seq === sequence.current) { selecting.current = false; setBusy(false); } }
   };
-  const submitSearch = async () => {
+  const submitSearch = async (value = text) => {
+    if (geo.distance && !geo.origin) {
+      if (geo.distance.kind === 'device') await geo.requestLocation();
+      return;
+    }
+    if (failed) return;
     if (text.trim().length < 2) return;
     const seq = sequence.current;
     const catalog = await ready();
-    if (sequence.current !== seq) return;
-    const [first] = cleanupSuggestions(catalog.filter(r => !hiddenIds.includes(r.id) && !blockedIds.includes(r.user_id)), text, mapRegion);
-    if (first && !matchesGeography(first, mapRegion, searchPlace)) {
-      clearSearchPlace();
-      commitMapRegion({ latitude:first.latitude, longitude:first.longitude, latitudeDelta:0.095, longitudeDelta:0.095 });
-    }
-    applyFilters({ ...filters, query: text.trim() }); close();
+    if (!catalog || sequence.current !== seq) return;
+    const matches = cleanupSuggestions(catalog.filter(eligible), value, mapRegion, geo.origin);
+    const region = geo.distance && geo.origin
+      ? distanceRegion(geo.origin, parseCleanupSearch(value).distance.miles)
+      : resultRegion(matches);
+    clearSearchPlace();
+    if (region && !filters.radius) commitMapRegion(region);
+    applyFilters({ ...filters, query: value.trim(), searchOrigin:geo.origin }); close();
   };
   function selectRow(row) {
+    if (row.kind === 'alternative') return submitSearch(row.suggestion.text);
     if (row.kind === 'query') return submitSearch();
     if (row.kind === 'report') { close(); navigation.navigate('Map', { reportId: row.report.id }); return; }
     if (row.place.region) { session.current?.selected(row.place.id.startsWith('address:') ? 'address' : 'city',results.length); selectSearchPlace(row.place); close(); }
@@ -108,22 +127,23 @@ export default function LocationSearch({ map }) {
       <Ionicons name="search" size={18} color={colors.muted} />
       <Text numberOfLines={1} style={[styles.triggerText, !searchPlace && { color: colors.muted }]}>{filters.query || searchPlace?.label || (fontScale > 1.5 ? 'Search' : 'Search reports or places')}</Text>
     </TouchableOpacity>
-    {(filters.query || searchPlace) ? <TouchableOpacity style={styles.clear} onPress={() => { trackMapDiscovery('search_cleared'); if (filters.query) applyFilters({...filters, query:''}); else clearSearchPlace(); }} accessibilityRole="button" accessibilityLabel={filters.query ? "Clear report search" : "Clear location boundary"}><Ionicons name="close-circle" size={21} color={colors.muted} /></TouchableOpacity> : null}
+    {(filters.query || searchPlace) ? <TouchableOpacity style={styles.clear} onPress={() => { trackMapDiscovery('search_cleared'); if (filters.query) applyFilters({...filters, query:'',searchOrigin:null}); else clearSearchPlace(); }} accessibilityRole="button" accessibilityLabel={filters.query ? "Clear report search" : "Clear location boundary"}><Ionicons name="close-circle" size={21} color={colors.muted} /></TouchableOpacity> : null}
     <Modal visible={open} animationType="slide" onRequestClose={close}>
       <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom }]}>
         <View style={styles.row}>
-          <View style={styles.field}><Ionicons name="search" size={20} color={colors.muted} /><TextInput autoFocus value={text} onChangeText={setText} placeholder="Search reports or places" accessibilityLabel="Search reports or places" style={styles.input} clearButtonMode="while-editing" returnKeyType="search" onSubmitEditing={submitSearch} /></View>
+          <View style={styles.field}><Ionicons name="search" size={20} color={colors.muted} /><TextInput autoFocus value={text} onChangeText={setText} placeholder="Search reports or places" accessibilityLabel="Search reports or places" style={styles.input} clearButtonMode="while-editing" returnKeyType="search" onSubmitEditing={() => submitSearch()} /></View>
           <TouchableOpacity onPress={close} style={styles.clear} accessibilityRole="button"><Text style={styles.green}>Cancel</Text></TouchableOpacity>
         </View>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
         <ScrollView keyboardShouldPersistTaps="handled">
-          {rows.map(row => <TouchableOpacity key={row.kind === 'query' ? 'query' : row.kind === 'report' ? 'report-'+row.report.id : 'place-'+row.place.id}
+          {rows.map(row => <TouchableOpacity key={row.kind === 'alternative' ? row.suggestion.text : row.kind === 'query' ? 'query' : row.kind === 'report' ? 'report-'+row.report.id : 'place-'+row.place.id}
             accessibilityRole="button" style={styles.result} onPress={() => selectRow(row)}>
             {row.kind === 'report' ? <BrandBug kind={row.report.cleanup_state==='completed'?'flower':row.report.cleanup_state==='available'?'ladybug':'cocoon'} size={21} /> :
-              <Ionicons name={row.kind==='query'?'search':'location-outline'} size={21} color={colors.primary} />}
-            <View style={{ flex: 1 }}><Text style={styles.name}>{row.kind === 'place' ? row.place.label : row.kind === 'report' ? row.report.title || 'Litter report' : `Find cleanups matching “${text.trim()}”`}</Text>
-              <Text style={styles.subtitle}>{row.kind === 'report' ? searchReportSubtitle(row.report) : row.kind==='place' ? row.place.subtitle : 'Show matching reports on the map'}</Text></View>
+              <Ionicons name={row.kind!=='place'?'search':'location-outline'} size={21} color={colors.primary} />}
+            <View style={{ flex: 1 }}><Text style={styles.name}>{row.kind === 'alternative' ? row.suggestion.label + ' “' + row.suggestion.text + '”' : row.kind === 'place' ? row.place.label : row.kind === 'report' ? row.report.title || 'Litter report' : `Find cleanups matching “${text.trim()}”`}</Text>
+              <Text style={styles.subtitle}>{row.kind === 'alternative' ? reportCount(row.suggestion.count) : row.kind === 'report' ? searchReportSubtitle(row.report,geo.origin) : row.kind==='place' ? row.place.subtitle : dropdown.subtitle}</Text></View>
           </TouchableOpacity>)}
+          {dropdown.hint && !!rows.length ? <Text style={styles.subtitle}>{dropdown.hint}</Text> : null}
           {busy && <ActivityIndicator style={{ margin: 12 }} color={colors.primary} accessibilityLabel="Finding places" />}
           {failed && <Text style={styles.error}>Report suggestions could not load.</Text>}
           {text.trim().length >= 2 && !busy && !parseCleanupSearch(text).detail && rows.length < 5 && !results.some(p => p.region) ? <TouchableOpacity style={styles.result} accessibilityRole="button" onPress={findAddress}><Ionicons name="search" size={22} color={colors.primary} /><Text style={styles.green}>Search this address</Text></TouchableOpacity> : null}

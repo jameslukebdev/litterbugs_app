@@ -20,6 +20,7 @@ type Fields = {
   searchTown?: string;
   searchArea?: string;
 };
+export type SearchOrigin = { latitude: number; longitude: number; label: string };
 type Point = { latitude: number; longitude: number };
 const normalize = (s: string) =>
   s
@@ -47,8 +48,35 @@ const ignore = new Set([
   'report',
   'reports',
 ]);
+// A geographic phrase is removed before matching report words. A missing origin
+// is an unresolved search, never a reason to return reports outside the radius.
+const distancePhrase =
+  /\b(?:within|less than|under) (\d+(?:\.\d+)?)\s*(miles?|mi|kilometers?|kilometres?|km)\b(?: (?:of|from|around|near) (.+))?$/i;
+export function distanceSearch(input: string) {
+  const match = input.trim().match(distancePhrase);
+  if (!match) return null;
+  const place = (match[3] || 'map center').trim();
+  const miles = Number(match[1]) * (/^k/i.test(match[2]) ? 1 / 1.609344 : 1);
+  const kind = /^(me|my location|here)$/i.test(place)
+    ? 'device'
+    : /^(the )?map( cent(er|re))?$/i.test(place)
+      ? 'map'
+      : 'place';
+  return { miles, place, kind, phrase: match[0] };
+}
+export function distanceRegion(point: Point, miles: number) {
+  return {
+    ...point,
+    latitudeDelta: Math.min(170, Math.max(0.01, (miles / 69) * 2.25)),
+    longitudeDelta: Math.min(
+      360,
+      Math.max(0.01, (miles / (69 * Math.max(0.01, Math.cos((point.latitude * Math.PI) / 180)))) * 2.25),
+    ),
+  };
+}
 export function parseCleanupSearch(input: string) {
-  let text = normalize(input)
+  const distance = distanceSearch(input);
+  let text = normalize(distance ? input.trim().slice(0, -distance.phrase.length) : input)
     .replace(/\bhalf an hour\b/g, '30 minutes')
     .replace(/\bbeing cleaned\b/g, 'in progress');
   text = text.replace(
@@ -85,18 +113,33 @@ export function parseCleanupSearch(input: string) {
   );
   const crew = /\bcrew\b/i.test(input);
   const words = text.split(/\s+/).filter((w) => w && !ignore.has(w));
-  const detail = people !== undefined || minutes !== undefined || words.some((w) => detailWords.has(w));
-  return { words, people, minutes, strict, crew, detail };
+  const detail =
+    Boolean(distance) ||
+    people !== undefined ||
+    minutes !== undefined ||
+    words.some((w) => detailWords.has(w));
+  return { words, people, minutes, strict, crew, detail, distance };
 }
 const detailWords = new Set(
   normalize(
-    [
-      ...LITTER_OPTIONS,
-      'truck trailer wheelbarrow cart grabber funded volunteer available cleaned',
-    ].join(' '),
+    [...LITTER_OPTIONS, 'truck trailer wheelbarrow cart grabber funded volunteer available cleaned'].join(
+      ' ',
+    ),
   ).split(' '),
 );
-export function matchesCleanupSearch(report: Fields, query: ReturnType<typeof parseCleanupSearch>) {
+export function matchesCleanupSearch(
+  report: Fields & Partial<Point>,
+  query: ReturnType<typeof parseCleanupSearch>,
+  origin?: Point | null,
+) {
+  if (
+    query.distance &&
+    (!origin ||
+      !Number.isFinite(report.latitude) ||
+      !Number.isFinite(report.longitude) ||
+      getDistanceMiles(report as Point, origin) > query.distance.miles)
+  )
+    return false;
   const estimate = cleanupEstimate(report.cleanup_plan);
   const people = report.cleanup_plan
     ? estimate.people
@@ -208,7 +251,12 @@ export async function loadSearchReports(client: Client, signal: AbortSignal): Pr
     if ((data?.length ?? 0) < 250) return rows;
   }
 }
-export function cleanupSuggestions(reports: SearchReport[], input: string, center?: Point | null) {
+export function cleanupSuggestions(
+  reports: SearchReport[],
+  input: string,
+  center?: Point | null,
+  origin?: Point | null,
+) {
   const query = parseCleanupSearch(input),
     phrase = normalize(input);
   const score = (r: SearchReport) => {
@@ -222,10 +270,12 @@ export function cleanupSuggestions(reports: SearchReport[], input: string, cente
           : 0;
   };
   return reports
-    .filter((r) => matchesCleanupSearch(r, query))
+    .filter((r) => matchesCleanupSearch(r, query, origin))
     .sort(
       (a, b) =>
-        score(b) - score(a) || (center ? getDistanceMiles(a, center) - getDistanceMiles(b, center) : 0),
+        (query.distance && origin ? getDistanceMiles(a, origin) - getDistanceMiles(b, origin) : 0) ||
+        score(b) - score(a) ||
+        (center ? getDistanceMiles(a, center) - getDistanceMiles(b, center) : 0),
     );
 }
 export function searchRows<P extends { id: string; label: string }>(
@@ -248,9 +298,13 @@ export function searchRows<P extends { id: string; label: string }>(
   if (!items.length && locations.length) return [...locations.slice(0, 4), query];
   return [...items, query, ...locations].slice(0, 5);
 }
-export function searchReportSubtitle(report: SearchReport) {
+export function searchReportSubtitle(report: SearchReport, origin?: Point | null) {
   return [
     'Report',
+    origin
+      ? (getDistanceMiles(report, origin) < 0.1 ? '<0.1' : getDistanceMiles(report, origin).toFixed(1)) +
+        ' mi'
+      : '',
     report.searchTown,
     report.cleanup_plan ? cleanupEstimate(report.cleanup_plan).label : '',
   ]
@@ -297,4 +351,196 @@ export function reportTownPlaces(reports: SearchReport[], text: string) {
       },
     };
   });
+}
+
+type Refinement = { text: string; label: string; count: number };
+
+// One insertion, deletion, substitution, or adjacent transposition. Keep short
+// words, numbers and existing prefixes intact ("can" must still match "cans").
+function closeSpelling(a: string, b: string) {
+  if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length < b.length) return a.slice(i) === b.slice(i + 1);
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+
+export function searchRefinements(
+  reports: SearchReport[],
+  input: string,
+  origin?: Point | null,
+): Refinement[] {
+  const query = parseCleanupSearch(input);
+  if (!reports.length || (query.distance && !origin)) return [];
+  const suggestions: Refinement[] = [];
+  function offer(text: string, label: string) {
+    text = text.trim().replace(/\s+/g, ' ');
+    if (!text || text === input || suggestions.some((s) => s.text === text)) return;
+    const count = cleanupSuggestions(reports, text, origin, origin).length;
+    if (count) suggestions.push({ text, label, count });
+  }
+  const terms = new Set([
+    ...detailWords,
+    'solo',
+    'pair',
+    'crew',
+    'minutes',
+    'hours',
+    ...reports.flatMap((r) =>
+      normalize(
+        [
+          r.title,
+          r.searchTown,
+          r.searchArea,
+          r.notes_other,
+          ...(r.notes_presets ?? []),
+          ...(r.litter_types ?? []),
+        ]
+          .filter(Boolean)
+          .join(' '),
+      ).split(' '),
+    ),
+  ]);
+  const termsArray = [...terms];
+  const body = query.distance ? input.trim().slice(0, -query.distance.phrase.length) : input;
+  for (const word of new Set(query.words)) {
+    if (word.length < 4 || termsArray.some((t) => t.startsWith(word))) continue;
+    for (const term of termsArray.filter((t) => closeSpelling(word, t))) {
+      const corrected = body.replace(new RegExp('\\b' + word.replace(/\./g, '\\.') + '\\b', 'i'), term);
+      offer(corrected + (query.distance?.phrase || ''), 'Did you mean');
+    }
+  }
+  if (suggestions.length) return suggestions.sort((a, b) => b.count - a.count).slice(0, 2);
+  if (query.minutes !== undefined) {
+    for (const cap of [30, 60, 90, 120, 240, 480]) {
+      if (cap <= query.minutes) continue;
+      const unit = cap % 60 ? cap + ' minutes' : cap / 60 + (cap === 60 ? ' hour' : ' hours');
+      const time =
+        /(?:\b(?:under|less than|up to|within|at most) )?\b(?:half an hour|(?:\d+(?:\.\d+)?|an?|one|two|four|eight)\s*(?:hours?|hrs?|h|minutes?|mins?)\b(?:\s*(?:and )?\d+\s*(?:minutes?|mins?|m)\b)?)/i;
+      offer(input.replace(time, 'up to ' + unit), 'Allow more time');
+      if (suggestions.length) break;
+    }
+  }
+  if (query.distance && query.distance.miles > 0) {
+    const wider = query.distance.phrase.replace(/\d+(?:\.\d+)?/, (n) => String(Number(n) * 2));
+    offer(input.trim().slice(0, -query.distance.phrase.length) + wider, 'Search farther');
+  }
+  // Keep constraints explicit. Each alternative drops only one search word.
+  if (
+    query.words.length > 1 ||
+    query.people !== undefined ||
+    query.minutes !== undefined ||
+    query.distance
+  ) {
+    for (const word of query.words) {
+      if (suggestions.length >= 2) break;
+      const shortened = body
+        .replace(new RegExp('\\b' + word.replace(/\./g, '\\.') + '\\b', 'i'), '')
+        .trim()
+        .replace(/\b(?:near|in|with|of)\s*$/i, '')
+        .trim();
+      if (shortened || query.distance)
+        offer([shortened, query.distance?.phrase].filter(Boolean).join(' '), 'Try');
+    }
+  }
+  if (!suggestions.length && !query.distance) offer('available', 'Browse instead');
+  return suggestions.slice(0, 2);
+}
+
+export function reportCount(count: number) {
+  return count + (count === 1 ? ' report' : ' reports');
+}
+
+export async function communitySearchOrigin(client: Client, place: string): Promise<SearchOrigin | null> {
+  const { data, error } = await client.rpc('community_directory' as never, {} as never);
+  if (error) return null;
+  type Community = Point & { name: string; region_code: string | null; country_name: string };
+  const candidates = ((data ?? []) as Community[]).filter((row) => {
+    const label = [row.name, row.region_code?.replace(/^US-/, '') || row.country_name].join(', ');
+    return (
+      [row.name, label].some((name) => normalize(name) === normalize(place)) &&
+      Number.isFinite(row.latitude) &&
+      Number.isFinite(row.longitude)
+    );
+  });
+  if (candidates.length !== 1) return null;
+  const row = candidates[0];
+  return {
+    latitude: row.latitude,
+    longitude: row.longitude,
+    label: [row.name, row.region_code?.replace(/^US-/, '') || row.country_name].join(', '),
+  };
+}
+
+export function searchDropdown<P extends { id: string; label: string }>(
+  reports: SearchReport[],
+  text: string,
+  places: P[],
+  center: Point | null | undefined,
+  origin: SearchOrigin | null,
+  loaded: boolean,
+  originStatus: string,
+  failed: boolean,
+) {
+  const distance = distanceSearch(text);
+  const resolved = !distance || !!origin;
+  const matches = cleanupSuggestions(reports, text, center, origin);
+  const complete = loaded && resolved && !failed;
+  const subtitle = !resolved
+    ? originStatus
+    : failed
+      ? 'Reports unavailable'
+      : !loaded
+        ? 'Finding reports…'
+        : reportCount(matches.length) + (origin ? ' · From ' + origin.label : '');
+  const rows = searchRows(text, matches, distance ? [] : places);
+  const alternatives = complete && !matches.length ? searchRefinements(reports, text, origin) : [];
+  // Keep exact places first and the count visible, even when four towns match.
+  const options = rows.flatMap((row): (typeof row | { kind: 'alternative'; suggestion: Refinement })[] =>
+    row.kind === 'query'
+      ? [row, ...alternatives.map((suggestion) => ({ kind: 'alternative' as const, suggestion }))]
+      : [row],
+  );
+  // A recovery option must remain reachable in a crowded list of place matches.
+  if (alternatives.length && rows[0]?.kind !== 'query' && rows[0]?.kind !== 'report') {
+    const queryIndex = options.findIndex((row) => row.kind === 'query');
+    if (queryIndex > 1) options.splice(1, 0, ...options.splice(queryIndex, 1 + alternatives.length));
+  }
+  return {
+    matches,
+    subtitle,
+    rows: options.slice(0, 5),
+    hint:
+      complete && !matches.length && !alternatives.length
+        ? 'Try a shorter report title, a litter type, or a nearby town.'
+        : '',
+  };
+}
+
+// Fit the selected hits, including a cluster that straddles the date line.
+export function resultRegion(points: Point[]) {
+  if (!points.length) return null;
+  const longitudes = points.map((p) => (p.longitude + 360) % 360).sort((a, b) => a - b);
+  let gap = -1,
+    start = 0;
+  for (let i = 0; i < longitudes.length; i++) {
+    const next = longitudes[(i + 1) % longitudes.length] + (i === longitudes.length - 1 ? 360 : 0);
+    if (next - longitudes[i] > gap) {
+      gap = next - longitudes[i];
+      start = next % 360;
+    }
+  }
+  const latitudes = points.map((p) => p.latitude);
+  const north = Math.max(...latitudes),
+    south = Math.min(...latitudes);
+  return {
+    latitude: (north + south) / 2,
+    longitude: ((start + (360 - gap) / 2 + 540) % 360) - 180,
+    latitudeDelta: Math.min(180, Math.max(0.032, (north - south) * 1.25)),
+    longitudeDelta: Math.min(360, Math.max(0.032, (360 - gap) * 1.25)),
+  };
 }

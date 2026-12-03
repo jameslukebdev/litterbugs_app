@@ -44,7 +44,7 @@ export function matchesReportFilters(report, filters, origin, favoriteIds = [], 
     String(report.severity).toLowerCase() !== filters.severity
   )
     return false;
-  if (filters.query.trim() && !matchesCleanupSearch(report, parseCleanupSearch(filters.query))) return false;
+  if (filters.query.trim() && !matchesCleanupSearch(report, parseCleanupSearch(filters.query),filters.searchOrigin)) return false;
   const distance = distanceMiles(origin, report);
   return !filters.radius || (distance !== null && distance <= filters.radius);
 }

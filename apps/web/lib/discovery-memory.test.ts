@@ -41,3 +41,18 @@ it('keeps query page identity stable while moving and accepts legacy shared view
   expect(readMapUrl(moved.search, moved.hash)).toEqual({latitude:3,longitude:4,zoom:15});
   expect(new URL(mapUrl(moved, {latitude:5,longitude:6,zoom:16}), legacy).search).toBe(legacy.search);
 });
+
+it('keeps the radius reference fixed across navigation and clears it for a different search', () => {
+  const base = new URL('https://litterbugs.app/map?browse=1');
+  const value = readBrowserUrl(base.search)!;
+  value.filters.query = 'within 2 miles of Boone';
+  value.filters.searchOrigin = '36.2168,-81.6746';
+  const url = new URL(browserUrl(base,value),base);
+  expect(readBrowserUrl(url.search)?.filters).toEqual(value.filters);
+  value.filters.query = 'within 2 km of me';
+  const privateUrl = new URL(browserUrl(url,value),base);
+  expect(privateUrl.search).not.toContain('36.2168');
+  expect(readBrowserUrl(privateUrl.search)?.filters).toEqual(value.filters);
+  value.filters.query = 'cans';
+  expect(new URL(browserUrl(privateUrl,value),base).searchParams.has('from')).toBe(false);
+});

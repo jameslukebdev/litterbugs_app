@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/client', () => ({createClient: () => ({auth:{onAuthState
 vi.mock('@litterbugs/report-contract/use-search-reports', () => {
   const reports = [{id:'sample-report', title:'Creek behind Circle K', latitude:36.2, longitude:-81.6,
     searchTown:'Boone, NC', cleanup_plan:{hours:'1.5', haul:true}}];
-  return {useSearchReports: () => ({failed:false, reports, ready:async () => reports})};
+  return {useSearchReports: () => ({loaded:true,failed:false, reports, ready:async () => reports})};
 });
 vi.mock('@/lib/env', () => ({ getGoogleMapsKey: () => '' }));
 vi.mock('@/lib/location-suggestions', () => ({ createLocationSearch: () => ({ search: places.search, reset: () => {} }) }));

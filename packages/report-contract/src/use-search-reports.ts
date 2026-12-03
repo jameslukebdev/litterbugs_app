@@ -10,23 +10,31 @@ export function useSearchReports(
   owner?: string | null,
 ) {
   const [reports, setReports] = useState<SearchReport[]>([]);
-  const pending = useRef<Promise<SearchReport[]> | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const pending = useRef<Promise<SearchReport[] | null> | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setReports([]);
     setFailed(false);
+    setLoaded(false);
     if (!active) return;
     const controller = new AbortController();
     pending.current = loadSearchReports(client(), controller.signal)
       .then((rows) => {
-        if (!controller.signal.aborted) setReports(rows);
+        if (!controller.signal.aborted) {
+          setReports(rows);
+          setLoaded(true);
+        }
         return rows;
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
-        return [];
+        return null;
       });
-    return () => { controller.abort(); pending.current = null; };
+    return () => {
+      controller.abort();
+      pending.current = null;
+    };
   }, [active, client, owner]);
-  return { reports, failed, ready: () => pending.current ?? Promise.resolve(reports) };
+  return { reports, loaded, failed, ready: () => pending.current ?? Promise.resolve(reports) };
 }

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./use-distance-origin": "./src/use-distance-origin.ts",
     "./use-search-reports": "./src/use-search-reports.ts"
   },
   "scripts": {

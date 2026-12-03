@@ -1,5 +1,7 @@
 'use client';
 
+import { distanceRegion, resultRegion, distanceSearch } from '@litterbugs/report-contract';
+import { setOriginParam } from '@/lib/discovery-memory';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { IoCloseOutline, IoSearchOutline } from 'react-icons/io5';
@@ -57,10 +59,15 @@ export function HeaderAreaSearch({ open, onOpenChange, label }: { label?: string
     {open && <div id={id} className={styles.panel} role="region" aria-label="Map search">
       <PlaceSearch selected={null} hidden={preferences?.hidden} owner={preferences?.owner}
         onReport={id => { onOpenChange(false); router.push('/map?report='+encodeURIComponent(id)); }}
-        onQuery={(query, matches) => {
+        onQuery={(query, matches, origin) => {
           const params = new URLSearchParams({view:'map', browse:'1', q:query});
-          const first = matches[0];
-          if (first) { params.set('lat', String(first.latitude)); params.set('lng', String(first.longitude)); params.set('zoom', '12'); }
+          const distance = distanceSearch(query);
+          const region = origin && distance ? distanceRegion(origin,distance.miles) : resultRegion(matches);
+          if (origin) setOriginParam(params,query,origin.latitude+','+origin.longitude);
+          if (region) {
+            params.set('lat',String(Number(region.latitude.toFixed(3)))); params.set('lng',String(Number(region.longitude.toFixed(3))));
+            params.set('zoom',String(Math.max(3,Math.min(15,Math.floor(Math.log2(240/Math.max(region.latitudeDelta,region.longitudeDelta)))))));
+          }
           onOpenChange(false); router.push('/map?'+params);
         }} onSelect={place => { onOpenChange(false); router.push(mapDestination(place)); }} onClear={() => {}} />
       <button type="button" className={styles.close} aria-label="Close area search" onClick={close}><IoCloseOutline aria-hidden="true" /></button>

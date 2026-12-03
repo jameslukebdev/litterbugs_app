@@ -1,6 +1,8 @@
 'use client';
 
-import { cleanupSuggestions, searchRows, reportTownPlaces, parseCleanupSearch, searchReportSubtitle, type SearchReport } from '@litterbugs/report-contract';
+import { cleanupSuggestions, searchDropdown, communitySearchOrigin, reportCount, type SearchOrigin, reportTownPlaces, parseCleanupSearch, searchReportSubtitle, type SearchReport } from '@litterbugs/report-contract';
+import { useDistanceOrigin } from '@litterbugs/report-contract/use-distance-origin';
+import { getBrowserLocation } from '@/lib/geolocation';
 import { useSearchReports } from '@litterbugs/report-contract/use-search-reports';
 import { createClient } from '@/lib/supabase/client';
 import { trackMapDiscovery, reportResultBucket, rememberMapSearchSelection } from '@/lib/website-analytics';
@@ -14,7 +16,7 @@ import styles from './place-search.module.css';
 
 type Suggestion = LocationSuggestion;
 
-export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = false, label, trackingSurface = 'toolbar_search', onReport, onQuery, hidden, owner, appliedQuery }: { selected: SearchPlace | null; onSelect: (place: SearchPlace) => void; onClear: () => void; bias?: Coordinates | null; disabled?: boolean; label?: string; trackingSurface?: 'toolbar_search' | 'empty_search'; onReport?: (id: string) => void; onQuery?: (query: string, matches: SearchReport[]) => void; hidden?: ReadonlySet<string>; owner?: string | null; appliedQuery?: string }) {
+export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = false, label, trackingSurface = 'toolbar_search', onReport, onQuery, eligible, hidden, owner, appliedQuery }: { selected: SearchPlace | null; onSelect: (place: SearchPlace) => void; onClear: () => void; bias?: Coordinates | null; disabled?: boolean; label?: string; trackingSurface?: 'toolbar_search' | 'empty_search'; onReport?: (id: string) => void; onQuery?: (query: string, matches: SearchReport[], origin?: SearchOrigin | null) => void; eligible?: (report: SearchReport) => boolean; hidden?: ReadonlySet<string>; owner?: string | null; appliedQuery?: string }) {
   const [provider] = useState(createLocationSearch);
   const inputId = useId();
   const listId = `${inputId}-suggestions`;
@@ -27,13 +29,20 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
   const [active, setActive] = useState(-1);
   const mixed = Boolean(onQuery && onReport);
   const hasQuery = text.trim().length >= 2;
-  const { reports, failed, ready } = useSearchReports(mixed && open && hasQuery, createClient, owner);
-  const visible = reports.filter(r => !hidden?.has(r.id));
-  const matches = mixed ? cleanupSuggestions(visible, text, bias) : [];
+  const { reports, loaded, failed, ready } = useSearchReports(mixed && open && hasQuery, createClient, owner);
+  const accepts = (r: SearchReport) => !hidden?.has(r.id) && (!eligible || eligible(r));
+  const visible = reports.filter(accepts);
+  const geo = useDistanceOrigin(mixed && open ? text : '', bias, async place => {
+    const community = await communitySearchOrigin(createClient(), place);
+    if (community) return community;
+    const [candidate] = await provider.search(place, bias);
+    return candidate ? candidate.resolve() : null;
+  }, getBrowserLocation);
   const localPlaces = reportTownPlaces(visible, text).filter(local =>
     !results.some(place => place.label.toLowerCase().startsWith(local.label.toLowerCase())));
   const places = [...results, ...localPlaces.map(p => ({...p, resolve:async () => p}))];
-  const rows = mixed && hasQuery ? searchRows(text, matches, places) : results.map(place => ({kind:'place' as const, place}));
+  const dropdown = searchDropdown(visible,text,places,bias,geo.origin,loaded,geo.status,failed);
+  const rows = mixed && hasQuery ? dropdown.rows : results.map(place => ({kind:'place' as const, place}));
   const prompt = mixed ? 'Search reports or places' : 'City or address';
   const request = useRef<AbortController | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,7 +91,7 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     setResults([]);
     setOpen(true);
     const intent = parseCleanupSearch(query);
-    if (mixed && (intent.people !== undefined || intent.minutes !== undefined)) {
+    if (mixed && (intent.distance || intent.people !== undefined || intent.minutes !== undefined)) {
       window.clearTimeout(timer); setBusy(false); return;
     }
     trackMapDiscovery('location_search_started', { surface: trackingSurface });
@@ -129,15 +138,21 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     }
   }
 
-  async function submitQuery() {
+  async function submitQuery(value = text) {
+    if (geo.distance && !geo.origin) {
+      if (geo.distance.kind === 'device') await geo.requestLocation();
+      return;
+    }
+    if (failed) return;
     invalidate();
     const seq = sequence.current;
     const catalog = await ready();
-    if (sequence.current !== seq) return;
+    if (!catalog || sequence.current !== seq) return;
     provider.reset(); setOpen(false); setMessage(''); setText(''); setResults([]);
-    onQuery?.(text.trim(), cleanupSuggestions(catalog.filter(r => !hidden?.has(r.id)), text, bias));
+    onQuery?.(value.trim(), cleanupSuggestions(catalog.filter(accepts), value, bias,geo.origin),geo.origin);
   }
   function chooseRow(row: typeof rows[number]) {
+    if (row.kind === 'alternative') { void submitQuery(row.suggestion.text); return; }
     if (row.kind === 'place') { void choose(row.place); return; }
     if (row.kind === 'query') { submitQuery(); return; }
     invalidate(); provider.reset(); setOpen(false); setText(''); setResults([]); setMessage('');
@@ -182,14 +197,15 @@ export function PlaceSearch({ selected, onSelect, onClear, bias, disabled = fals
     {showSuggestions && <div className={'place-search-dropdown' + (mixed ? ' '+styles.mixed : '')}>
       <ul id={listId} role="listbox" aria-label={mixed ? 'Search suggestions' : 'Location suggestions'} className="place-search-results">
         {rows.map((row, index) => <li id={`${listId}-${index}`} role="option" aria-selected={active === index}
-          key={row.kind === 'report' ? 'report-'+row.report.id : row.kind === 'place' ? 'place-'+row.place.id : 'query'}
+          key={row.kind === 'alternative' ? row.suggestion.text : row.kind === 'report' ? 'report-'+row.report.id : row.kind === 'place' ? 'place-'+row.place.id : 'query'}
           onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => chooseRow(row)}>
-          {row.kind === 'place' ? <IoLocationOutline aria-hidden /> : row.kind === 'query' ? <IoSearchOutline aria-hidden /> :
+          {row.kind === 'place' ? <IoLocationOutline aria-hidden /> : row.kind !== 'report' ? <IoSearchOutline aria-hidden /> :
             <Image unoptimized src={row.report.cleanup_state === 'completed' ? '/brand/bugs/flower.png' : row.report.cleanup_state === 'available' ? '/brand/bugs/ladybug.png' : '/brand/ranks/cocoon.svg'} width="19" height="19" alt="" />}
-          <div><strong>{row.kind === 'place' ? row.place.label : row.kind === 'report' ? row.report.title || 'Litter report' : `Find cleanups matching “${text.trim()}”`}</strong>
-          <span>{row.kind === 'place' ? row.place.subtitle : row.kind === 'report' ? searchReportSubtitle(row.report) : 'Show matching reports on the map'}</span></div>
+          <div><strong>{row.kind === 'alternative' ? row.suggestion.label + ' “' + row.suggestion.text + '”' : row.kind === 'place' ? row.place.label : row.kind === 'report' ? row.report.title || 'Litter report' : `Find cleanups matching “${text.trim()}”`}</strong>
+          <span>{row.kind === 'alternative' ? reportCount(row.suggestion.count) : row.kind === 'place' ? row.place.subtitle : row.kind === 'report' ? searchReportSubtitle(row.report,geo.origin) : dropdown.subtitle}</span></div>
         </li>)}
       </ul>
+      {mixed && dropdown.hint && <p className="place-search-status" role="status">{dropdown.hint}</p>}
       {/* Google's required attribution also covers pickers outside the map. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {!!results.length && <img className={styles.attribution} src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3.png" width="120" height="14" alt="Powered by Google" />}
