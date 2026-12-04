@@ -22,8 +22,9 @@ runs in Anthropic's cloud, on Grant's Claude account. It is started two ways:
 
 - **New mobile error-tracking issue (instant):** the PostHog error-tracking alert
   "New mobile issue · Claude crash responder (auto)" posts the issue to the routine's
-  API trigger. This needs the routine's API token in the alert's secret
-  `Authorization` header; until that is set, the alert stays disabled.
+  API trigger. The routine's API token is stored as the alert's secret
+  `Authorization` header (live since Dec 4, 2026; tested end to end). If the token
+  is ever regenerated on claude.ai, paste the new one into that header.
 - **Daily at 8 a.m. Eastern (backstop):** it checks the last 24 hours and ends in
   seconds, sending nothing, when there is nothing new.
 
