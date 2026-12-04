@@ -18,12 +18,13 @@ minutes later. Fix: PR jameslukebdev/litterbugs_app#167.
 ## Automatic first response (Claude routine)
 
 The Claude routine [Litterbugs crash responder](https://claude.ai/code/routines/trig_017aFpD8kwcjJkuWKDLcpBD3)
-runs in Anthropic's cloud, on Grant's Claude account. It is started two ways:
-
-- **New mobile error-tracking issue:** the PostHog error-tracking alert
-  "New mobile issue · Claude crash responder (auto)" posts the issue to the routine.
-- **Daily at 8 a.m. Eastern:** it checks the last 24 hours for crashes that nothing
-  handled yet.
+runs in Anthropic's cloud, on Grant's Claude account. It checks PostHog **every hour
+(at :07)** for production app crashes and CrashGuard-caught errors from the last two
+hours. When there is nothing new it ends in seconds and sends nothing. It skips crashes
+it already handled (it searches Grant's sent mail for the PostHog issue id) and crashes
+that are already fixed. (An instant PostHog-triggered start was tried, but claude.ai
+would not issue the routine's API token, so the PostHog webhook alert
+"New mobile issue · Claude crash responder (auto)" exists but stays disabled.)
 
 It follows this file: it diagnoses the crash, opens a pull request with a fix and a
 failing-first test, emails admin@litterbugs.app, and sends Grant a Claude app phone
@@ -33,7 +34,7 @@ Grant the complete patch with a one-line instruction for Claude Code to apply it
 open the pull request. It only has the PostHog and
 Gmail connectors, and it never merges, publishes an OTA or deploys. Skipped or
 already-fixed crashes produce no email. To change its instructions, edit the routine
-at claude.ai/code/routines. To pause it, turn it off there and disable the PostHog alert.
+at claude.ai/code/routines. To pause it, turn it off there.
 
 ## Fix prompt (paste into Claude Code or Codex, opened in this folder)
 
