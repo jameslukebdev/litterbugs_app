@@ -17,6 +17,7 @@ import FundAmount, { rememberFundBefore } from './FundAmount';
 import BrandBug from './BrandBug';
 import LoadingBee from './LoadingBee';
 import SlideUp from './SlideUp';
+import CrashGuard from './CrashGuard';
 import CompactRankBadge from '../CompactRankBadge';
 import ProfileAvatar from '../ProfileAvatar';
 import { reportStatePresentation } from '../lib/reportState';
@@ -30,7 +31,24 @@ import { colors } from '../lib/theme';
 const formatShortDate = value => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // The map owns report operations; this component owns the detail presentation.
-export default function ReportDetailsSheet({ state, actions }) {
+// If the sheet ever fails to render, the guard drops it (closing the modal) and the
+// person stays on the map instead of the app closing. On iOS the sheet keeps
+// rendering while it fades out, so errors during that frame are silent.
+export default function ReportDetailsSheet(props) {
+  const { detailsOpen, selectedReport } = props.state ?? {};
+  const onCatch = () => {
+    if (!detailsOpen) return;
+    props.actions?.closeReportDetails?.();
+    Alert.alert('This report couldn’t open', 'Please try again in a moment.');
+  };
+  return (
+    <CrashGuard name="report_details" resetKey={`${detailsOpen ? 'open' : 'closed'}:${selectedReport?.id ?? ''}`} onCatch={onCatch}>
+      <ReportDetailsSheetContent {...props} />
+    </CrashGuard>
+  );
+}
+
+function ReportDetailsSheetContent({ state, actions }) {
   const { detailsOpen, reportShareSheetOpen, reportShareBusyAction, selectedReport, insets, reportDetailsPreparing, selectedReportHasUtilityActions, completedCleanupImpact, completedCleanupImpactLoading, completedCleanupImpactError, reportHeroWidth, currentUserId, reportPhotoUrls, photosLoading, geminiReviewEnabled, userOwnsSelectedReport, reportFundingFeedback, cleanupDiscoverable, cleanupStatus, currentUserIsCleaner, selectedCleanupAttempt, cleanupAttemptLoading, cleanupActionBusy, canEditOrDeleteSelectedReport, selectedReportCanOpenFunding, payoutGateBusy, selectedReportIsShareable, isFavorite, favoritesReady, blockedIds } = state;
   const { setReportShareSheetOpen, closeReportDetails, setDetailsOpen, setSelectedReport, navigation, setCompletedCleanupImpact, setCompletedCleanupImpactError, setCompletedCleanupImpactLoading, setCompletedCleanupImpactReloadKey, openCleanupNavigation, openCleanupSubmission, confirmCleanupRelease, openCleanupFeedback, openCleanupReview, beginCleanupClaim, openFundingContribution, removeReport, setForm, setEditingReportId, setIsEditing, setDraftCoord, resetReportWizard, setFormOpen, shareSelectedReport, shareSelectedReportLink, shareSelectedReportToInstagram, editReportPhotos, toggleFavorite, beginSiteReport, openSiteReport } = actions;
   const openIssue = params => { setDetailsOpen(false); navigation.getParent()?.navigate('CleanupIssue', params); };

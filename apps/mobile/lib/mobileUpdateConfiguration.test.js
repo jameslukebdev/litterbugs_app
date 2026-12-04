@@ -107,6 +107,12 @@ describe('mobile over-the-air updates', () => {
     expect(plan.env).toMatchObject(profiles.production.env);
   });
 
+  it('lets an urgent fix replace a staged rollout only when asked', () => {
+    const urgent = mobileUpdatePlan('production', ['--message', 'Fix crash', '--platform', 'ios', '--force-end-active-rollout'], symbolEnvironment);
+    expect(urgent.args.at(-1)).toBe('--force-end-active-rollout');
+    expect(mobileUpdatePlan('production', ['--message', 'Fix crash'], symbolEnvironment).args).not.toContain('--force-end-active-rollout');
+  });
+
   it.each([
     ['qa', ['--message', 'test']],
     ['production', []],

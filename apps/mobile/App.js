@@ -28,6 +28,7 @@ import AppTabs from './AppTabs';
 import WelcomeScreen from './WelcomeScreen';
 import { PrimaryButton, TextLink } from './components/ui';
 import BrandedLoadingState from './BrandedLoadingState';
+import CrashGuard from './components/CrashGuard';
 import AuthScreen from './AuthScreen';
 import SignInMethodsScreen from './SignInMethodsScreen';
 import SettingsInfoScreen from './SettingsInfoScreen';
@@ -96,6 +97,21 @@ const navigationLinking = {
 
 function LoadingScreen({ onLogoReady }) {
   return <BrandedLoadingState logoOnly onLogoReady={onLogoReady} />;
+}
+
+export function AppCrashFallback({ reset }) {
+  return (
+    <ScrollView
+      style={styles.errorStateScroll}
+      contentContainerStyle={styles.errorState}
+      alwaysBounceVertical={false}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={styles.errorTitle}>Something went wrong</Text>
+      <Text style={styles.errorText}>Litterbugs hit a problem. Try again, and if it keeps happening, let us know at admin@litterbugs.app.</Text>
+      <PrimaryButton label="Try again" style={styles.primaryButton} onPress={reset} />
+    </ScrollView>
+  );
 }
 
 function ProfileLoadError() {
@@ -497,21 +513,26 @@ export default function App() {
     <View style={styles.appRoot}>
       <StatusBar style="dark" backgroundColor={colors.white} />
       {!authLoading && discoveryMemory && fontsReady ? (
-        <SessionProvider session={session}>
-          <ProfileProvider>
-            <ReportsProvider initialDiscovery={discoveryMemory.lastMap}>
-              <AppNavigation
-                welcomeSeen={discoveryMemory.welcomeSeen}
-                session={session}
-                passwordRecovery={passwordRecovery}
-                onLaunchReady={markLaunchReady}
-                onRecoveryComplete={() => setPasswordRecovery(false)}
-              />
-              <RankCelebrationManager />
-              <FlowDoneHost />
-            </ReportsProvider>
-          </ProfileProvider>
-        </SessionProvider>
+        // Last line of defense: a render error anywhere below shows a Try again
+        // screen instead of closing the app. onCatch lifts the launch overlay so the
+        // fallback is visible even when the error happens before the map is ready.
+        <CrashGuard name="app" fallback={AppCrashFallback} onCatch={markLaunchReady}>
+          <SessionProvider session={session}>
+            <ProfileProvider>
+              <ReportsProvider initialDiscovery={discoveryMemory.lastMap}>
+                <AppNavigation
+                  welcomeSeen={discoveryMemory.welcomeSeen}
+                  session={session}
+                  passwordRecovery={passwordRecovery}
+                  onLaunchReady={markLaunchReady}
+                  onRecoveryComplete={() => setPasswordRecovery(false)}
+                />
+                <RankCelebrationManager />
+                <FlowDoneHost />
+              </ReportsProvider>
+            </ProfileProvider>
+          </SessionProvider>
+        </CrashGuard>
       ) : null}
       {!launchReady ? (
         <View style={styles.launchOverlay}>

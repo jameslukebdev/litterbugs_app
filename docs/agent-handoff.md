@@ -24,6 +24,16 @@ They cannot talk to each other directly. This file is how they share context.
 
 ## Log
 
+### 2026-12-04 — Claude: crash alerts, crash guard and crash runbook
+
+Review of the December 3 crash: PostHog recorded 20 fatal crashes from 3 iPhone users (3:46 to 5:35 p.m.). The last two came from a phone still on the old bundle. Since the fix, that phone has had no crashes. No alert existed. Added:
+- **PostHog (live):** insight `SiFIc96G` "Mobile app crashes (alerting)" and the hourly email alert "Litterbugs app crashed". It counts production app exceptions that are `fatal` or carry `crash_guard`. Recipient: Grant (the only PostHog member). admin@litterbugs.app would need a PostHog invite first.
+- **App (branch `claude/crash-safety-net`, not published as an OTA):** `components/CrashGuard.jsx` around the report sheet (a failure closes the sheet; the app keeps running) and around the whole app (Try again screen). Caught errors go to PostHog via `captureGuardedError` in `lib/analytics.js`.
+- `scripts/mobile-update.mjs` accepts `--force-end-active-rollout`. `docs/crash-response.md` has the runbook and the fix prompt. AGENTS.md points to it.
+- **Claude routine (live):** "Litterbugs crash responder" (`trig_017aFpD8kwcjJkuWKDLcpBD3`, Opus 5.5, PostHog + Gmail connectors only) runs instantly on new mobile PostHog issues (API trigger, token live and tested end to end on Dec 4) and as a daily 13:00 UTC backstop. It skips crashes it already emailed about and crashes that are already fixed. For a real crash it emails Grant the patch (cloud push to this repo returns 403 because the Claude GitHub App is not installed), emails admin@litterbugs.app, and sends Grant a Claude app notification. It never merges or publishes. The PostHog webhook alert "New mobile issue · Claude crash responder (auto)" is enabled with the token in its secret Authorization header. admin@litterbugs.app is a PostHog member and gets the hourly crash email.
+- **Simulator testing (Dec 4):** iPhone 17 Pro simulator (EAS 2.3.0 production-simulator native from 30ecc65 + this branch's production bundle, separate bundle id, updates off) and Android QA AVD Litterbugs_OTA_QA (2.3.0 acceptance APK + this bundle, throwaway QA signature). Normal: welcome, map, report sheet, Back to map, Reports/Community/Profile all fine. Forced errors (temporary, never committed): a failing report sheet closed with "This report couldn't open" and the app stayed open; a failing Profile screen showed "Something went wrong" and Try again recovered. QA apps removed, devices stopped. Not yet published as an OTA.
+- Fixed the stale keyboard test in `lib/reportStartResponsiveness.test.js`: the litter-tags change moved the Other field to `OtherLitterField.jsx`, where Done adds the tag. Mobile suite: 779 pass, 1 skipped.
+
 ### 2026-12-03 — iPhone crash when closing a report
 
 PR #167 merged the missing-report guard and dismissal regression test as `c082412e` (fix `810532df`). Claude’s patch file was unavailable locally, so Codex applied the described guard to the shipped base. The test reproduced the production error before the fix. On the iPhone 17 Pro simulator, closing a report and deleting an in-memory test report both returned to the cards. The mobile suite had 767 passes, one skip, and one existing keyboard assertion failure reproduced on the base.
