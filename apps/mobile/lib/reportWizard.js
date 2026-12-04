@@ -1,11 +1,11 @@
-import { planError } from '@litterbugs/report-contract';
+import { hasPlanAnswers, planError } from '@litterbugs/report-contract';
 import { hasRequiredReportPhoto } from './reportDraft';
 
 export function canAdvanceReportStep(step, { form, isEditing = false, existingPhotoPaths = [] }) {
   if (step === 0) return hasRequiredReportPhoto({ photoUris: form.photos || [], isEditing, existingPhotoPaths });
   if (step === 1) return Boolean(form.selectedTypes?.length || form.types?.trim());
-  if (step === 2 && form.cleanupPlan) return !planError({...form.cleanupPlan,bags:'',otherGear:false});
-  if (step === 3 && form.cleanupPlan) return !planError(form.cleanupPlan);
+  // Drafts saved by the earlier planner keep validating until a size is tapped.
+  if (step === 2 && hasPlanAnswers(form.cleanupPlan)) return !planError({...form.cleanupPlan,bags:'',otherGear:false});
   if (step === 2) return Boolean(form.severity);
   return true;
 }

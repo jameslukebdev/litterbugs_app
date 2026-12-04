@@ -1,11 +1,11 @@
-import { cleanupEstimate, planError, reportPlanAnswers, type PlanAnswers } from './cleanup-plan';
+import { cleanupEstimate, hasPlanAnswers, planError, reportPlanAnswers, type PlanAnswers } from './cleanup-plan';
 import type { Report, ReportInsert, ReportUpdate } from './database.types';
 
 export const REPORT_STEPS = [
   'Photos',
   'Type of litter',
-  'Time & lifting',
-  'Equipment & bags',
+  'How much is here?',
+  'Site conditions',
   'Review',
 ] as const;
 
@@ -101,8 +101,8 @@ export function validateReportDraft(draft: ReportDraft): ReportDraftErrors {
   if (!draft.selectedTypes.length && !draft.types.trim()) {
     errors.types = 'Select at least one litter type to continue.';
   }
-  if (draft.cleanupPlan && planError(draft.cleanupPlan)) {
-    errors.severity = planError(draft.cleanupPlan);
+  if (hasPlanAnswers(draft.cleanupPlan) && planError(draft.cleanupPlan!)) {
+    errors.severity = planError(draft.cleanupPlan!);
   } else if (!draft.severity) {
     errors.severity = 'Choose a cleanup size to continue.';
   }
@@ -127,8 +127,8 @@ export function reportInsertFromDraft(
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
-    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
+    ...(hasPlanAnswers(draft.cleanupPlan) && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
+    severity: hasPlanAnswers(draft.cleanupPlan) ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
     latitude: coordinates.latitude,
     longitude: coordinates.longitude,
     user_id: userId,
@@ -142,8 +142,9 @@ export function reportUpdateFromDraft(draft: ReportDraft): ReportUpdate {
     types: draft.types.trim() || null,
     notes_presets: draft.selectedNotes.length ? draft.selectedNotes : null,
     notes_other: draft.notes.trim() || null,
-    ...(draft.cleanupPlan && { cleanup_plan: reportPlanAnswers(draft.cleanupPlan) }),
-    severity: draft.cleanupPlan ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
+    // A one-tap size replaces any earlier planner estimate, so the cards follow the new answer.
+    cleanup_plan: hasPlanAnswers(draft.cleanupPlan) ? reportPlanAnswers(draft.cleanupPlan) : null,
+    severity: hasPlanAnswers(draft.cleanupPlan) ? cleanupEstimate(draft.cleanupPlan).severity : draft.severity || null,
   };
 }
 

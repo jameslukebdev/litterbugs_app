@@ -1,9 +1,0 @@
-.questions, .question { display: grid; gap: 8px; }
-.questions { gap: 20px; margin-bottom: 12px; }
-.question small { color: #686476; }
-.question input { width: 100%; max-width: 26rem; padding: 10px 12px; min-height: 44px; border: 1px solid #cbc6d7; border-radius: 10px; font: inherit; }
-.question input:not([inputmode="text"]) { max-width: 7rem; }
-.choices { border: 0; padding: 0; margin: 0; min-width: 0; }
-.choices legend { font-weight: 700; margin-bottom: 4px; }
-.choices button { min-height: 42px; margin: 4px 6px 0 0; padding: 6px 12px; border: 1px solid #d4cfdf; border-radius: 10px; background: white; color: #282633; font: inherit; cursor: pointer; }
-.choices button[aria-pressed="true"] { background: #efedff; border-color: #5042de; color: #4235a8; }

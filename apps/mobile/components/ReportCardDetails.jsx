@@ -1,4 +1,4 @@
-import { cleanupEstimate } from '@litterbugs/report-contract';
+import { reportEstimate } from '@litterbugs/report-contract';
 import { CleanupPlanLine } from './CleanupSize';
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -50,7 +50,7 @@ function getLitterSummary(report) {
 
 
 export default function ReportCardDetails({ report, distance, onPress, selected = false, options, preview = false, actions = null }) {
-  const plan = report?.cleanup_state === 'completed' ? null : cleanupEstimate(report?.cleanup_plan);
+  const plan = report?.cleanup_state === 'completed' ? null : reportEstimate({ plan: report?.cleanup_plan, severity: report?.severity, litterTypes: report?.litter_types });
   const presentation = reportPresentation(report);
   const completed = report?.cleanup_state === 'completed';
   const reporter = report.reporter?.display_name?.trim() || (report.reporter?.username ? `@${report.reporter.username}` : 'Reporter unavailable');

@@ -1,4 +1,4 @@
-import { cleanupEstimate } from '@litterbugs/report-contract';
+import { reportEstimate } from '@litterbugs/report-contract';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyState } from './components/ui';
@@ -12,7 +12,7 @@ export default function ProfileReportList({ reports, onReportPress, emptyTitle =
   }
 
   return reports.map((report, index) => {
-    const size = cleanupEstimate(report.cleanup_plan);
+    const size = reportEstimate({ plan: report.cleanup_plan, severity: report.severity, litterTypes: report.litter_types });
     const label = report.cleanup_state === 'completed' && !report.cleanup_plan ? report.severity : size.label;
     return (
       <TouchableOpacity

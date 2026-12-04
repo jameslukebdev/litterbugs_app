@@ -1,6 +1,6 @@
 'use client';
 
-import { distanceSearch, distanceRegion, resultRegion, type SearchOrigin, cleanupSize, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
+import { distanceSearch, distanceRegion, resultRegion, type SearchOrigin, cleanupSize, hasPlanAnswers, readPlan } from '@litterbugs/report-contract';
 import { SweepMapPins } from '@/components/sweep-map-pins';
 import { SWEEP_MAX_DRAWN_POINTS, drawnRouteMetres, sweepFormPath, sweepMiles, type MapSweep } from '@/lib/sweeps';
 
@@ -1266,9 +1266,11 @@ export function MapExperience({
     const { data: reserved, error: reserveError } = await supabase.from('reports').select('*').eq('id', reportId).eq('user_id', authenticatedUserId).single();
     if (reserveError) return 'Your report reservation could not be checked. Retry to recover it.';
     if (reserved.is_published) { await finishPublication(reserved, startingContributionCents); return null; }
-    if (draft.cleanupPlan && JSON.stringify(readPlan(reserved.cleanup_plan)) !== JSON.stringify(reportPlanAnswers(draft.cleanupPlan))) {
+    const wanted = reportUpdateFromDraft(draft);
+    // A retried reservation keeps its first answers; refresh it if the size changed since.
+    if ((reserved.severity != null && reserved.severity !== wanted.severity) || JSON.stringify(reserved.cleanup_plan ?? null) !== JSON.stringify(wanted.cleanup_plan ?? null)) {
       const { error: refreshError, count } = await supabase.from('reports')
-        .update(reportUpdateFromDraft(draft), { count: 'exact' }).eq('id', reportId)
+        .update(wanted, { count: 'exact' }).eq('id', reportId)
         .eq('user_id', authenticatedUserId).eq('is_published', false);
       if (refreshError || count === 0) return 'Your report reservation changed. Retry to refresh it.';
     }
@@ -1348,7 +1350,7 @@ export function MapExperience({
     title: editingReport.title ?? '',
     selectedTypes: editingReport.litter_types ?? [],
     types: editingReport.types ?? '',
-    cleanupPlan: readPlan(editingReport.cleanup_plan),
+    cleanupPlan: hasPlanAnswers(editingReport.cleanup_plan) ? readPlan(editingReport.cleanup_plan) : undefined,
     severity: editingReport.severity ? cleanupSize(editingReport.severity).level : '',
     selectedNotes: editingReport.notes_presets ?? [],
     notes: editingReport.notes_other ?? '',

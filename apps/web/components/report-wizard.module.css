@@ -42,8 +42,18 @@
 .severityOption > svg:last-child { width: 26px; height: 26px; color: #c8d0ca; }
 .severityOption strong { display: block; font-size: 17px; }
 .severityOption small { display: block; margin-top: 4px; font-size: 14px; color: #667078; }
-.severityOption[aria-pressed="true"] { background: var(--severity-bg); border-color: var(--severity-border); box-shadow: inset 0 0 0 1px var(--severity-border); color: var(--severity-fg); }
-.severityOption[aria-pressed="true"] svg, .severityOption[aria-pressed="true"] small { color: inherit; }
+.severityOption:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--severity-bg); border-color: var(--severity-border); box-shadow: inset 0 0 0 1px var(--severity-border); color: var(--severity-fg); }
+.severityOption:is([aria-pressed="true"], [aria-checked="true"]) svg, .severityOption:is([aria-pressed="true"], [aria-checked="true"]) small { color: inherit; }
+/* One-tap size: 1, 2 or 3 growing bags in the icon column, in the option's tier colour. */
+.severityOption { grid-template-columns: 52px 1fr 26px; }
+.sizeBags { display: flex; align-items: flex-end; gap: 1px; height: 30px; }
+.severityOption .sizeBags svg { width: 17px; height: 22px; flex: none; }
+.severityOption .sizeBags svg:nth-child(2) { width: 19px; height: 26px; }
+.severityOption .sizeBags svg:nth-child(3) { width: 21px; height: 30px; }
+.severityOption[data-severity="low"] .sizeBags { color: #77b847; }
+.severityOption[data-severity="medium"] .sizeBags { color: #f2a93b; }
+.severityOption[data-severity="high"] .sizeBags { color: #ed3f48; }
+.severityOption:is([aria-pressed="true"], [aria-checked="true"]) .sizeBags svg { color: inherit; }
 .wizard [data-severity="low"] { --severity-bg: #fdebed; --severity-border: #f3a8ae; --severity-fg: #982d38; }
 .wizard [data-severity="medium"] { --severity-bg: #df626a; --severity-border: #c94750; --severity-fg: #fff; }
 .wizard [data-severity="high"] { --severity-bg: #991f2b; --severity-border: #731720; --severity-fg: #fff; }
@@ -118,14 +128,14 @@
 .optionTile[aria-pressed="true"], .optionTile:nth-child(n)[aria-pressed="true"] { --tile-bg: #e5efff; --tile-border: #9bbbf3; --tile-fg: #234485; box-shadow: none; }
 .severityOption { border: 2px solid #ece8f8; border-radius: 16px; }
 .severityOption:hover { border-color: #d8d1f0; }
-.severityOption[aria-pressed="true"] { box-shadow: none; }
+.severityOption:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: none; }
 .wizard [data-severity="low"] { --severity-bg: #ecf6e3; --severity-border: #9fd17a; --severity-fg: #2f6b3a; }
 .wizard [data-severity="medium"] { --severity-bg: #fff4dc; --severity-border: #f2a93b; --severity-fg: #7a4a00; }
 .wizard [data-severity="high"] { --severity-bg: #fff0f1; --severity-border: #ed3f48; --severity-fg: #a8323b; }
 .severityOption[data-severity="low"] > svg:first-child { color: #77b847; }
 .severityOption[data-severity="medium"] > svg:first-child { color: #f2a93b; }
 .severityOption[data-severity="high"] > svg:first-child { color: #ed3f48; }
-.severityOption[aria-pressed="true"] > svg:last-child { color: var(--severity-border); }
+.severityOption:is([aria-pressed="true"], [aria-checked="true"]) > svg:last-child { color: var(--severity-border); }
 /* Review */
 .wizard :global(.review-row) { border-color: #f0edf7; }
 .wizard :global(.review-row-header h4) { font-family: 'Playful Nunito', system-ui, sans-serif; font-size: 16px; font-weight: 900; color: #292932; }
