@@ -13,11 +13,14 @@ export function mobileUpdatePlan(target, args, environment = process.env) {
   const profile = profiles[profileName];
   const options = { platform: 'all' };
   let dryRun = false;
+  // An urgent fix may need to replace a staged rollout that is still in progress.
+  let forceEndActiveRollout = false;
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--dry-run') { dryRun = true; continue; }
+    if (args[i] === '--force-end-active-rollout') { forceEndActiveRollout = true; continue; }
     const option = { '--message': 'message', '--platform': 'platform', '--rollout-percentage': 'rollout' }[args[i]];
     if (!option || !args[i + 1] || args[i + 1].startsWith('--')) {
-      throw new Error('Use --message, --platform, --rollout-percentage, or --dry-run.');
+      throw new Error('Use --message, --platform, --rollout-percentage, --force-end-active-rollout, or --dry-run.');
     }
     options[option] = args[++i];
   }
@@ -37,6 +40,7 @@ export function mobileUpdatePlan(target, args, environment = process.env) {
     '--channel', profile.channel, '--environment', profile.environment,
     '--platform', options.platform, '--message', options.message,
     ...(options.rollout ? ['--rollout-percentage', options.rollout] : []),
+    ...(forceEndActiveRollout ? ['--force-end-active-rollout'] : []),
   ];
   // Error diagnostics for this update: with POSTHOG_UPLOAD_SYMBOLS=true the bundles get debug
   // IDs (metro.config.js) and, after a successful publish, the Hermes source maps that

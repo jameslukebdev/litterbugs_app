@@ -173,6 +173,22 @@ function send(event, properties) {
 }
 
 // ---------------------------------------------------------------------------
+// A render error that a CrashGuard caught. The app stayed open, so the SDK's crash
+// autocapture never sees it: report it here so it still reaches error tracking (and
+// its alerts). `guard` names where it was caught; the component stack holds only
+// component names.
+export function captureGuardedError(error, { guard, componentStack } = {}) {
+  if (!client?.captureException || !collectionAllowed) return false;
+  try {
+    client.captureException(error, {
+      crash_guard: typeof guard === 'string' ? guard : 'unknown',
+      ...(typeof componentStack === 'string' && componentStack ? { $exception_component_stack: componentStack.slice(0, 4000) } : {}),
+    });
+    return true;
+  } catch { return false; }
+}
+
+// ---------------------------------------------------------------------------
 // Session replay privacy. Replay stops (no frames recorded) while any of these
 // screens is in front, because they show sign-in, payment, payout or personal
 // account details that masking alone cannot be guaranteed to hide. Stripe's

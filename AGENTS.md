@@ -91,3 +91,10 @@ changed, what was deployed with which commit, what's pending).
 Do not add agent-specific editing reservations or require another agent to
 release editing access before carrying out authorized work. Preserve existing
 changes and coordinate through the handoff log.
+
+## Mobile crashes and OTA releases
+
+When a crash is reported or the PostHog "Litterbugs app crashed" alert fires,
+follow `docs/crash-response.md`. One assistant owns a crash from diagnosis to
+release. Roll out non-urgent OTAs gradually (`--rollout-percentage`), and check
+changed sheets, modals and navigation on both the iPhone simulator and Android.

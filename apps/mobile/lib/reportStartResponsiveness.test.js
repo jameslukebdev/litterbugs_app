@@ -78,10 +78,15 @@ describe('new report workflow responsiveness', () => {
     expect(mapScreenSource).toContain('wizardScrollContentKeyboard: {');
   });
 
-  it('dismisses the keyboard from the title and both Other fields without advancing', () => {
-    expect(mapScreenSource.match(/returnKeyType="done"/g)).toHaveLength(3);
-    expect(mapScreenSource.match(/onSubmitEditing=\{Keyboard\.dismiss\}/g)).toHaveLength(3);
+  it('dismisses the keyboard from the title and extra details fields without advancing', () => {
+    expect(mapScreenSource.match(/returnKeyType="done"/g)).toHaveLength(2);
+    expect(mapScreenSource.match(/onSubmitEditing=\{Keyboard\.dismiss\}/g)).toHaveLength(2);
     expect(mapScreenSource).not.toContain('styles.wizardNotesInput');
     expect(mapScreenSource).not.toContain('wizardNotesInput: {');
+  });
+
+  it('adds the typed Other litter tag on Done instead of advancing', () => {
+    const otherFieldSource = readFileSync(new URL('../components/OtherLitterField.jsx', import.meta.url), 'utf8');
+    expect(otherFieldSource).toContain('returnKeyType="done" onSubmitEditing={add}');
   });
 });
