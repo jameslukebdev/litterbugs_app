@@ -30,6 +30,7 @@ Review of the December 3 crash: PostHog recorded 20 fatal crashes from 3 iPhone 
 - **PostHog (live):** insight `SiFIc96G` "Mobile app crashes (alerting)" and the hourly email alert "Litterbugs app crashed". It counts production app exceptions that are `fatal` or carry `crash_guard`. Recipient: Grant (the only PostHog member). admin@litterbugs.app would need a PostHog invite first.
 - **App (branch `claude/crash-safety-net`, not published as an OTA):** `components/CrashGuard.jsx` around the report sheet (a failure closes the sheet; the app keeps running) and around the whole app (Try again screen). Caught errors go to PostHog via `captureGuardedError` in `lib/analytics.js`.
 - `scripts/mobile-update.mjs` accepts `--force-end-active-rollout`. `docs/crash-response.md` has the runbook and the fix prompt. AGENTS.md points to it.
+- **Claude routine (live):** "Litterbugs crash responder" (`trig_017aFpD8kwcjJkuWKDLcpBD3`, Opus 5.5, PostHog + Gmail connectors only, daily 13:00 UTC). It is started by the PostHog error-tracking webhook alert "New mobile issue · Claude crash responder (auto)", which stays disabled until Grant adds the routine's API token as a secret Authorization header. It opens fix PRs and emails admin@litterbugs.app. It never merges or publishes.
 - Fixed the stale keyboard test in `lib/reportStartResponsiveness.test.js`: the litter-tags change moved the Other field to `OtherLitterField.jsx`, where Done adds the tag. Mobile suite: 779 pass, 1 skipped.
 
 ### 2026-12-03 — iPhone crash when closing a report

@@ -15,6 +15,22 @@ minutes later. Fix: PR jameslukebdev/litterbugs_app#167.
   them to the PostHog organization and subscribing them to the alert.
 - Crash details: [PostHog error tracking](https://us.posthog.com/project/695338/error-tracking).
 
+## Automatic first response (Claude routine)
+
+The Claude routine [Litterbugs crash responder](https://claude.ai/code/routines/trig_017aFpD8kwcjJkuWKDLcpBD3)
+runs in Anthropic's cloud, on Grant's Claude account. It is started two ways:
+
+- **New mobile error-tracking issue:** the PostHog error-tracking alert
+  "New mobile issue · Claude crash responder (auto)" posts the issue to the routine.
+- **Daily at 8 a.m. Eastern:** it checks the last 24 hours for crashes that nothing
+  handled yet.
+
+It follows this file: it diagnoses the crash, opens a pull request with a fix and a
+failing-first test, and emails admin@litterbugs.app. It only has the PostHog and
+Gmail connectors, and it never merges, publishes an OTA or deploys. Skipped or
+already-fixed crashes produce no email. To change its instructions, edit the routine
+at claude.ai/code/routines. To pause it, turn it off there and disable the PostHog alert.
+
 ## Fix prompt (paste into Claude Code or Codex, opened in this folder)
 
 > The Litterbugs app crash alert fired. Follow docs/crash-response.md: find the crash
