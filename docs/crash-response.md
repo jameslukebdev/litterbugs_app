@@ -26,8 +26,11 @@ runs in Anthropic's cloud, on Grant's Claude account. It is started two ways:
   handled yet.
 
 It follows this file: it diagnoses the crash, opens a pull request with a fix and a
-failing-first test, emails admin@litterbugs.app, and texts Grant a one-line summary
-with the pull request link (through his carrier's email-to-text gateway, from Gmail). It only has the PostHog and
+failing-first test, emails admin@litterbugs.app, and sends Grant a Claude app phone
+notification with a one-line summary and where the fix is. Cloud runs cannot push to
+this repo yet (the Claude GitHub App is not installed on it), so the routine emails
+Grant the complete patch with a one-line instruction for Claude Code to apply it and
+open the pull request. It only has the PostHog and
 Gmail connectors, and it never merges, publishes an OTA or deploys. Skipped or
 already-fixed crashes produce no email. To change its instructions, edit the routine
 at claude.ai/code/routines. To pause it, turn it off there and disable the PostHog alert.
