@@ -98,7 +98,7 @@ describe('report sharing', () => {
       extensions: { funding: null },
     });
     expect(message).toContain('Litterbugs · Cleanup needed');
-    expect(message).toContain('Reported priority: Medium');
+    expect(message).toContain('Cleanup estimate: 2 people · ~1 hr');
     expect(message).toContain('Near a creek · Plastic bottles and cans.');
     expect(message).toContain('https://litterbugs.app/reports/report-1');
     expect(message).not.toContain('35.601');

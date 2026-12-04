@@ -1,4 +1,4 @@
-import { cleanupEstimate } from '@litterbugs/report-contract';
+import { reportEstimate } from '@litterbugs/report-contract';
 import {
   ActivityIndicator,
   Image,
@@ -64,7 +64,7 @@ export default function ReportShareSheet({
   const title = report?.title?.trim() || 'Litter Report';
   const litterType = report?.litter_types?.[0] || report?.types || null;
   const details = [
-    report?.cleanup_plan ? `Cleanup estimate: ${cleanupEstimate(report.cleanup_plan).full}` : report?.severity ? `Reported priority: ${report.severity}` : null,
+    !completed && (report?.cleanup_plan || report?.severity) ? `Cleanup estimate: ${reportEstimate({ plan: report.cleanup_plan, severity: report.severity, litterTypes: report.litter_types }).full}` : null,
     litterType,
   ].filter(Boolean).join(' · ');
   const busy = Boolean(busyAction);

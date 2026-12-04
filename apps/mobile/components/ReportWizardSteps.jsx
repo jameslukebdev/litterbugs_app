@@ -1,7 +1,6 @@
 import OtherLitterField from './OtherLitterField';
-import { cleanupEstimate, readPlan, planError } from '@litterbugs/report-contract';
-import { useEffect } from 'react';
-import CleanupPlanQuestions from './CleanupPlanQuestions';
+import { SIZE_CHOICES, hasPlanAnswers, reportEstimate, sizeChoice } from '@litterbugs/report-contract';
+import { getSeveritySelectionColors } from '../lib/severitySelectionColors';
 import { View, Text, TextInput, Image, TouchableOpacity, Keyboard, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_REPORT_PHOTOS } from '../lib/reportPhotoSelection';
@@ -19,11 +18,10 @@ import { CALM_MAP_STYLE } from '../lib/calmMapStyle';
 import { colors } from '../lib/theme';
 
 export default function ReportWizardSteps({ form, coordinate, onChangeLocation, isEditing, reportPhotoUrls, reportStep, selectedReport, pickImage, isSaving, showPhotoPreparation, setForm, removePhoto, hasAttachedReportPhoto, LITTER_OPTIONS, revealBottomReportField, NOTES_OPTIONS, jumpToReportStep, fundingEnabled, wantsStartingFunding, startingContributionCents, hasStartingFundingChoice, submitReport, photoReviewAccepted, setPhotoReviewAccepted }) {
-  const answers = readPlan(form.cleanupPlan);
-  const setAnswers = cleanupPlan => setForm(current => ({...current, cleanupPlan, severity: cleanupEstimate(cleanupPlan).severity}));
-  useEffect(() => {
-    if (reportStep >= 2 && !form.cleanupPlan) setForm(current => current.cleanupPlan ? current : {...current, cleanupPlan:readPlan(null), severity:'Low'});
-  }, [reportStep, form.cleanupPlan, setForm]);
+  // One tap sets the size and replaces any earlier planner estimate on this report.
+  const chooseSize = level => setForm(current => ({ ...current, severity: level, cleanupPlan: undefined }));
+  const estimateFor = level => reportEstimate({ severity: level, litterTypes: form.selectedTypes });
+  const savedEstimate = reportEstimate({ plan: form.cleanupPlan, severity: form.severity, litterTypes: form.selectedTypes });
   const reviewPhotos = form.photos.length > 0 ? form.photos : isEditing ? reportPhotoUrls : [];
   const renderPhotoSlot = (index) => {
     const uri = form.photos[index];
@@ -260,14 +258,53 @@ export default function ReportWizardSteps({ form, coordinate, onChangeLocation, 
         </View>);
     case 2: return (
       <View style={styles.wizardStep}>
-        <CleanupPlanQuestions answers={answers} equipment={false} change={setAnswers}/>
-        {!!planError({...answers,bags:'',otherGear:false}) && <Text>{planError({...answers,bags:'',otherGear:false})}</Text>}
+        <View style={styles.wizardSeverityList} accessibilityRole="radiogroup">
+          {SIZE_CHOICES.map(({ level, amount }, severityIndex) => {
+            const selected = form.severity === level;
+            const selectionColors = getSeveritySelectionColors(severityIndex);
+            const estimate = estimateFor(level).full;
+            return (
+              <TouchableOpacity
+                key={level}
+                style={[
+                  styles.wizardSeverityOption,
+                  selected && styles.wizardSeveritySelected,
+                  selected && {
+                    backgroundColor: selectionColors.backgroundColor,
+                    borderColor: selectionColors.borderColor,
+                  },
+                ]}
+                onPress={() => chooseSize(level)}
+                disabled={isSaving}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${amount}, ${estimate}`}
+              >
+                <View style={styles.wizardSizeBags}>
+                  {Array.from({ length: severityIndex + 1 }, (_, bag) => (
+                    <Ionicons key={bag} name="bag-handle" size={15 + bag * 3} color={selectionColors.iconColor} />
+                  ))}
+                </View>
+                <View style={styles.wizardSeverityCopy}>
+                  <Text style={[
+                    styles.wizardSeverityText,
+                    selected && styles.wizardSeverityTextSelected,
+                    selected && { color: selectionColors.foregroundColor },
+                  ]}>{amount}</Text>
+                  <Text style={[
+                    styles.wizardSeverityDescription,
+                    selected && { color: selectionColors.secondaryColor },
+                  ]}>{estimate}</Text>
+                </View>
+                <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26}
+                  color={selected ? selectionColors.iconColor : colors.lineStrong} />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     );
     case 3: return (<View style={styles.wizardStep}>
-      <CleanupPlanQuestions answers={answers} equipment change={setAnswers}/>
-      <Text style={styles.reportReviewLabel}>Site conditions</Text>
-      {!!planError(answers) && <Text>{planError(answers)}</Text>}
 
 
 
@@ -468,9 +505,18 @@ export default function ReportWizardSteps({ form, coordinate, onChangeLocation, 
 
           <View style={styles.reportReviewRow}>
             <View style={styles.reportReviewCopy}>
-              <Text style={styles.reportReviewLabel}>Cleanup estimate</Text>
-              <Text>{cleanupEstimate(answers).full}</Text>
-              {!!answers.bags && <Text>Estimated trash bags · {answers.bags}</Text>}
+              <Text style={styles.reportReviewLabel}>How much is here?</Text>
+              {!hasPlanAnswers(form.cleanupPlan) && !!form.severity && (() => {
+                const severityIndex = SIZE_CHOICES.findIndex(({ level }) => level === sizeChoice(form.severity).level);
+                const selectionColors = getSeveritySelectionColors(severityIndex);
+                return (
+                  <View style={[styles.reportReviewSeverityChip, { backgroundColor: selectionColors.backgroundColor, borderColor: selectionColors.borderColor }]}>
+                    <Ionicons name="bag-handle" size={17} color={selectionColors.iconColor} />
+                    <Text style={[styles.reportReviewSeverityText, { color: selectionColors.foregroundColor }]}>{sizeChoice(form.severity).amount}</Text>
+                  </View>
+                );
+              })()}
+              <Text style={styles.wizardSizeReviewEstimate}>{savedEstimate.full}</Text>
             </View>
             <TouchableOpacity style={styles.reportReviewEditButton} onPress={() => jumpToReportStep(2)}
               disabled={isSaving} accessibilityRole="button" accessibilityLabel="Edit size">

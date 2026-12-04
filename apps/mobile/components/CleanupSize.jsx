@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
-import { cleanupEstimate } from '@litterbugs/report-contract';
+import { reportEstimate } from '@litterbugs/report-contract';
 import { colors } from '../lib/theme';
 
 export function CleanupPlanLine({plan}) {
@@ -13,7 +13,7 @@ export function CleanupPlanLine({plan}) {
 export function CleanupSizePanel({report}) {
   const [expanded, setExpanded] = useState(false);
   if (!report) return null;
-  const plan = cleanupEstimate(report.cleanup_plan);
+  const plan = reportEstimate({ plan: report.cleanup_plan, severity: report.severity, litterTypes: report.litter_types });
   return <View style={styles.detail}>
     <CleanupPlanLine plan={plan} />
     {!!plan.bags && <Text style={styles.bags}>Estimated trash bags · {plan.bags}</Text>}

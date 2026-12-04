@@ -35,8 +35,14 @@ describe('map bar suggestions', () => {
     expect(cleanupSuggestions(rows, 'solo under 90 min bottles')).toEqual([]);
     expect(cleanupSuggestions(rows, 'truck')).toEqual([creek]);
     expect(
-      matchesCleanupSearch({ ...creek, cleanup_plan: null }, parseCleanupSearch('under 2 hours')),
+      matchesCleanupSearch({ ...creek, cleanup_plan: null, severity: 'High' }, parseCleanupSearch('under 2 hours')),
     ).toBe(false);
+    expect(
+      matchesCleanupSearch({ ...creek, cleanup_plan: null, severity: 'Low' }, parseCleanupSearch('under 2 hours')),
+    ).toBe(true);
+    expect(
+      matchesCleanupSearch({ ...creek, cleanup_plan: null, severity: 'Low', litter_types: ['Tires'] }, parseCleanupSearch('truck')),
+    ).toBe(true);
   });
   it('distinguishes a title, an exact place, and a search for cleanup details', () => {
     const places = reportTownPlaces(rows, 'Boone');

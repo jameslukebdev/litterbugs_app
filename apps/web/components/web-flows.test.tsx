@@ -82,9 +82,11 @@ describe('web product boundaries', () => {
     fireEvent.click(litterNext);
 
     expect(screen.getByText('Step 3 of 5')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'How much is here?' })).toBeTruthy();
     const severityNext = screen.getByRole('button', { name: /next|continue|preview report/i }) as HTMLButtonElement;
+    expect(severityNext.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: '3–5 bags, 2 people · ~1 hr' }));
     expect(severityNext.disabled).toBe(false);
-    fireEvent.change(screen.getByRole('textbox', {name:/ordinary pickup for one person/i}), {target:{value:'6'}});
     fireEvent.click(severityNext);
     expect(screen.getByText('Step 4 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /next|continue|preview report/i }));
@@ -108,7 +110,7 @@ describe('report creation funding choice', () => {
   const photo = new File(['report'], 'report.jpg', { type: 'image/jpeg' });
   function review(onSubmit = vi.fn(async () => null), fundingEnabled = true) {
     render(<ReportWizard initialDraft={{ ...EMPTY_REPORT_DRAFT, photos: [photo], selectedTypes: ['Bottles'], severity: 'Low' }} isEditing={false} fundingEnabled={fundingEnabled} onClose={vi.fn()} onSubmit={onSubmit} />);
-    for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
+    for (const name of ['Next', 'Next', 'Next', 'Next']) fireEvent.click(screen.getByRole('button', { name }));
     return onSubmit;
   }
 
@@ -166,7 +168,7 @@ describe('editing report photos', () => {
     expect(screen.getByAltText('Existing report photo 1')).toBeTruthy();
     fireEvent.change(picker, { target: { files: [photo] } });
     await screen.findByAltText('Selected report photo 1');
-    for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
+    for (const name of ['Next', 'Next', 'Next', 'Next']) fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByText('These photos replace the current set when saved.')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Starting contribution' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -187,7 +189,7 @@ it('retains the review stage, photos, title and custom funding choice while chan
   const onChangeLocation = vi.fn();
   const base = { initialDraft, isEditing: false, fundingEnabled: true, onClose: vi.fn(), onSubmit, onChangeLocation };
   const { rerender } = render(<ReportWizard {...base} coordinates={{ latitude: 36, longitude: -81 }} />);
-  for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
+  for (const name of ['Next', 'Next', 'Next', 'Next']) fireEvent.click(screen.getByRole('button', { name }));
   fireEvent.click(screen.getByRole('button', { name: 'Other' }));
   fireEvent.change(screen.getByLabelText('Starting contribution amount ($)'), { target: { value: '12.34' } });
   fireEvent.click(screen.getByRole('button', { name: 'Change report location' }));
@@ -208,15 +210,21 @@ it('retains the review stage, photos, title and custom funding choice while chan
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [photo], title: 'Country road' }), 1234);
 });
 
-it('asks about shared lifting and equipment independently of litter type', async () => {
+it('asks one size question and adds a truck for bulky litter', async () => {
+  const onSubmit = vi.fn(async () => null);
   render(<ReportWizard initialDraft={{ ...EMPTY_REPORT_DRAFT, selectedTypes: ['Tires'] }}
-    isEditing existingPhotoUrls={['https://example.test/photo.jpg']} onClose={vi.fn()} onSubmit={vi.fn()} />);
+    isEditing existingPhotoUrls={['https://example.test/photo.jpg']} onClose={vi.fn()} onSubmit={onSubmit} />);
   const next = () => fireEvent.click(screen.getByRole('button', { name: /next|continue|preview report/i }));
   next(); next();
-  expect(screen.getByRole('button', {name:'No'}).getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name:'2 to lift'}));
+  expect(screen.getAllByRole('radio')).toHaveLength(3);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: '1–2 bags, 2 people · ~30 min · Truck' }));
   next();
-  expect(screen.getByRole('button', {name:'Truck or trailer'}).getAttribute('aria-pressed')).toBe('false');
+  expect(screen.getByRole('heading', { name: /^Site conditions/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByRole('button', {name:'2 to lift'}).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('radio', { name: '1–2 bags, 2 people · ~30 min · Truck' }).getAttribute('aria-checked')).toBe('true');
+  next(); next();
+  expect(screen.getByText('2 people · ~30 min · Truck')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /save|submit/i }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ severity: 'Low', cleanupPlan: undefined }), null));
 });

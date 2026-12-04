@@ -1,7 +1,7 @@
 import { sameLitterTag } from './litter-tags';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
-import { cleanupEstimate } from './cleanup-plan';
+import { reportEstimate } from './cleanup-plan';
 import { withSearchRewards } from './search-rewards';
 import { getDistanceMiles, LITTER_OPTIONS } from './report';
 
@@ -148,10 +148,8 @@ export function matchesCleanupSearch(
       getDistanceMiles(report as Point, origin) > query.distance.miles)
   )
     return false;
-  const estimate = cleanupEstimate(report.cleanup_plan);
-  const people = report.cleanup_plan
-    ? estimate.people
-    : { Low: 1, Medium: 2, High: 3 }[report.severity as 'Low' | 'Medium' | 'High'];
+  const estimate = reportEstimate({ plan: report.cleanup_plan, severity: report.severity, litterTypes: report.litter_types });
+  const people = estimate.people;
   if (query.people !== undefined && (query.crew ? (people ?? 0) < 3 : people !== query.people))
     return false;
   if (
@@ -314,7 +312,7 @@ export function searchReportSubtitle(report: SearchReport, origin?: Point | null
         ' mi'
       : '',
     report.searchTown,
-    report.cleanup_plan ? cleanupEstimate(report.cleanup_plan).label : '',
+    report.cleanup_state === 'completed' ? '' : reportEstimate({ plan: report.cleanup_plan, severity: report.severity, litterTypes: report.litter_types }).label,
   ]
     .filter(Boolean)
     .join(' · ');

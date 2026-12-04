@@ -106,7 +106,7 @@ export default function ReportWizardModal(props) {
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Image source={require('../assets/bugs/dragonfly.png')} style={{ width: 30, height: 30 }} resizeMode="contain" accessible={false} />
                 <Text style={styles.wizardHeaderTitle} accessibilityRole="header">
-                  {['Add photos', 'Type of litter', 'Time & lifting', 'Equipment & bags', isEditing ? 'Review changes' : 'Review report'][reportStep] || 'Report litter'}
+                  {['Add photos', 'Type of litter', 'How much is here?', 'Site conditions', isEditing ? 'Review changes' : 'Review report'][reportStep] || 'Report litter'}
                 </Text>
                 {reportStep === 3 ? <Text style={styles.optionalStepLabel}>Optional</Text> : null}
 
@@ -208,7 +208,7 @@ export default function ReportWizardModal(props) {
 
             {/* Persistent bottom navigation */}
             {!reportKeyboardVisible && (
-              <View style={[styles.wizardFooter, (reportStep === 2 || reportStep === 3) && {borderTopWidth:0}]}>
+              <View style={styles.wizardFooter}>
 
               {/* Website footer: outlined Back (Cancel on the first step), step count with dots, purple Next. */}
               <TouchableOpacity
@@ -250,9 +250,9 @@ export default function ReportWizardModal(props) {
                   onPress={goToNextReportStep}
                   disabled={!canAdvanceFromStep(reportStep) || isTransitioning || isSaving || Boolean(photoPreparationStatus)}
                   accessibilityRole="button"
-                  accessibilityLabel={returnToReview ? "Return to review" : reportStep === 2 ? "Continue" : reportStep === 3 ? "Preview report" : "Next report step"}
+                  accessibilityLabel={returnToReview ? "Return to review" : "Next report step"}
                 >
-                  <Text style={styles.wizardNextText}>{returnToReview ? 'Review' : reportStep === 2 ? 'Continue' : reportStep === 3 ? 'Preview report' : 'Next'}</Text>
+                  <Text style={styles.wizardNextText}>{returnToReview ? 'Review' : 'Next'}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.white} />
                 </TouchableOpacity>
               ) : <View style={styles.wizardNextSpacer} accessible={false} />}

@@ -52,7 +52,7 @@ describe('mobile report parity', () => {
   it('keeps persisted option sets aligned across the separate web and mobile wizards', () => {
     expect(mobileOptions.LITTER_OPTIONS.map((item: { label: string }) => item.label)).toEqual(LITTER_OPTIONS);
     expect(mobileOptions.NOTES_OPTIONS.map((item: { label: string }) => item.label)).toEqual(NOTE_OPTIONS);
-    expect(mobileWizardSource).toContain('SEVERITY_LEVELS.map(');
+    expect(mobileWizardSource).toContain('SIZE_CHOICES.map(');
     expect(SEVERITY_LEVELS).toEqual(['Low', 'Medium', 'High']);
   });
 

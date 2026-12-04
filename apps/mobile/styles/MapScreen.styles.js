@@ -457,6 +457,20 @@ wizardSeverityDescription: {
 wizardSeverityTextSelected: {
   fontWeight: '800',
 },
+// One-tap size: 1, 2 or 3 growing bags in a fixed-width column so the words line up.
+wizardSizeBags: {
+  width: 64,
+  height: 28,
+  flexDirection: 'row',
+  alignItems: 'flex-end',
+  gap: 1,
+},
+wizardSizeReviewEstimate: {
+  marginTop: 6,
+  fontSize: 14,
+  lineHeight: 20,
+  color: colors.body,
+},
 
 
 

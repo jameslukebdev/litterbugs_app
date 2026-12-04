@@ -512,7 +512,7 @@ export function ReportBrowser({
                 aria-current={selected ? 'true' : undefined}
               >
                 <ReportCardContent
-                  answers={report.cleanup_plan} reportId={report.cleanup_state !== 'completed' ? report.id : undefined}
+                  answers={report.cleanup_plan} litterTypes={report.litter_types} reportId={report.cleanup_state !== 'completed' ? report.id : undefined}
                   photo={<ReportThumbnail key={`${report.photo_paths?.[0]}:${photoRetries[report.id] ?? 0}`} report={report} priority={Boolean(open) && index < 4} retry={photoRetries[report.id] ?? 0} index={photoIndex[report.id] ?? 0} onError={() => setPhotoFailures(current => ({ ...current, [report.id]: report.photo_paths?.[0] ?? '' }))} />}
                   title={report.title || 'Litter report'}
                   reward={rewardLabel(report)} funded={funded}

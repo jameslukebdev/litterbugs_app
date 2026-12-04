@@ -1,4 +1,4 @@
-import { litterTagQuery, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
+import { cleanupEstimate, hasPlanAnswers, litterTagQuery, readPlan, reportPlanAnswers } from '@litterbugs/report-contract';
 import { userMessage } from './lib/userMessage';
 import { finishAppOpen, pendingAppOpenSource, setMapCoveredForReplay, startTiming, trackLaunchToMap, trackParticipation, trackParticipationFailure } from './lib/analytics';
 import { requireReportLocation, reportLocationFailureReason } from './lib/reportLocationCheck';
@@ -778,8 +778,8 @@ const openPayoutSetupForWorkflow = (action) => {
         types: form.types?.trim() || null,
         notes_presets: form.selectedNotes?.length ? form.selectedNotes : null,
         notes_other: form.notes?.trim() || null,
-        severity: form.severity || null,
-        ...(form.cleanupPlan && {cleanup_plan:reportPlanAnswers(form.cleanupPlan)}),
+        severity: hasPlanAnswers(form.cleanupPlan) ? cleanupEstimate(form.cleanupPlan).severity : form.severity || null,
+        ...(hasPlanAnswers(form.cleanupPlan) && {cleanup_plan:reportPlanAnswers(form.cleanupPlan)}),
         latitude: draftCoord.latitude,
         longitude: draftCoord.longitude,
         user_id: userId,
@@ -791,8 +791,9 @@ const openPayoutSetupForWorkflow = (action) => {
         types: form.types?.trim() || null,
         notes_presets: form.selectedNotes?.length ? form.selectedNotes : null,
         notes_other: form.notes?.trim() || null,
-        severity: form.severity || null,
-        ...(form.cleanupPlan && {cleanup_plan:reportPlanAnswers(form.cleanupPlan)}),
+        severity: hasPlanAnswers(form.cleanupPlan) ? cleanupEstimate(form.cleanupPlan).severity : form.severity || null,
+        // A one-tap size replaces any earlier planner estimate, so the cards follow the new answer.
+        cleanup_plan: hasPlanAnswers(form.cleanupPlan) ? reportPlanAnswers(form.cleanupPlan) : null,
       };
 
       let data, error;
@@ -1228,7 +1229,7 @@ const editReportPhotos = (report) => {
   setSelectedReport(report);
   setForm({
     title: report.title || '', selectedTypes: report.litter_types || [],
-    types: report.types || '', photos: [], severity: report.severity || '', cleanupPlan: readPlan(report.cleanup_plan),
+    types: report.types || '', photos: [], severity: report.severity || '', cleanupPlan: hasPlanAnswers(report.cleanup_plan) ? readPlan(report.cleanup_plan) : undefined,
     selectedNotes: report.notes_presets || [], notes: report.notes_other || '',
     startingFundingChoice: 'none', startingFundingOther: '',
   });

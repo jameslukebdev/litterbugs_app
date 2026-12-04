@@ -69,7 +69,7 @@ describe('ReportBrowser', () => {
     expect(screen.getByText('No photo yet')).toBeTruthy();
     expect(screen.getAllByText('Available')[1]).toBeTruthy();
     expect(screen.getByText('Bottles')).toBeTruthy();
-    expect(screen.getAllByText('1 person')[0]).toBeTruthy();
+    expect(screen.getAllByText('3+ people · 2+ hr')[0]).toBeTruthy();
     expect(document.querySelector('.report-result-photo')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('link', { name: /roadside bottles/i }));

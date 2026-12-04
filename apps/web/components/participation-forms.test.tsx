@@ -28,7 +28,7 @@ const draft = () => ({ ...EMPTY_REPORT_DRAFT, selectedTypes: ['Bottles'], severi
 it('tracks all five redesigned report steps in order without calling review a publication', async () => {
   const submit = vi.fn().mockResolvedValue(null);
   render(<ReportWizard initialDraft={draft()} isEditing={false} onClose={() => {}} onSubmit={submit} />);
-  for (const name of ['Next', 'Next', 'Continue', 'Preview report']) fireEvent.click(screen.getByRole('button', { name }));
+  for (const name of ['Next', 'Next', 'Next', 'Next']) fireEvent.click(screen.getByRole('button', { name }));
   fireEvent.click(screen.getByRole('button', { name: 'Submit report' }));
   await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   expect(f.step.mock.calls).toEqual(['photos', 'litter_type', 'severity', 'details', 'review'].map(stage => ['report', stage]));

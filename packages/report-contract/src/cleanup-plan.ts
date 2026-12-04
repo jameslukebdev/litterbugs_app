@@ -89,3 +89,51 @@ export function planFields(a: PlanAnswers, equipment: boolean): PlanField[] {
   return fields;
 }
 export const gearOptions = [...equipmentChoices, { key: 'otherGear', label: 'Other equipment' }] as const;
+
+// One-tap size (Dec 4, 2026). Reporters answer how much litter is there in bags; the app
+// works out people and time. Answers are stored as the existing Low / Medium / High
+// severity so older app versions, filters and links keep working.
+export const SIZE_CHOICES = [
+  { level: 'Low', amount: '1–2 bags', people: 1, minutes: 30, time: '~30 min' },
+  { level: 'Medium', amount: '3–5 bags', people: 2, minutes: 60, time: '~1 hr' },
+  { level: 'High', amount: '6+ bags', people: 3, minutes: 120, time: '2+ hr' },
+] as const;
+export type SizeLevel = (typeof SIZE_CHOICES)[number]['level'];
+// Bulky items need a truck and two people to lift, whatever the bag count.
+export const HEAVY_LITTER = ['Furniture', 'Tires', 'Construction debris'] as const;
+
+export function needsTruck(litterTypes?: readonly (string | null | undefined)[] | null) {
+  return (litterTypes ?? []).some(type => HEAVY_LITTER.some(heavy => heavy.toLowerCase() === type?.trim().toLowerCase()));
+}
+
+export function sizeChoice(severity?: string | null) {
+  const index = SIZE_CHOICES.findIndex(choice => choice.level.toLowerCase() === severity?.trim().toLowerCase());
+  return SIZE_CHOICES[Math.max(0, index)];
+}
+
+export type CleanupEstimate = {
+  people: number; minutes: number | null; gear: readonly string[]; bags: string;
+  severity: SizeLevel; label: string; full: string;
+};
+
+export function sizeEstimate(severity?: string | null, litterTypes?: readonly (string | null | undefined)[] | null): CleanupEstimate {
+  const choice = sizeChoice(severity);
+  const heavy = needsTruck(litterTypes);
+  const people = heavy ? Math.max(choice.people, 2) : choice.people;
+  const head = (choice.level === 'High' ? '3+ people' : people === 1 ? '1 person' : `${people} people`) + ' · ' + choice.time;
+  const gear = heavy ? ['Truck'] : [];
+  const label = [head, ...gear].join(' · ');
+  return { people, minutes: choice.minutes, gear, bags: '', severity: choice.level, label, full: label };
+}
+
+/** True when a saved cleanup_plan holds real planner answers (not an empty default). */
+export function hasPlanAnswers(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const a = readPlan(value);
+  return a.hours !== '' || a.lift !== 'light' || a.grabber || a.carry || a.haul || a.otherGear || a.bags !== '';
+}
+
+/** The estimate shown to browsers: a saved planner estimate when one exists, otherwise the one-tap size. */
+export function reportEstimate(report: { plan?: unknown; severity?: string | null; litterTypes?: readonly (string | null | undefined)[] | null }): CleanupEstimate {
+  return hasPlanAnswers(report.plan) ? cleanupEstimate(report.plan) as CleanupEstimate : sizeEstimate(report.severity, report.litterTypes);
+}

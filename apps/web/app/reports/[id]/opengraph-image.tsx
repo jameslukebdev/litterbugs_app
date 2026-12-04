@@ -1,4 +1,4 @@
-import { cleanupEstimate } from '@litterbugs/report-contract';
+import { reportEstimate } from '@litterbugs/report-contract';
 import { ImageResponse } from 'next/og';
 
 import { publicReportSearchTitle } from '@/lib/public-report-content';
@@ -68,7 +68,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
         <div style={{ display: 'flex', gap: 12, color: '#fff', fontSize: 19, fontWeight: 800 }}>
           {completed && report?.cleanerName ? <span style={{ padding: '10px 16px', borderRadius: 999, background: '#2f7d32' }}>Cleaned by {report.cleanerName}</span> : null}
-          {!completed && report?.state !== 'expired' && report?.severity ? <span style={{ padding: '10px 16px', borderRadius: 999, background: '#d44c42' }}>{cleanupEstimate(report.cleanupPlan).label}</span> : null}
+          {!completed && report?.state !== 'expired' && report?.severity ? <span style={{ padding: '10px 16px', borderRadius: 999, background: '#d44c42' }}>{reportEstimate({ plan: report.cleanupPlan, severity: report.severity, litterTypes: report.litterTypes }).label}</span> : null}
         </div>
       </div>
 
