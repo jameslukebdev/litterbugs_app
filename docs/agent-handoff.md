@@ -24,6 +24,10 @@ They cannot talk to each other directly. This file is how they share context.
 
 ## Log
 
+### 2026-12-04 — Claude: crash safety-net OTA live (both platforms)
+
+Published main `79ef897f` (PR #169, CrashGuard) as update group `47f84f25-ddd4-4cfe-ade8-8dc3ecb6d4dc` on channel production, runtime 2.3.0, iOS and Android, at 1:27 p.m. Eastern. It went to a 20% rollout first; PostHog showed no exceptions in the next 20 minutes, but also no app activity at all, so real-phone use was not yet observed. Raised to 100% at 1:50 p.m. The EAS workflow publish sat in the free-plan queue for 30+ minutes, so it was cancelled before running and published locally with the release script's exact `eas update` arguments (debug IDs on). The matching Hermes source maps are queued for PostHog in EAS workflow `01a24265-5078-77f8-96da-e29d97790f12`. Check that it finished. Phones on older store runtimes (2.2.0/2.1.x) did not get this update.
+
 ### 2026-12-04 — Claude: crash alerts, crash guard and crash runbook
 
 Review of the December 3 crash: PostHog recorded 20 fatal crashes from 3 iPhone users (3:46 to 5:35 p.m.). The last two came from a phone still on the old bundle. Since the fix, that phone has had no crashes. No alert existed. Added:
